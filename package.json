@@ -18,12 +18,16 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "test:content": "node --test tests/content-invariants.test.mjs tests/environment-doctor.test.mjs tests/steam-snapshot-safety.test.mjs tests/character-companion.test.mjs tests/roaming-notebook.test.mjs tests/fortune-draw.test.mjs tests/browser-timers.test.mjs tests/research-prompt.test.mjs tests/capsule-draw.test.mjs",
+    "test:content": "node --test tests/content-invariants.test.mjs tests/environment-doctor.test.mjs tests/steam-snapshot-safety.test.mjs tests/character-companion.test.mjs tests/roaming-notebook.test.mjs tests/fortune-draw.test.mjs tests/browser-timers.test.mjs tests/research-prompt.test.mjs tests/capsule-draw.test.mjs && npm run test:infra",
     "test:render": "node --test tests/rendered-html.test.mjs",
-    "test:pages": "node --test tests/static-export.test.mjs",
+    "test:pages": "node --experimental-strip-types --test tests/static-export.test.mjs",
     "test": "npm run build && npm run test:content && npm run test:render",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
-    "check:pages": "cross-env PAGES_BASE_PATH=/sekai-zero NEXT_PUBLIC_BASE_PATH=/sekai-zero NEXT_PUBLIC_SITE_URL=https://miku-qaq.github.io/sekai-zero/ npm run build:pages && cross-env PAGES_BASE_PATH=/sekai-zero NEXT_PUBLIC_BASE_PATH=/sekai-zero NEXT_PUBLIC_SITE_URL=https://miku-qaq.github.io/sekai-zero/ npm run test:pages"
+    "check:pages": "cross-env PAGES_BASE_PATH=/sekai-zero NEXT_PUBLIC_BASE_PATH=/sekai-zero NEXT_PUBLIC_SITE_URL=https://miku-qaq.github.io/sekai-zero/ npm run build:pages && cross-env PAGES_BASE_PATH=/sekai-zero NEXT_PUBLIC_BASE_PATH=/sekai-zero NEXT_PUBLIC_SITE_URL=https://miku-qaq.github.io/sekai-zero/ npm run test:pages",
+    "test:infra": "node --experimental-strip-types --test tests/infra-*.test.mjs",
+    "check:infra-links": "python3 scripts/check-infra-links.py",
+    "test:infra-browser": "node scripts/test-infra-browser.mjs",
+    "test:infra-labs": "python3 scripts/test-infra-labs.py"
   },
   "dependencies": {
     "react": "19.2.8",

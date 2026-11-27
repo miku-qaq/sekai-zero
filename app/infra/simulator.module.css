@@ -1,0 +1,332 @@
+.simulator {
+  --sim-ink: #106459;
+  --sim-fill: #def5ee;
+  --sim-paper: #f5faf8;
+  --sim-border: #bdd3cd;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--sim-border);
+  border-radius: 14px;
+  line-height: 1.65;
+}
+
+:global(:root[data-theme="dark"]) .simulator {
+  --sim-ink: #93e8d4;
+  --sim-fill: #22423e;
+  --sim-paper: #1c2b2c;
+  --sim-border: #45635e;
+}
+
+.header,
+.parameters,
+.stage,
+.controls,
+.notes {
+  padding: 1rem clamp(0.85rem, 3%, 1.5rem);
+}
+
+.simulator .header h3 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(1.12rem, 3vw, 1.45rem);
+  line-height: 1.4;
+}
+
+.header p,
+.stage p,
+.notes p {
+  margin: 0.55rem 0 0;
+  font-size: 1rem;
+}
+
+.parameters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 1rem;
+  padding-top: 0;
+}
+
+.parameters label,
+.metrics > div {
+  display: grid;
+  align-content: start;
+  gap: 0.22rem;
+}
+
+.parameters label > span,
+.metrics dt,
+.legend {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.parameters select,
+.controls button {
+  border: 1px solid var(--sim-border);
+  border-radius: 6px;
+  padding: 0.46rem 0.85rem;
+  min-height: 42px;
+  background-color: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.parameters select {
+  appearance: none;
+  padding-inline-end: 2.4rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--sim-ink) 50%),
+    linear-gradient(135deg, var(--sim-ink) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.08rem) center,
+    calc(100% - 0.82rem) center;
+  background-size: 0.26rem 0.26rem;
+  background-repeat: no-repeat;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  background: var(--sim-paper);
+  border-block: 1px solid var(--sim-border);
+}
+
+.stepTitle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.85rem;
+  margin-bottom: 0.8rem;
+}
+
+.stepTitle span,
+.formula,
+.metrics dd,
+.table td,
+.plot text {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepTitle span {
+  font-size: 0.85rem;
+  color: var(--sim-ink);
+}
+.stepTitle strong {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.diagrams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+.tableWrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  flex: 1 1 11rem;
+}
+.tableWrap:only-child {
+  flex-basis: 100%;
+}
+
+.simulator .table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  margin: 0;
+  font-size: 0.87rem;
+  background: transparent;
+  line-height: 1.4;
+}
+
+.simulator .table caption {
+  caption-side: top;
+  text-align: start;
+  margin-bottom: 0.3rem;
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.simulator .table th,
+.simulator .table td {
+  border: 0;
+  padding: 0.35rem 0.38rem;
+  white-space: nowrap;
+  text-align: center;
+  background: transparent;
+}
+
+.simulator .table th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.simulator .table th[scope="row"] {
+  text-align: start;
+  padding-left: 0;
+}
+.simulator .table tbody td {
+  min-width: 1.9rem;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.simulator .table td[data-current] {
+  background: var(--sim-fill);
+  border: 1.5px solid var(--sim-ink);
+  font-weight: 700;
+  color: var(--sim-ink);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+.legend i {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 2px;
+  border: 1.5px solid var(--sim-ink);
+  background: var(--sim-fill);
+}
+.formula {
+  margin-top: 0.8rem;
+  overflow-wrap: anywhere;
+  color: var(--sim-ink);
+  font-size: 0.93rem;
+}
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.55rem 1.45rem;
+  margin: 0.95rem 0 0;
+}
+.metrics dd {
+  margin: 0;
+  font-weight: 650;
+  font-size: 1rem;
+}
+.plot {
+  display: block;
+  width: min(100%, 480px);
+  margin: 0.5rem auto;
+}
+.plot line {
+  stroke: var(--sim-border);
+  stroke-width: 0.7;
+  stroke-dasharray: 3 3;
+}
+.plot text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.plot .axis {
+  stroke: var(--muted);
+  stroke-width: 1.1;
+  fill: none;
+}
+.plot polyline {
+  stroke: var(--sim-ink);
+  stroke-width: 2.6;
+  fill: none;
+}
+.plot circle {
+  stroke: var(--sim-ink);
+  stroke-width: 2.5;
+  fill: var(--surface);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.46rem;
+}
+.controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.controls button:not(:disabled):hover,
+.parameters select:hover {
+  border-color: var(--sim-ink);
+}
+.controls .primary {
+  background: var(--sim-ink);
+  color: var(--surface);
+  border-color: var(--sim-ink);
+  font-weight: 700;
+}
+
+.notes {
+  padding-top: 0;
+  font-size: 0.9rem;
+}
+.notes summary {
+  cursor: pointer;
+  color: var(--sim-ink);
+  font-weight: 600;
+}
+.notes p {
+  margin-bottom: 0.4rem;
+}
+.notes a {
+  color: var(--sim-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.simulator :focus-visible {
+  outline: 2px solid var(--sim-ink);
+  outline-offset: 2px;
+}
+@media (max-width: 520px) {
+  .parameters {
+    gap: 0.5rem 0.7rem;
+  }
+  .parameters label {
+    flex: 1 1 7.5rem;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .simulator .table td,
+  .simulator .table th {
+    padding: 0.3rem 0.25rem;
+  }
+}
+
+.choose {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0 0 0.85rem;
+  color: var(--lab-muted);
+}
+.choose select {
+  max-width: 100%;
+  padding: 0.45rem 0.65rem;
+  background: var(--lab-paper);
+  color: var(--lab-ink);
+  border: 1px solid var(--lab-line);
+  border-radius: 0.4rem;
+  font: inherit;
+}
+.permalink {
+  display: inline-block;
+  margin-top: 0.8rem;
+  color: var(--lab-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

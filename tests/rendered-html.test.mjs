@@ -23,7 +23,7 @@ async function render(pathname = "/") {
   );
 }
 
-test("builds the exact 17-route Worker manifest", async () => {
+test("builds the personal site and teaching center Worker manifest", async () => {
   const workerSource = await readFile(
     new URL("../dist/server/index.js", import.meta.url),
     "utf8",
@@ -46,6 +46,12 @@ test("builds the exact 17-route Worker manifest", async () => {
     "/collections/games",
     "/collections/headphones",
     "/games",
+    "/infra",
+    "/infra/atlas",
+    "/infra/course/:id",
+    "/infra/labs",
+    "/infra/labs/:id",
+    "/infra/research",
     "/links",
     "/logs",
     "/projects",
@@ -1287,4 +1293,15 @@ test("publishes four headphones separately while preserving migrated Apple IDs",
     new URL(canonicalMatch[1]).pathname,
     "/sekai-zero/collections/headphones/",
   );
+});
+
+test("serves a textbook chapter from the Worker and gives an unknown lesson a 404", async () => {
+  const page = await render("/infra/course/pointers");
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /指针、地址与对象的寿命/);
+  assert.match(html, /id="simulator"/);
+  assert.match(html, /href="\/infra-labs\/pointers\.cpp"/);
+  const unknown = await render("/infra/course/not-a-lesson");
+  assert.equal(unknown.status, 404);
 });

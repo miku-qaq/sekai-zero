@@ -994,3 +994,13 @@
     transform: none;
   }
 }
+
+.labLink {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+.labLink a {
+  color: var(--accent-deep);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

@@ -159,6 +159,14 @@ export function SiteHeader() {
               {item.label}
             </a>
           ))}
+          <a
+            href={sitePath("/infra/")}
+            aria-current={
+              isCurrentNavigationPath(currentPath, "/infra/") ? "page" : undefined
+            }
+          >
+            AI Infra Lab
+          </a>
         </nav>
 
         <div className="header-actions">
@@ -221,6 +229,15 @@ export function SiteHeader() {
             {item.label}
           </a>
         ))}
+        <a
+          href={sitePath("/infra/")}
+          onClick={closeMenu}
+          aria-current={
+            isCurrentNavigationPath(currentPath, "/infra/") ? "page" : undefined
+          }
+        >
+          MIKU AI Infra Lab
+        </a>
       </nav>
     </header>
   );

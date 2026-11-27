@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
+import { sep } from "node:path";
 import test from "node:test";
+import { activities } from "../content/infra/interactives.ts";
+import { catalog } from "../content/infra/catalog.ts";
 
 function normalizedBasePath() {
   const value = process.env.PAGES_BASE_PATH?.trim().replace(/^\/+|\/+$/g, "");
@@ -132,7 +135,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
       title: /<title>世界线日志 · SEKAI<\/title>/i,
     },
   ];
-  assert.equal(pages.length, 17, "Pages should expose exactly 17 public routes");
+  assert.equal(pages.length, 17, "original personal-site routes remain present");
 
   const exported = new Map();
   for (const page of pages) {
@@ -743,4 +746,100 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
     );
   }
   await access(new URL("../dist/pages/.nojekyll", import.meta.url));
+});
+
+test("exports every teaching center page, lesson, lab and base-prefixed link", async () => {
+  const prefix = normalizedBasePath();
+  for (const path of [
+    "infra",
+    "infra/atlas",
+    "infra/labs",
+    "infra/research",
+    ...activities.map((a) => "infra/labs/" + a.id),
+    ...catalog.map((c) => "infra/course/" + c.id),
+  ]) {
+    const html = await readExportedPage(path + "/index.html");
+    assert.match(html, /id="main-content"/);
+    await assertBasePathSafeReferences(html, path, prefix);
+  }
+});
+
+function renderedFragmentLinks(html) {
+  // React SSR escapes attribute values. Strip raw text and inert content before
+  // reading start tags so code listings and hydration payloads cannot satisfy a link.
+  const markup = html.replace(
+    /<!--[\s\S]*?-->|<(script|style|template|textarea|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
+    "",
+  );
+  const ids = new Set();
+  const links = [];
+  let canonical;
+  const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+  const decode = (input) =>
+    input.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);/gi, (_, entity) =>
+      entity[0] === "#"
+        ? String.fromCodePoint(
+            entity[1].toLowerCase() === "x"
+              ? Number.parseInt(entity.slice(2), 16)
+              : Number(entity.slice(1)),
+          )
+        : entities[entity.toLowerCase()],
+    );
+  for (const [, tag, attributes] of markup.matchAll(
+    /<([a-z][\w:-]*)\b((?:[^"'>]|"[^"]*"|'[^']*')*)>/gi,
+  )) {
+    // The serializer emits double-quoted attributes, including empty boolean props.
+    const props = Object.fromEntries(
+      [...attributes.matchAll(/\s([^\s=/>]+)="([^"]*)"/g)].map(([, name, value]) => [
+        name.toLowerCase(),
+        value,
+      ]),
+    );
+    if (props.id) ids.add(decode(props.id));
+    if (tag === "a" && props.href?.includes("#")) links.push(decode(props.href));
+    if (tag === "link" && props.rel === "canonical") canonical = decode(props.href);
+  }
+  return { ids, links, canonical };
+}
+
+test("rendered fragment links from every infra page resolve to exported element IDs", async () => {
+  const prefix = normalizedBasePath();
+  const entries = await readdir(new URL("../dist/pages/infra/", import.meta.url), {
+    recursive: true,
+  });
+  const pages = entries
+    .map((name) => name.split(sep).join("/"))
+    .filter((name) => name === "index.html" || name.endsWith("/index.html"))
+    .map((name) => "infra/" + name);
+  assert.ok(pages.includes("infra/index.html"), "expected the exported /infra/ entry");
+
+  const documents = new Map();
+  await Promise.all(
+    [...pages, "study/index.html"].map(async (file) => {
+      const route = prefix + "/" + file.slice(0, -"index.html".length);
+      documents.set(route, renderedFragmentLinks(await readExportedPage(file)));
+    }),
+  );
+
+  const problems = [];
+  let infraFragments = 0,
+    studyFragments = 0;
+  for (const [sourceRoute, source] of documents) {
+    if (sourceRoute === prefix + "/study/") continue;
+    const pageUrl = new URL(sourceRoute, source.canonical || "https://export.invalid");
+    for (const href of new Set(source.links)) {
+      const target = new URL(href, pageUrl);
+      if (target.origin !== pageUrl.origin || !target.hash) continue;
+      const route = target.pathname.replace(/\/index\.html$/, "/").replace(/\/?$/, "/");
+      const study = route === prefix + "/study/";
+      if (!study && !route.startsWith(prefix + "/infra/")) continue;
+      if (study) studyFragments++;
+      else infraFragments++;
+      const id = decodeURIComponent(target.hash.slice(1));
+      if (!documents.get(route)?.ids.has(id)) problems.push(sourceRoute + " → " + href);
+    }
+  }
+  assert.deepEqual(problems.sort(), [], "exported links with missing fragment targets");
+  assert.ok(infraFragments > 0, "expected rendered fragments within /infra/");
+  assert.ok(studyFragments > 0, "expected rendered links into /study/ notes");
 });

@@ -1,3 +1,4 @@
+import { sitePath } from "@/lib/site-path";
 import type { Metadata } from "next";
 import { studyNotes, studyPrinciples } from "@/content/study";
 import { JourneyNavigation } from "../components/journey-navigation";
@@ -51,6 +52,10 @@ export default function StudyPage() {
               <h2 id="archive-title">学习笔记</h2>
             </div>
           </div>
+          <p className={styles.labLink}>
+            想按课程路线学习 CUDA 和分布式训练？
+            <a href={sitePath("/infra/")}>进入 MIKU AI Infra Lab</a>
+          </p>
           <StudyNotebook />
         </div>
       </section>
