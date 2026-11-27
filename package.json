@@ -30,8 +30,8 @@
     "test:infra-labs": "python3 scripts/test-infra-labs.py"
   },
   "dependencies": {
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.51.1",
@@ -50,7 +50,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "16.4.0",
     "prettier": "3.9.6",
-    "react-server-dom-webpack": "19.2.8",
+    "react-server-dom-webpack": "19.2.9",
     "sharp": "0.35.2",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
