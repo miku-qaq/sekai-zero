@@ -1,38 +1,26 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
-import test from "node:test";
+import { after, before, test } from "node:test";
+import { createTestHarness } from "wrangler";
 
-async function render(pathname = "/") {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-  const { default: worker } = await import(workerUrl.href);
+const server = createTestHarness({
+  workers: [{ configPath: new URL("../dist/server/wrangler.json", import.meta.url) }],
+});
+before(async () => {
+  await server.listen();
+});
+after(async () => {
+  await server.close();
+});
 
-  return worker.fetch(
-    new Request(`http://localhost${pathname}`, {
-      headers: { accept: "text/html" },
-    }),
-    {
-      ASSETS: {
-        fetch: async () => new Response("Not found", { status: 404 }),
-      },
-    },
-    {
-      waitUntil() {},
-      passThroughOnException() {},
-    },
-  );
+function render(pathname = "/") {
+  return server.fetch("http://localhost" + pathname, {
+    headers: { accept: "text/html" },
+  });
 }
 
-test("builds the personal site and teaching center Worker manifest", async () => {
-  const workerSource = await readFile(
-    new URL("../dist/server/index.js", import.meta.url),
-    "utf8",
-  );
-  const routePatterns = [...workerSource.matchAll(/\bpattern:`(\/[^`]*)`/g)].map(
-    (match) => match[1],
-  );
-
-  assert.deepEqual(routePatterns.toSorted(), [
+test("serves each personal site and teaching center route in workerd", async () => {
+  for (const pathname of [
     "/",
     "/about",
     "/anime",
@@ -48,33 +36,67 @@ test("builds the personal site and teaching center Worker manifest", async () =>
     "/games",
     "/infra",
     "/infra/atlas",
-    "/infra/course/:id",
+    "/infra/course/pointers",
     "/infra/labs",
-    "/infra/labs/:id",
+    "/infra/labs/cache-hierarchy",
     "/infra/research",
     "/links",
     "/logs",
     "/projects",
     "/study",
-  ]);
+  ]) {
+    const response = await render(pathname);
+    assert.equal(response.status, 200, pathname);
+    assert.match(
+      response.headers.get("content-type") ?? "",
+      /^text\/html\b/i,
+      pathname,
+    );
+    await response.arrayBuffer();
+  }
+});
+
+test("serves both current and bookmarked image URLs with the production bindings", async () => {
+  for (const path of ["/_next/image", "/_vinext/image"]) {
+    const image = await server.fetch(path + "?url=%2Fhero-anime-v3.webp&w=640&q=75");
+    assert.equal(image.status, 200, path);
+    assert.match(image.headers.get("content-type") ?? "", /^image\//, path);
+    assert.ok((await image.arrayBuffer()).byteLength > 0, path);
+  }
 });
 
 test("ships collection navigation and character interactions as client boundaries", async () => {
+  const files = JSON.parse(
+    await readFile(
+      new URL(
+        "../dist/client/.vite/vinext-client-reference-sources.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   const manifest = JSON.parse(
     await readFile(
       new URL("../dist/client/.vite/manifest.json", import.meta.url),
       "utf8",
     ),
   );
+  const lazyChunks = new Set(
+    Object.values(manifest)
+      .filter((entry) => entry.isDynamicEntry)
+      .map((entry) => entry.file),
+  );
   for (const path of [
     "app/collections/collection-link.tsx",
     "app/components/character-postcard.tsx",
     "app/components/about-characters.tsx",
   ]) {
-    const entry = manifest[path];
-    assert.ok(entry, `${path} should be present in the client manifest`);
-    assert.equal(entry.isDynamicEntry, true);
-    await access(new URL(`../dist/client/${entry.file}`, import.meta.url));
+    const file = files[path];
+    assert.ok(
+      file && lazyChunks.has(file),
+      `${path} must ship as a dynamic client entry`,
+    );
+    await access(new URL(`../dist/client/${file}`, import.meta.url));
   }
 });
 
@@ -865,7 +887,6 @@ test("keeps navigation, deep links and playful interactions within safe boundari
     collectionNavigation,
     collectionLink,
     collectionsPage,
-    viteConfig,
   ] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../content/site.ts", import.meta.url), "utf8"),
@@ -919,7 +940,6 @@ test("keeps navigation, deep links and playful interactions within safe boundari
       "utf8",
     ),
     readFile(new URL("../app/collections/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../vite.config.ts", import.meta.url), "utf8"),
   ]);
 
   assert.match(siteContent, /export const worldRoutes/);
@@ -1051,9 +1071,6 @@ test("keeps navigation, deep links and playful interactions within safe boundari
   assert.doesNotMatch(collectionNavigation, /<a\b/);
   assert.match(collectionsPage, /import \{ CollectionLink \}/);
   assert.doesNotMatch(collectionsPage, /<a[^>]+href=\{sitePath\([^)]*collections/);
-  assert.match(viteConfig, /process\.env\.__NEXT_ROUTER_BASEPATH/);
-  assert.match(viteConfig, /process\.env\.__VINEXT_TRAILING_SLASH/);
-  assert.match(viteConfig, /process\.env\.NEXT_PUBLIC_BASE_PATH/);
   const figureCollectionSource = figuresContent.match(
     /export const figureCollection:[^=]+ = \[([^]*?)\] as const;/,
   );

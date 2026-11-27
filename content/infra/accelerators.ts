@@ -1,4 +1,4 @@
-import type { Lesson } from "./types";
+import type { Lesson } from "./types.ts";
 const ascend =
   "https://github.com/Ascend/pytorch/blob/688c8d27e819dd0bb4b435afda09e3ed62fad7ca/";
 export const accelerators: Lesson[] = [

@@ -1,4 +1,4 @@
-import type { Lesson } from "./types";
+import type { Lesson } from "./types.ts";
 const edition = {
   version: "1.0",
   updated: "2026-11-27",

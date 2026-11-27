@@ -7,7 +7,7 @@ import { termAnchor, terms } from "./terms.ts";
 import { research } from "./research.ts";
 import { trainingCases } from "./training-cases.ts";
 import { bridges } from "./bridges.ts";
-import type { Lesson } from "./types";
+import type { Lesson } from "./types.ts";
 import { accelerators } from "./accelerators.ts";
 import { ncclSource } from "./nccl-source.ts";
 import { autoParallel } from "./auto-parallel.ts";

@@ -36,18 +36,24 @@ interface ExecutionContext {
 // const imageConfig: ImageConfig = { dangerouslyAllowSVG: true };
 
 const worker = {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Partial<Env>,
+    ctx: ExecutionContext,
+  ): Promise<Response> {
     const url = new URL(request.url);
 
-    if (url.pathname === "/_vinext/image") {
+    // Some Sites runtimes provide image transforms. Without both bindings,
+    // Vinext can serve the original asset on the legacy image URL itself.
+    const { ASSETS, IMAGES } = env;
+    if (url.pathname === "/_vinext/image" && ASSETS && IMAGES) {
       const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
       return handleImageOptimization(
         request,
         {
-          fetchAsset: (path) =>
-            env.ASSETS.fetch(new Request(new URL(path, request.url))),
+          fetchAsset: (path) => ASSETS.fetch(new Request(new URL(path, request.url))),
           transformImage: async (body, { width, format, quality }) => {
-            const result = await env.IMAGES.input(body)
+            const result = await IMAGES.input(body)
               .transform(width > 0 ? { width } : {})
               .output({ format, quality });
             return result.response();

@@ -1,6 +1,7 @@
 import vinext from "vinext";
 import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json" with { type: "json" };
+import { infraSearchIndex } from "./build/infra-search-index.ts";
 import { sites } from "./build/sites-vite-plugin.ts";
 
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID = "00000000-0000-4000-8000-000000000000";
@@ -34,41 +35,9 @@ const localBindingConfig = {
 
 export default defineConfig(async () => {
   const isGitHubPages = process.env.DEPLOY_TARGET === "github-pages";
-  const pagesRouterBasePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim().replace(
-    /^\/+|\/+$/g,
-    "",
-  );
-
-  // Pages is a pure static target. Returning before importing the Cloudflare
-  // plugin keeps Worker bindings and Sites packaging out of its artifact.
-  if (isGitHubPages) {
-    return {
-      plugins: [
-        vinext(),
-        {
-          name: "sekai-pages-router-base-path",
-          enforce: "post",
-          // Vinext currently cannot prerender this project with Next's
-          // `basePath`, but its browser router still needs the repository path
-          // for client-side Link navigation. Running after Vinext keeps this
-          // browser-only constant without changing the exported route keys.
-          config() {
-            return {
-              define: {
-                "process.env.__NEXT_ROUTER_BASEPATH": JSON.stringify(
-                  pagesRouterBasePath ? `/${pagesRouterBasePath}` : "",
-                ),
-                // Client navigation should keep the directory-style URL that
-                // prepare-pages materializes, even though Vinext's export
-                // crawler itself must run with trailingSlash disabled.
-                "process.env.__VINEXT_TRAILING_SLASH": JSON.stringify("true"),
-              },
-            };
-          },
-        },
-      ],
-    };
-  }
+  // Pages exports static documents and navigation payloads. Only the Worker
+  // build below needs Cloudflare bindings and Sites deployment packaging.
+  if (isGitHubPages) return { plugins: [vinext(), infraSearchIndex()] };
 
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
@@ -86,6 +55,7 @@ export default defineConfig(async () => {
     plugins: [
       vinext(),
       sites(),
+      infraSearchIndex(),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         config: localBindingConfig,

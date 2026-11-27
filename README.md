@@ -15,7 +15,7 @@ Mikureina 长期维护、持续迭代的动漫主题个人网站。首页以明�
 - **Node.js 22 + npm**：Windows 与 macOS 使用同一套锁文件和脚本。
 - **GitHub Actions**：每个提交自动执行格式、Lint、类型、构建与服务端渲染检查。
 
-> Vinext 仍处于 beta 阶段。本项目固定依赖版本、隔离平台代码，并避免实验性 Next.js API；迁移出口记录在架构决策文档中。
+> 项目使用 Vinext 1.4 和 React 19.3。Worker 和 GitHub Pages 使用同一份锁文件，分别验证服务端渲染和静态导出。
 
 ## 本地开发
 
@@ -33,6 +33,7 @@ npm run dev
 npm run format       # 自动格式化
 npm run lint         # 代码规范与可访问性检查
 npm run typecheck    # TypeScript 静态检查
+npm audit            # 核对锁文件中的生产与开发依赖
 npm test             # 构建并验证服务端输出
 npm run build:pages  # 生成 GitHub Pages 静态产物
 npm run test:pages   # 验证全部静态页面、路由与资源路径

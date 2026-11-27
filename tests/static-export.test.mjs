@@ -16,6 +16,19 @@ async function readExportedPage(path) {
   return readFile(output, "utf8");
 }
 
+async function assertRouteArtifacts(htmlPath, html) {
+  const route = "/" + htmlPath.slice(0, -"index.html".length);
+  const payload = await readExportedPage(htmlPath.replace(/index\.html$/, "index.txt"));
+  assert.ok(
+    payload.includes(JSON.stringify("route:" + route)),
+    "missing Flight route " + route,
+  );
+  if (route !== "/") {
+    const legacyPath = route.slice(1, -1) + ".html";
+    assert.equal(await readExportedPage(legacyPath), html, legacyPath);
+  }
+}
+
 function assertBasePathSafeReferences(html, pagePath, basePath) {
   const localReferences = [...html.matchAll(/\b(?:src|href)="(\/[^"#?]+)[^"]*"/g)].map(
     (match) => match[1],
@@ -48,31 +61,15 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
       "utf8",
     ),
   );
-  const collectionLinkEntry = clientManifest["app/collections/collection-link.tsx"];
-  assert.ok(collectionLinkEntry, "collection navigation needs a client entry");
-  assert.equal(collectionLinkEntry.isDynamicEntry, true);
-  const collectionLinkChunk = await readFile(
-    new URL(`../dist/client/${collectionLinkEntry.file}`, import.meta.url),
-    "utf8",
+  assert.ok(
+    Object.values(clientManifest).some(
+      (entry) => entry.name === "collection-link" && entry.isDynamicEntry,
+    ),
+    "collection navigation must be available as a hydrated client boundary",
   );
   assert.ok(
-    collectionLinkChunk.includes(`=\`${basePath}\`,`),
-    "the Pages Link runtime should retain the repository base path",
-  );
-  assert.match(
-    collectionLinkChunk,
-    new RegExp(`=\\\`${basePath}\\\`,[A-Za-z_$][\\w$]*=!0`),
-    "the Pages Link runtime should preserve directory-style URLs",
-  );
-  const browserEntry = clientManifest["virtual:vinext-app-browser-entry"];
-  assert.ok(browserEntry, "the App Router browser entry should be emitted");
-  const browserChunk = await readFile(
-    new URL(`../dist/client/${browserEntry.file}`, import.meta.url),
-    "utf8",
-  );
-  assert.ok(
-    browserChunk.includes(`=\`${basePath}\`,`),
-    "the Pages navigation runtime should retain the repository base path",
+    clientManifest["virtual:vinext-app-browser-entry"]?.isEntry,
+    "the navigation runtime must be included in the export",
   );
 
   const pages = [
@@ -141,6 +138,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   for (const page of pages) {
     const html = await readExportedPage(page.path);
     exported.set(page.path, html);
+    await assertRouteArtifacts(page.path, html);
 
     assert.match(html, /<html[^>]*lang="zh-CN"/i);
     assert.match(html, /<html[^>]*data-theme="light"/i);
@@ -614,8 +612,11 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   );
   assert.match(links, /Nintendo Switch 官方网站/);
   assert.match(links, /我最喜欢的游戏平台之一/);
-  assert.match(links, /src="\/sekai-zero\/link-icons\/nintendo-switch\.svg"/);
-  assert.equal(links.match(/<img[^>]*src="\/sekai-zero\/link-icons\//g)?.length, 14);
+  assert.ok(links.includes(`src="${basePath}/link-icons/nintendo-switch.svg"`));
+  assert.equal(
+    links.match(new RegExp(`<img[^>]*src="${basePath}/link-icons/`, "g"))?.length,
+    14,
+  );
   assert.match(links, /href="https:\/\/cs231n\.stanford\.edu\/"/);
   assert.match(links, /id="route-current-study-note"/);
   assert.match(links, /大模型系统学习笔记/);
@@ -759,6 +760,7 @@ test("exports every teaching center page, lesson, lab and base-prefixed link", a
     ...catalog.map((c) => "infra/course/" + c.id),
   ]) {
     const html = await readExportedPage(path + "/index.html");
+    await assertRouteArtifacts(path + "/index.html", html);
     assert.match(html, /id="main-content"/);
     await assertBasePathSafeReferences(html, path, prefix);
   }

@@ -67,15 +67,15 @@ EP.018 增加跨平台环境自检与 macOS 接管指南。`scripts/environment-
 
 ## 双目标发布
 
-默认 `npm run build` 继续产出 Sites/Cloudflare Worker，以保留未来的服务端扩展能力。`DEPLOY_TARGET=github-pages` 时，Vite 只加载 Vinext，Next 配置改为静态导出并使用 Pages 提供的仓库资源前缀。Vinext beta 的 `basePath` 预渲染缺陷和临时规避记录在 ADR 0002。
+默认 `npm run build` 继续产出 Sites/Cloudflare Worker，以保留未来的服务端扩展能力。`DEPLOY_TARGET=github-pages` 时，Vite 加载 Vinext 和教材搜索索引插件。Next 使用静态导出，并按 Pages 的仓库前缀生成目录式路由。导出目录与子路径导航约定见 [双目标发布决策](./adr/0002-dual-deployment-targets.md)。
 
-静态目标不得导入 `headers()`、Server Actions、D1、R2 或 Worker 绑定。需要这些能力的页面必须留在动态目标，并在内容边界上提供静态降级。两种构建均由自动化测试验证；整理脚本把 Vinext 的带前缀资源归一到 `dist/pages`，并为多页 HTML 生成目录式 `index.html` 副本，Pages 只上传该目录。
+静态目标不得导入 `headers()`、Server Actions、D1、R2 或 Worker 绑定。需要这些能力的页面必须留在动态目标，并在内容边界上提供静态降级。两种构建均由自动化测试验证；Pages 只上传整理后的 `dist/pages`。
 
 ## 迁移策略
 
-Vinext 仍是 beta，因此：
+维护 Vinext 和两个发布目标时遵循以下约定。
 
-1. 锁定精确版本并提交 lockfile。
+1. 锁定精确版本并提交 lockfile。Satori 0.33.5 固定依赖 fflate 0.7.3，项目在该依赖树内使用同分支修复版 0.7.5。上游更新后可移除这条覆盖，并复跑 `npm audit`。
 2. 避免实验性 Next.js API 与平台专属页面逻辑。
 3. Cloudflare 代码限制在 `worker/` 和未来的 repository adapter 中。
 4. 每月人工审阅上游变化，不自动合并大版本或 beta 更新。

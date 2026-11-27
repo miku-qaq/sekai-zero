@@ -1,7 +1,5 @@
 import { SiteFooter } from "../components/site-footer";
 import { sitePath } from "@/lib/site-path";
-import { activities } from "@/content/infra/interactives";
-import { results } from "@/content/infra/catalog";
 import { Search } from "./search";
 import styles from "./infra.module.css";
 export default function InfraLayout({ children }: { children: React.ReactNode }) {
@@ -24,17 +22,7 @@ export default function InfraLayout({ children }: { children: React.ReactNode })
               </a>
             ))}
           </div>
-          <Search
-            items={[
-              ...results,
-              ...activities.map((a) => ({
-                kind: "模拟器",
-                title: a.title,
-                context: [a.id, a.prompt, ...a.controls].join(" · "),
-                path: a.path,
-              })),
-            ]}
-          />
+          <Search />
         </div>
       </nav>
       {children}

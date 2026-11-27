@@ -1,4 +1,4 @@
-import type { Lesson } from "./types";
+import type { Lesson } from "./types.ts";
 
 const toolkit = "https://docs.nvidia.com/cuda/archive/12.4.1";
 const best = toolkit + "/cuda-c-best-practices-guide/index.html";

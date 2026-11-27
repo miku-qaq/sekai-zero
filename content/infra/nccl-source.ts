@@ -1,4 +1,4 @@
-import type { Lesson } from "./types";
+import type { Lesson } from "./types.ts";
 
 const nccl =
   "https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/";

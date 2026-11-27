@@ -4,18 +4,28 @@ import { useEffect, useRef, useState } from "react";
 import { sitePath } from "@/lib/site-path";
 import styles from "./infra.module.css";
 
+declare const __INFRA_SEARCH_INDEX_PATH__: string;
+
 interface Result {
   kind: string;
   title: string;
   context: string;
   path: string;
 }
-export function Search({ items }: { items: Result[] }) {
+export function Search() {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [items, setItems] = useState<Result[] | null>(null);
+  const [failed, setFailed] = useState(false);
   function open() {
-    if (!dialog.current?.open) dialog.current?.showModal();
+    if (!dialog.current?.open) {
+      setQuery("");
+      setFailed(false);
+      dialog.current?.showModal();
+    }
+    setVisible(true);
     input.current?.focus();
   }
   useEffect(() => {
@@ -28,12 +38,36 @@ export function Search({ items }: { items: Result[] }) {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
+  useEffect(() => {
+    if (!visible || items || failed) return;
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch(sitePath(__INFRA_SEARCH_INDEX_PATH__), {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Search index unavailable");
+        const index: Result[] = await response.json();
+        if (!Array.isArray(index)) throw new Error("Invalid search index");
+        if (!controller.signal.aborted) setItems(index);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [visible, items, failed]);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = items.filter((item) =>
-    words.every((w) =>
-      (item.title + " " + item.kind + " " + item.context).toLowerCase().includes(w),
-    ),
-  );
+  const matches =
+    visible && items
+      ? items.filter((item) =>
+          words.every((w) =>
+            (item.title + " " + item.kind + " " + item.context)
+              .toLowerCase()
+              .includes(w),
+          ),
+        )
+      : [];
   return (
     <>
       <button
@@ -49,7 +83,13 @@ export function Search({ items }: { items: Result[] }) {
         ref={dialog}
         className={styles.dialog}
         aria-labelledby="infra-search-title"
-        onClose={() => setQuery("")}
+        onClose={(event) => {
+          // A queued native close event may arrive after the keyboard shortcut reopens the dialog.
+          if (event.currentTarget.open) return;
+          setQuery("");
+          setVisible(false);
+          setFailed(false);
+        }}
       >
         <div className={styles.dialogTop}>
           <h2 id="infra-search-title">搜索教学中心</h2>
@@ -66,10 +106,25 @@ export function Search({ items }: { items: Result[] }) {
           />
         </label>
         <p role="status">
-          {matches.length
-            ? matches.length + " 条匹配"
-            : "没有匹配项，试试课程标题、英文术语或论文名称。"}
+          {failed
+            ? "无法载入搜索索引。"
+            : !items
+              ? "正在载入搜索索引…"
+              : matches.length
+                ? matches.length + " 条匹配"
+                : "没有匹配项，试试课程标题、英文术语或论文名称。"}
         </p>
+        {failed && (
+          <button
+            type="button"
+            onClick={() => {
+              setFailed(false);
+              input.current?.focus();
+            }}
+          >
+            重新载入
+          </button>
+        )}
         <ul>
           {matches.map((i) => (
             <li key={i.path + i.kind}>

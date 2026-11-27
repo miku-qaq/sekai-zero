@@ -27,19 +27,44 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    const indexUrl = /\/infra-search-[a-f0-9]+\.json$/;
+    let indexRequests = 0;
+    page.on("request", (request) => {
+      if (indexUrl.test(request.url())) indexRequests++;
+    });
+    if (width === 1440) {
+      await page.route(indexUrl, (route) => route.fulfill({ status: 503 }), {
+        times: 1,
+      });
+    }
     await page.goto(url(""), { waitUntil: "networkidle" });
+    assert.equal(indexRequests, 0);
+    assert.equal(await page.locator("dialog a").count(), 0);
     const openSearch = page.getByRole("button", { name: "搜索", exact: true });
     if (width < 1000) await openSearch.tap();
     else await openSearch.click();
+    if (width === 1440) {
+      await page.getByText("无法载入搜索索引。", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "重新载入", exact: true }).click();
+    }
     const search = page.getByRole("searchbox");
     await search.fill("no-such-local-lesson");
     await page.getByText("没有匹配项", { exact: false }).waitFor();
+    const expectedRequests = width === 1440 ? 2 : 1;
+    assert.equal(indexRequests, expectedRequests);
+    await page.getByRole("button", { name: "关闭", exact: true }).click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await page.keyboard.press("Control+k");
+    await search.waitFor();
+    assert.ok(await search.evaluate((input) => document.activeElement === input));
+    assert.equal(await search.inputValue(), "");
     await search.fill("Pointers");
     await page
       .getByRole("dialog")
       .getByRole("link", { name: /课程.*指针/ })
       .click();
     await page.waitForURL(/course\/pointers\/?$/);
+    assert.equal(indexRequests, expectedRequests);
     const fields = page.getByRole("group", { name: "我的课程进度" });
     await fields.getByRole("combobox").selectOption("read");
     await fields.getByLabel("已完成练习").check();
@@ -117,6 +142,28 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       "horizontal overflow",
     );
+    if (width === 1440) {
+      const collection = new URL("../collections/", base);
+      const room = new URL("anime/", collection);
+      await page.goto(collection.href, { waitUntil: "networkidle" });
+      const originalURL = page.url();
+      // The sentinel survives a client transition and disappears on full reload.
+      await page.evaluate(() => {
+        window.__collectionNavigationTest = true;
+      });
+      await page.locator(`a[href="${room.pathname}"]`).first().click();
+      await page.waitForURL(
+        (target) =>
+          target.href === room.href ||
+          (base.pathname === "/infra/" && target.href === room.href.slice(0, -1)),
+      );
+      await page.getByRole("heading", { name: "已看动画" }).waitFor();
+      assert.equal(await page.evaluate(() => window.__collectionNavigationTest), true);
+      await page.goBack();
+      await page.waitForURL(originalURL);
+      await page.locator(`a[href="${room.pathname}"]`).first().waitFor();
+      assert.equal(await page.evaluate(() => window.__collectionNavigationTest), true);
+    }
     assert.deepEqual(errors, []);
     await context.close();
     console.log(
