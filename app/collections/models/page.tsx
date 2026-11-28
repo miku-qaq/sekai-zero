@@ -3,6 +3,7 @@ import {
   hardwareExhibits,
   exhibitPath,
   posterPath,
+  rogExhibitCount,
   rooms,
 } from "@/content/hardware-exhibits";
 import { absoluteSiteUrl } from "@/lib/site-url";
@@ -13,8 +14,7 @@ import styles from "./models.module.css";
 
 export const dynamic = "force-static";
 const title = "硬件 3D 收藏馆";
-const description =
-  "逐件旋转 RO姬 × 初音未来八件联名硬件，以及 Mikureina 收藏的主机、移动设备、手柄和耳机。";
+const description = `逐件旋转 RO姬 × 初音未来的 ${rogExhibitCount} 件联名硬件，以及 Mikureina 收藏的主机、移动设备、手柄和耳机。`;
 export const metadata: Metadata = {
   title,
   description,
@@ -60,7 +60,7 @@ export default function HardwareMuseum() {
               </header>
               {r.id === "rog" && (
                 <p className={styles.lead}>
-                  在八件国行硬件上寻找两人的不同模样，从彩绘、剪影和像素头像，到会换画面的光栅。
+                  国行硬件上的两人有不同的模样，从彩绘、剪影和像素头像，到会换画面的光栅。
                 </p>
               )}
               <div className={styles.grid}>

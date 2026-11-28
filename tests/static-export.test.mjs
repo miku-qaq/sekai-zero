@@ -923,7 +923,21 @@ test("the hardware museum exports a working exhibit and embedded model for every
       ),
     ),
   );
-  assert.equal(posters.length, 20);
+  assert.equal(posters.length, 19);
+  const modelDir = new URL("../dist/pages/models/", import.meta.url);
+  const archivedModels = (await readdir(modelDir)).filter((f) => f.endsWith(".glb"));
+  assert.deepEqual(archivedModels.sort(), posters.map((id) => id + ".glb").sort());
+  assert.ok(!posters.includes("miku-xg27"));
+  for (const retired of [
+    "collections/models/miku-xg27/index.html",
+    "collections/models/miku-xg27.html",
+    "models/miku-xg27-poster.webp",
+    "models/miku-xg27-poster-hd.webp",
+  ]) {
+    await assert.rejects(access(new URL("../dist/pages/" + retired, import.meta.url)), {
+      code: "ENOENT",
+    });
+  }
   for (const id of posters) {
     const route =
       id === "astral-miku"

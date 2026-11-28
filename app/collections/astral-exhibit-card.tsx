@@ -1,4 +1,5 @@
 import { astralExhibit as exhibit } from "@/content/astral-miku";
+import { hardwareExhibits, rogExhibitCount } from "@/content/hardware-exhibits";
 import { CollectionLink } from "./collection-link";
 import { ModelImage } from "./model-image";
 import styles from "./astral-exhibit.module.css";
@@ -9,7 +10,11 @@ export function AstralExhibitCard() {
       <div className={styles.copy}>
         <p className={styles.kind}>硬件 3D 收藏馆</p>
         <h2>
-          RO姬 × 初音未来 <span>八件联名硬件与十二件日常收藏</span>
+          RO姬 × 初音未来{" "}
+          <span>
+            {rogExhibitCount} 件联名硬件与 {hardwareExhibits.length - rogExhibitCount}{" "}
+            件日常收藏
+          </span>
         </h2>
         <CollectionLink className={styles.enter} href="/collections/models/">
           进入三维展厅 →

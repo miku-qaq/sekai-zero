@@ -93,20 +93,6 @@ const collaboration: HardwareExhibit[] = [
       "两位角色在磁吸 OLED 屏上变成了白色像素头像，中间隔着一颗小爱心。转向顶部，可以透过斜向格栅看到进气风扇。",
   },
   {
-    id: "miku-xg27",
-    artSource:
-      "https://dlcdnwebimgs.asus.com.cn/gain/3E815048-F2A1-4BF7-BD89-7DD5BE76CA95",
-    name: "ROG 绝神 27″",
-    kind: "显示器",
-    edition: "Strix XG27ACMEG-R",
-    group: "rog",
-    source:
-      china + "monitors/27-to-31-5-inches/rog-strix-xg27acmeg-r-hatsune-miku-edition/",
-    angles: [0.075, -0.2, 0],
-    detail:
-      "正面保留了国行 -R 产品图上的开屏画面，左侧是 RO姬，右侧是初音。绕到屏幕后面，还能看到支架转轴、穿线孔和收在下沿的接口。",
-  },
-  {
     id: "miku-arion",
     artSource:
       "https://dlcdnwebimgs.asus.com.cn/files/media/202507/45fe2a7b-a2f2-43d3-9e2f-7d8cc57e9db7/18.jpg",
@@ -179,6 +165,7 @@ function owned(entries: readonly Owned[], group: ExhibitGroup): HardwareExhibit[
     angles: entry.id === "device-iphone-17-pro" ? [0.1, 2.76, 0.035] : undefined,
   }));
 }
+export const rogExhibitCount = collaboration.length;
 export const hardwareExhibits = [
   ...collaboration,
   ...owned(deviceCollection, "devices"),
