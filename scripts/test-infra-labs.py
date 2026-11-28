@@ -117,7 +117,7 @@ class CpuLabs(unittest.TestCase):
     def test_experiment_design(self):
         self.assertIn("synthetic pairs=12 speedup=1.0167", self.lab("experiment-design.py"))
 
-    def test_cpp_pointers(self):
+    def cxx(self):
         configured = os.environ.get("CXX")
         candidates = [configured] if configured else ["c++", "clang++", "g++", "cl"]
         compiler = next((path for name in candidates if (path := shutil.which(name))), None)
@@ -126,6 +126,10 @@ class CpuLabs(unittest.TestCase):
             if configured or self.require_cxx:
                 self.fail(message)
             self.skipTest(message)
+        return compiler
+
+    def test_cpp_pointers(self):
+        compiler = self.cxx()
         with tempfile.TemporaryDirectory() as directory:
             binary = Path(directory) / ("pointers.exe" if os.name == "nt" else "pointers")
             source = str(LABS / "pointers.cpp")
@@ -138,11 +142,74 @@ class CpuLabs(unittest.TestCase):
             self.assertIn("offset 1, value 15", result)
             self.assertIn("PASS", result.splitlines())
 
+    def test_row_softmax_host_reference(self):
+        compiler = self.cxx()
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory) / ("softmax.exe" if os.name == "nt" else "softmax")
+            source = str(LABS / "row-softmax.cu")
+            if Path(compiler).stem.lower() in ("cl", "clang-cl"):
+                args = ["/nologo", "/EHsc", "/std:c++17", "/DROW_SOFTMAX_CPU_ONLY", "/TP", source, f"/Fe:{binary}"]
+            else:
+                args = ["-std=c++17", "-DROW_SOFTMAX_CPU_ONLY", "-x", "c++", source, "-o", str(binary)]
+            self.command([compiler, *args], cwd=directory)
+            self.assertIn("PASS row-softmax CPU", self.command([str(binary)], cwd=directory))
+
     def need_torch(self):
         if importlib.util.find_spec("torch") is None:
             if self.require_torch:
                 self.fail("PyTorch is missing from this Python interpreter")
             self.skipTest("PyTorch is missing from this Python interpreter")
+
+    def test_curriculum_cpu_workshops(self):
+        expected = {
+            "cpu-locality": "slots=4 row_misses=8 col_misses=8",
+            "trace-critical-path": "faster_transfer=11",
+            "collective-cost": "holdout=14 residual=7",
+            "mixed-precision": "overflow skipped",
+            "online-softmax": "all-masked rows",
+            "normalization": "constant-row LN dx=[3,-3]",
+            "moe-aux-loss": "1.175",
+            "expert-placement": "old=96, swap=32",
+            "prefill-decode": "TPOT=8 ms",
+            "continuous-batching": "last={'A': 3, 'B': 3}",
+            "quantized-linear": "8781824 B packed",
+            "speculative-decoding": "accepted mass=2/3",
+            "grid-stride-add": "tail=190",
+            "gemm-hierarchy": "attention tiles=64",
+            "tokenizer-bpe": "UTF-8 round trips",
+            "sampling-policy": "25/38",
+            "serving-plan": "boundary_bytes=65536",
+            "distributed-studio": "scaling-experiment:",
+            "serving-studio": "goodput=1.0 req/s",
+            "nano-source-reader": "cu_k=[0, 257, 258]",
+        }
+        for slug, marker in expected.items():
+            with self.subTest(lab=slug):
+                self.assertIn(marker, self.lab(slug + ".py"))
+
+    def test_curriculum_torch_workshops(self):
+        self.need_torch()
+        for slug, marker in {
+            "decoder-block": "parameters=584",
+            "fusion-legality": "multi_user=preserved",
+            "lm-training-step": "initial_ppl=3",
+            "measurement-contracts": "moment_bytes=64",
+            "reverse-autograd": "dx=36",
+            "activation-checkpointing": "3 checkpoint boundaries",
+        }.items():
+            with self.subTest(lab=slug):
+                self.assertIn(marker, self.lab(slug + ".py"))
+
+    def test_token_weighting_across_ranks(self):
+        self.need_torch()
+        import torch.distributed as dist
+        if not dist.is_available() or not dist.is_gloo_available():
+            if self.require_torch:
+                self.fail("PyTorch Gloo backend unavailable")
+            self.skipTest("PyTorch Gloo backend unavailable")
+        output = self.lab("gradient-accumulation.py", timeout=90)
+        self.assertIn("grad=-3", output)
+        self.assertIn("N=0, update skipped", output)
 
     def test_tensor_views_and_gradients(self):
         self.need_torch()

@@ -14,6 +14,94 @@ export interface Paper {
 }
 export const papers: Paper[] = [
   {
+    id: "flashattention",
+    name: "FlashAttention",
+    year: 2022,
+    venue: "NeurIPS",
+    topic: "注意力与访存",
+    url: "https://arxiv.org/abs/2205.14135",
+    mechanism:
+      "利用分块和可合并的 softmax 统计量，在片上累计输出，减少注意力矩阵在 HBM 的读写。",
+    experiment: "固定头宽、掩码和序列长度，核对输出与梯度，再读显存流量和端到端耗时。",
+    limit: "确切注意力仍保留二次量级的主要算术工作，IO 收益随层级容量与形状变化。",
+    related: ["gqa", "pagedattention"],
+    lesson: "attention-io-tiling",
+  },
+  {
+    id: "gqa",
+    name: "GQA",
+    year: 2023,
+    venue: "EMNLP",
+    topic: "注意力与访存",
+    url: "https://aclanthology.org/2023.emnlp-main.298/",
+    mechanism:
+      "将多组 query 头映射到较少的 key/value 头，减少自回归解码里按历史位置增长的缓存。",
+    experiment: "对照 MHA、GQA、MQA 的头数、uptraining 方案、生成质量与延迟。",
+    limit: "缓存比例可由头数估算，权重转换后的任务质量和硬件速度需要分别验证。",
+    related: ["flashattention", "pagedattention"],
+    lesson: "decoder-block",
+  },
+  {
+    id: "pagedattention",
+    name: "PagedAttention / vLLM",
+    year: 2023,
+    venue: "SOSP",
+    topic: "推理服务",
+    url: "https://arxiv.org/abs/2309.06180",
+    mechanism:
+      "将逻辑 token 块映射到物理 KV 块，按需增长并支持共享，在固定显存中容纳更多在途请求。",
+    experiment: "读吞吐曲线时同时核实请求长度分布、生成策略、页大小和延迟要求。",
+    limit: "分页会留下尾块空闲并需要寻址。可服务请求数还受权重、工作区和调度策略制约。",
+    related: ["gqa", "sglang", "distserve"],
+    lesson: "paged-attention-cow",
+  },
+  {
+    id: "speculative",
+    name: "Fast Inference from Transformers via Speculative Decoding",
+    year: 2023,
+    venue: "ICML",
+    topic: "推理服务",
+    url: "https://proceedings.mlr.press/v202/leviathan23a.html",
+    mechanism:
+      "用廉价模型提出若干候选，目标模型并行验证，在拒绝处校正采样以恢复目标分布。",
+    experiment:
+      "把草稿开销、接受长度分布和目标模型一次验证的成本并列，与同模型单步生成对照。",
+    limit:
+      "分布保持需要正确的候选概率与拒绝修正，即使接受率较高，草稿和验证开销也可能抵消收益。",
+    related: ["gqa", "distserve"],
+    lesson: "speculative-decoding",
+  },
+  {
+    id: "distserve",
+    name: "DistServe",
+    year: 2024,
+    venue: "OSDI",
+    topic: "推理服务",
+    url: "https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin",
+    mechanism:
+      "将 prefill 和 decode 分给不同资源，按首词和逐词服务目标选择并行与放置方案。",
+    experiment:
+      "在相同到达轨迹上比较同时满足两项延迟要求的请求率，并列出跨阶段 KV 传输开销。",
+    limit: "两池配比与互联条件影响交接成本，长短请求混合程度会改变最优分配。",
+    related: ["pagedattention", "sglang"],
+    lesson: "disaggregated-prefill",
+  },
+  {
+    id: "sglang",
+    name: "SGLang",
+    year: 2024,
+    venue: "NeurIPS",
+    topic: "推理服务",
+    url: "https://arxiv.org/abs/2312.07104",
+    mechanism:
+      "为结构化语言模型程序组织执行，借助 RadixAttention 管理可共享的前缀缓存。",
+    experiment:
+      "分别构造几乎无共享与大量共享的 prompt，比较可复用 token 数、排队及首词延迟。",
+    limit: "复用依赖相同前缀与兼容的模型和执行状态，工作负载的重复率会改变结论。",
+    related: ["pagedattention", "distserve"],
+    lesson: "prefix-radix-cache",
+  },
+  {
     id: "gshard",
     name: "GShard",
     year: 2021,

@@ -40,6 +40,20 @@ try {
     await page.goto(url(""), { waitUntil: "networkidle" });
     assert.equal(indexRequests, 0);
     assert.equal(await page.locator("dialog a").count(), 0);
+    const challenge = page.getByRole("region", { name: "先猜，再验算" });
+    await challenge.getByRole("button", { name: "9 ms", exact: true }).click();
+    await challenge.getByText("一起算一遍。").waitFor();
+    await challenge.getByRole("button", { name: "11 ms", exact: true }).click();
+    await challenge.getByText("算对了。").waitFor();
+    assert.equal(
+      await challenge.getByRole("link", { name: "看完整推导" }).getAttribute("href"),
+      new URL("course/trace-critical-path/", base).pathname,
+    );
+    await challenge.getByRole("button", { name: "换一道题" }).click();
+    await challenge.getByText("随堂挑战 · 推理流水").waitFor();
+    const modelRoute = page.locator("#path-model details");
+    await modelRoute.locator("summary").click();
+    assert.equal(await modelRoute.locator("ol a").count(), 6);
     const openSearch = page.getByRole("button", { name: "搜索", exact: true });
     if (width < 1000) await openSearch.tap();
     else await openSearch.click();
@@ -141,6 +155,23 @@ try {
     assert.ok(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       "horizontal overflow",
+    );
+    await page.goto(url("atlas/#reading-map"), { waitUntil: "networkidle" });
+    const readingMap = page.locator("#reading-map");
+    const servingIndex = readingMap
+      .locator("details")
+      .filter({ has: page.locator("summary", { hasText: "推理系统" }) });
+    await servingIndex.locator("summary").click();
+    assert.equal(await servingIndex.locator("li").count(), 40);
+    const sampling = new URL("course/sampling-policy/", base);
+    await page.goto(sampling.href, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "单步执行", exact: true }).click();
+    await page.getByRole("button", { name: "上一步", exact: true }).click();
+    await page.locator("#exercise summary").click();
+    assert.match(await page.locator("#exercise details[open]").innerText(), /5\/17/);
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      "new course horizontal overflow",
     );
     if (width === 1440) {
       const collection = new URL("../collections/", base);

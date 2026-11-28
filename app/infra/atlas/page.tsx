@@ -1,3 +1,4 @@
+import { readingMap } from "@/content/infra/reading-map";
 import type { Metadata } from "next";
 import { catalog, lessonPath } from "@/content/infra/catalog";
 import { modules } from "@/content/infra/modules";
@@ -48,6 +49,12 @@ export default function Atlas() {
         title="知识图谱"
         description="从你想读的课往前找先修知识，或沿着它的后续章节继续学。遇到陌生概念时，可以在术语表里对照中英文。"
         sections={[
+          {
+            id: "reading-map",
+            name: "主题对照",
+            count: readingMap.reduce((sum, g) => sum + g.entries.length, 0),
+            unit: "个入口",
+          },
           { id: "dependencies", name: "课程依赖", count: nodes.length, unit: "节课" },
           {
             id: "glossary",
@@ -106,6 +113,44 @@ export default function Atlas() {
           unit="个词条"
           compact
         />
+      </section>
+      <section
+        id="reading-map"
+        className={styles.section}
+        aria-labelledby="map-heading"
+      >
+        <div className={styles.sectionHeading}>
+          <h2 id="map-heading">按熟悉的主题找课</h2>
+          <p>
+            如果你也在读
+            AIInfraGuide，可以按它的目录找到本站对应的推导或实验。对照日期为 2026 年 11
+            月 28 日，目录章与独立文章均列入。
+          </p>
+        </div>
+        {readingMap.map(({ group, entries }) => (
+          <details key={group} className={styles.mapGroup}>
+            <summary>
+              {group} <small> {entries.length} 个入口</small>
+            </summary>
+            <ul>
+              {entries.map((row) => (
+                <li key={row.source}>
+                  <strong>{row.topic}</strong>
+                  <div>
+                    {row.courses.map((id) => (
+                      <a key={id} href={sitePath(lessonPath(id))}>
+                        {catalog.find((c) => c.id === id)?.title}
+                      </a>
+                    ))}
+                    <a className={styles.mapSource} href={row.source}>
+                      参考目录原页 ↗
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
       </section>
     </main>
   );

@@ -127,6 +127,7 @@
   gap: 0.7rem;
 }
 .tableWrap {
+  position: relative;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;

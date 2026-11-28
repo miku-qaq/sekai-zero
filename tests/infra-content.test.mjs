@@ -4,6 +4,9 @@ import test from "node:test";
 import { lessons, results } from "../content/infra/catalog.ts";
 import { activities } from "../content/infra/interactives.ts";
 import { modules } from "../content/infra/modules.ts";
+import { learningPaths } from "../content/infra/learning-paths.ts";
+import { predictions } from "../content/infra/predictions.ts";
+import { readingMap } from "../content/infra/reading-map.ts";
 import { papers } from "../content/infra/papers.ts";
 import { research } from "../content/infra/research.ts";
 import { terms } from "../content/infra/terms.ts";
@@ -115,6 +118,37 @@ test("curriculum metadata, dependency graph and resource edges resolve", async (
   for (const a of activities)
     assert.ok(ids.has(a.lesson) && a.path.endsWith(a.id + "/"));
   assert.equal(new Set(results.map((r) => r.kind + r.path)).size, results.length);
+});
+
+test("guided routes, self-checks and the reference reading map resolve to different original lessons", () => {
+  const ids = new Set(lessons.map((l) => l.id));
+  const sources = new Set();
+  for (const group of readingMap) {
+    for (const { source, topic, courses } of group.entries) {
+      assert.equal(new URL(source).hostname, "caomaolufei.github.io");
+      assert.ok(topic && courses.length && !sources.has(source), source);
+      sources.add(source);
+      for (const id of courses) assert.ok(ids.has(id), id);
+    }
+  }
+  assert.equal(sources.size, 102, "reference snapshot on 2026-11-28");
+  assert.equal(
+    new Set(learningPaths.map((route) => route.id)).size,
+    learningPaths.length,
+  );
+  for (const route of learningPaths) {
+    assert.equal(new Set(route.courses).size, route.courses.length);
+    for (const id of route.courses) assert.ok(ids.has(id), id);
+  }
+  for (const quiz of predictions) {
+    assert.ok(ids.has(quiz.lesson), quiz.lesson);
+    assert.ok(
+      Number.isInteger(quiz.answer) &&
+        quiz.answer >= 0 &&
+        quiz.answer < quiz.options.length,
+    );
+    assert.ok(quiz.explanation && new Set(quiz.options).size === quiz.options.length);
+  }
 });
 
 test("progress imports validate before changing records and keep skills independent", () => {

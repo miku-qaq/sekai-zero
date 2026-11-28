@@ -1,3 +1,4 @@
+import { learningPaths } from "@/content/infra/learning-paths";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -322,6 +323,7 @@ export default async function CoursePage({ params }: Params) {
   if (index < 0) notFound();
   const lesson = lessons[index];
   const moduleInfo = modules.find((item) => item.id === lesson.module)!;
+  const paths = learningPaths.filter((path) => path.courses.includes(id));
   const prev = lessons[index - 1];
   const next = lessons[index + 1];
   return (
@@ -399,6 +401,32 @@ export default async function CoursePage({ params }: Params) {
             </details>
           </section>
           <References lesson={lesson} />
+          {paths.length > 0 && (
+            <nav className={styles.routeGuide} aria-label="所在学习路线">
+              <h2>沿学习路线继续</h2>
+              {paths.map((path) => {
+                const step = path.courses.indexOf(id);
+                const following = catalog.find(
+                  (item) => item.id === path.courses[step + 1],
+                );
+                return (
+                  <p key={path.id}>
+                    <a href={sitePath("/infra/#path-" + path.id)}>{path.name}</a> · 第{" "}
+                    {step + 1}/{path.courses.length} 课
+                    {following && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <a href={sitePath(lessonPath(following.id))}>
+                          接着读《{following.title}》
+                        </a>
+                      </>
+                    )}
+                  </p>
+                );
+              })}
+            </nav>
+          )}
           <Review lesson={lesson} />
           <CourseProgress id={lesson.id} />
           <nav className={styles.pager} aria-label="相邻课程">

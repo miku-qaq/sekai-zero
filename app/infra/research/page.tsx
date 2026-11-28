@@ -12,7 +12,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "论文与科研 · MIKU AI Infra Lab",
   description:
-    "对照分布式训练与 MoE 原始论文的机制、实验和适用边界，围绕可证伪的问题设计实验。",
+    "对照模型、训练与推理系统原始论文的机制、实验和适用边界，围绕可证伪的问题设计实验。",
 };
 
 const paperById = new Map(papers.map((paper) => [paper.id, paper]));
@@ -91,15 +91,20 @@ export default function Research() {
     <main id="main-content" className={styles.page}>
       <ResourcesHeader
         title="论文与科研"
-        description="从 GPipe、DDP 和 ZeRO 读到 MoE 路由与调度。追踪原论文怎样组织计算、存储与通信，再设计能推翻机制解释的对照实验。"
+        description="从 GPipe 的流水线、FlashAttention 的访存读到推理服务里的缓存与采样。追踪原论文怎样组织计算、存储与通信，再设计能推翻机制解释的对照实验。"
         sections={[
-          { id: "papers", name: "训练系统论文索引", count: papers.length, unit: "篇" },
+          {
+            id: "papers",
+            name: "模型与系统论文索引",
+            count: papers.length,
+            unit: "篇",
+          },
           { id: "questions", name: "研究问题", count: research.length, unit: "项" },
         ]}
       />
       <section id="papers" aria-labelledby="papers-heading" className={styles.section}>
         <div className={styles.sectionHeading}>
-          <h2 id="papers-heading">训练系统论文索引</h2>
+          <h2 id="papers-heading">模型与系统论文索引</h2>
           <p>
             按所列来源的发表年份排列。沿时间线定位论文，或按技术主题寻找可对照的工作。
           </p>

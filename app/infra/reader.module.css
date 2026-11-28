@@ -719,3 +719,21 @@
     padding: 0.65rem 0.7rem;
   }
 }
+
+.routeGuide {
+  border-block-start: 1px solid var(--lab-line);
+  margin-block: 1.5rem;
+  padding-block-start: 1rem;
+}
+.routeGuide h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.routeGuide p {
+  margin: 0.5rem 0;
+}
+.routeGuide a {
+  color: var(--lab-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}

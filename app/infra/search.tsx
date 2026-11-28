@@ -101,7 +101,7 @@ export function Search() {
             ref={input}
             type="search"
             value={query}
-            placeholder="试试 GEMM、访存或专家并行"
+            placeholder="试试 KV Cache、访存或专家并行"
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
@@ -112,7 +112,7 @@ export function Search() {
               ? "正在载入搜索索引…"
               : matches.length
                 ? matches.length + " 条匹配"
-                : "没有匹配项，试试课程标题、英文术语或论文名称。"}
+                : "没有匹配项，试试课程小节、英文术语或论文名称。"}
         </p>
         {failed && (
           <button

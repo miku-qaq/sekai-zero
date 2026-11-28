@@ -1,6 +1,8 @@
 import Image from "next/image";
 import type { Metadata } from "next";
 import { catalog, lessonPath } from "@/content/infra/catalog";
+import { learningPaths } from "@/content/infra/learning-paths";
+import { PredictionLab } from "./predict";
 import { activities } from "@/content/infra/interactives";
 import { modules } from "@/content/infra/modules";
 import { papers } from "@/content/infra/papers";
@@ -12,25 +14,8 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "MIKU AI Infra Lab",
   description:
-    "SEKAI ZERO 的 AI 基础设施教学中心。从 C++ 指针开始，动手学习 CUDA 算子、分布式训练与 MoE 系统。",
+    "SEKAI ZERO 的 AI 基础设施教学中心。用可手算的例题、可运行的实验与源码导读，学习大模型计算、CUDA、分布式训练和推理服务。",
 };
-const routes = [
-  {
-    name: "GPU 编程",
-    summary: "从对象地址到线程寻址",
-    courses: ["pointers", "cuda-model", "cuda-memory"],
-  },
-  {
-    name: "算子优化",
-    summary: "从访问模式到矩阵乘法",
-    courses: ["memory-access", "roofline", "gemm"],
-  },
-  {
-    name: "分布式与 MoE",
-    summary: "从规约到专家调度",
-    courses: ["collectives", "parallel-strategies", "moe-routing"],
-  },
-];
 export default function InfraHome() {
   const recent = [...catalog]
     .sort(
@@ -55,8 +40,8 @@ export default function InfraHome() {
             From a Single Kernel to Massive Intelligence.
           </p>
           <p className={styles.intro}>
-            从画出一个指针开始，编写 CUDA 算子，测量性能，再沿着张量读懂分布式训练与
-            MoE。
+            从一个内存地址、一个 token 开始，亲手推导 CUDA
+            算子、分布式训练与推理服务中的计算和通信。
           </p>
           <div className={styles.actions}>
             <a className={styles.primary} href={sitePath(lessonPath("pointers"))}>
@@ -84,7 +69,10 @@ export default function InfraHome() {
         {[
           [catalog.length, "篇可读课程"],
           [activities.length, "个分步模拟"],
-          [catalog.filter((c) => c.file).length, "份实验源码"],
+          [
+            new Set(catalog.flatMap((c) => (c.file ? [c.file] : []))).size,
+            "份实验源码",
+          ],
           [papers.length, "篇研究论文"],
         ].map(([n, label]) => (
           <span key={label}>
@@ -102,23 +90,27 @@ export default function InfraHome() {
           <a href={sitePath("/infra/atlas/")}>查看知识依赖</a>
         </div>
         <div className={styles.paths}>
-          {routes.map((r) => (
-            <article key={r.name}>
+          {learningPaths.map((r) => (
+            <article id={"path-" + r.id} key={r.id}>
               <h3>{r.name}</h3>
               <p>{r.summary}</p>
-              <ol>
-                {r.courses.map((id) => (
-                  <li key={id}>
-                    <a href={sitePath(lessonPath(id))}>
-                      {catalog.find((c) => c.id === id)?.title}
-                    </a>
-                  </li>
-                ))}
-              </ol>
+              <details>
+                <summary>查看 {r.courses.length} 课路线</summary>
+                <ol>
+                  {r.courses.map((id) => (
+                    <li key={id}>
+                      <a href={sitePath(lessonPath(id))}>
+                        {catalog.find((c) => c.id === id)?.title}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </details>
             </article>
           ))}
         </div>
       </section>
+      <PredictionLab />
       <section className={styles.section} id="curriculum">
         <div className={styles.sectionHead}>
           <div>
@@ -178,8 +170,9 @@ export default function InfraHome() {
         </section>
       </div>
       <aside className={styles.studyLink}>
-        教学内容与动手实验收录在本中心。站长的学习过程与实验记录见{" "}
-        <a href={sitePath("/study/")}>个人学习笔记</a>。
+        也在读 AIInfraGuide？
+        <a href={sitePath("/infra/atlas/#reading-map")}>按参考站主题找本站课程</a>
+        。站长的学习过程与实验记录见 <a href={sitePath("/study/")}>个人学习笔记</a>。
       </aside>
     </main>
   );

@@ -261,13 +261,13 @@
   border-left: 1px solid var(--lab-line);
   border-top: 4px solid var(--lab-accent);
 }
-.paths article:first-child {
+.paths article:nth-child(3n + 1) {
   border-left: 0;
 }
-.paths article:nth-child(2) {
+.paths article:nth-child(3n + 2) {
   border-top-color: #bc8358;
 }
-.paths article:nth-child(3) {
+.paths article:nth-child(3n) {
   border-top-color: #878bb6;
 }
 .paths h3 {
@@ -554,13 +554,13 @@
     border-left: 4px solid var(--lab-accent);
     border-bottom: 1px solid var(--lab-line);
   }
-  .paths article:first-child {
+  .paths article:nth-child(3n + 1) {
     border-left: 4px solid var(--lab-accent);
   }
-  .paths article:nth-child(2) {
+  .paths article:nth-child(3n + 2) {
     border-left-color: #bc8358;
   }
-  .paths article:nth-child(3) {
+  .paths article:nth-child(3n) {
     border-left-color: #878bb6;
   }
   .paths ol {
@@ -661,4 +661,74 @@
 }
 .singleLab > p {
   margin: 0 0 1.5rem;
+}
+
+.paths details summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--lab-accent);
+  font-weight: 600;
+}
+.paths details ol {
+  margin-top: 0.7rem;
+}
+.paths article {
+  scroll-margin-top: 7rem;
+}
+.challenge {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+  padding: clamp(1.2rem, 3vw, 2.3rem);
+  margin-block: 2.2rem;
+  background: var(--lab-soft);
+  border: 1px solid var(--lab-line);
+  border-radius: 12px;
+}
+.challenge h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  margin: 0;
+}
+.challenge .kicker {
+  margin-bottom: 0.4rem;
+}
+.challenge p {
+  line-height: 1.75;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.choices button {
+  border: 1px solid var(--lab-accent);
+  border-radius: 0.5rem;
+  background: var(--lab-paper);
+  color: var(--lab-ink);
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+}
+.choices button[aria-pressed="true"] {
+  background: var(--lab-ink);
+  color: var(--lab-paper);
+}
+.challenge a,
+.nextChallenge {
+  color: var(--lab-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+.nextChallenge {
+  background: none;
+  border: 0;
+  padding: 0.7rem 0;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .challenge {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
 }

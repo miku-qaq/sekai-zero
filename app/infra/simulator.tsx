@@ -239,6 +239,9 @@ const players = {
   extraMoe: loadPlayer(() =>
     import("@/lib/infra-simulation-extra-moe").then((m) => m.extraMoeSimulations),
   ),
+  workshop: loadPlayer(() =>
+    import("@/lib/infra-simulation-workshop").then((m) => m.workshopSimulations),
+  ),
   network: loadPlayer(() =>
     import("@/lib/infra-simulation-network").then((m) => m.networkSimulations),
   ),

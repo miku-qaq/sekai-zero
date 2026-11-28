@@ -9,6 +9,7 @@ import type { Simulation } from "./infra-simulation-model.ts";
 import { trainingSimulations } from "./infra-simulation-training.ts";
 
 import { systemsSimulations } from "./infra-simulation-systems.ts";
+import { workshopSimulations } from "./infra-simulation-workshop.ts";
 export const simulationGroups = {
   systems: systemsSimulations,
   gpu: gpuSimulations,
@@ -18,6 +19,7 @@ export const simulationGroups = {
   extraGpu: extraGpuSimulations,
   extraMoe: extraMoeSimulations,
   network: networkSimulations,
+  workshop: workshopSimulations,
 };
 export type SimulationFamily = keyof typeof simulationGroups;
 export const simulations: Readonly<Record<string, Simulation>> = Object.assign(

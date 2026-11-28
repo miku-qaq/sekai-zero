@@ -11,7 +11,30 @@ import type { Lesson } from "./types.ts";
 import { accelerators } from "./accelerators.ts";
 import { ncclSource } from "./nccl-source.ts";
 import { autoParallel } from "./auto-parallel.ts";
+import { numericsCourse } from "./numerics-course.ts";
+import { inferenceCourse } from "./inference-course.ts";
+import { trainingWorkshop } from "./training-workshop.ts";
+import { systemsWorkshop } from "./systems-workshop.ts";
+import { modelWorkbench } from "./model-workbench.ts";
+import { servingParallel } from "./serving-parallel.ts";
+import { kernelStudio } from "./kernel-studio.ts";
+import { distributedStudio } from "./distributed-studio.ts";
+import { servingStudio } from "./serving-studio.ts";
+import { measurementContracts } from "./measurement-contracts.ts";
+import { rowSoftmax } from "./row-softmax.ts";
 const courseList = [
+  rowSoftmax,
+  measurementContracts,
+  ...numericsCourse,
+  ...inferenceCourse,
+  ...trainingWorkshop,
+  ...systemsWorkshop,
+  ...modelWorkbench,
+  ...servingParallel,
+  ...kernelStudio,
+  ...distributedStudio,
+  ...servingStudio,
+
   ...foundations,
   ...operators,
   ...distributed,
@@ -67,12 +90,18 @@ export const catalog = lessons.map(
 export type Entry = (typeof catalog)[number];
 export const lessonPath = (id: string) => "/infra/course/" + id + "/";
 export const results = [
-  ...catalog.map((c) => ({
+  ...lessons.map((c) => ({
     kind: "课程",
     title: c.title,
-    context: [c.english, c.summary, modules.find((m) => m.id === c.module)?.name].join(
-      " · ",
-    ),
+    context: [
+      c.id,
+      c.english,
+      c.summary,
+      modules.find((m) => m.id === c.module)?.name,
+      ...c.goals,
+      ...c.sections.map((s) => s.title),
+      ...c.references.map((s) => s.title),
+    ].join(" · "),
     path: lessonPath(c.id),
   })),
   ...terms.map((t) => ({
@@ -93,7 +122,7 @@ export const results = [
       kind: "实验",
       title: l.title,
       context: [l.english, l.file].filter(Boolean).join(" · "),
-      path: lessonPath(l.id) + (l.simulator ? "#simulator" : "#lab"),
+      path: lessonPath(l.id) + (l.file ? "#lab" : "#simulator"),
     })),
   ...research.map((r) => ({
     kind: "科研问题",
