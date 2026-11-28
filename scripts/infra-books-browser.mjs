@@ -10,7 +10,7 @@ export async function checkBooks(page, url, width) {
     await page.locator('details[open] nav a[aria-current="page"]').first().waitFor();
   } else await page.locator('aside nav a[aria-current="page"]').first().waitFor();
   await page.getByRole("link", { name: /下一章/ }).click();
-  await page.waitForURL(/systems\/address-and-owner\/$/);
+  await page.waitForURL(/systems\/address-and-owner\/?$/);
   const fields = page.getByRole("group", { name: "我的课程进度" });
   await fields.getByRole("combobox").selectOption("learning");
   await fields.getByText("已保存到本机").waitFor();

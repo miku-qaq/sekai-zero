@@ -68,12 +68,14 @@ export async function checkSource(page, url) {
     .browser()
     .newContext({
       viewport: page.viewportSize() ?? undefined,
-      offline: true,
       javaScriptEnabled: false,
     });
   try {
     const book = join(directory, "reader.html");
     await writeFile(book, extracted);
+    // WebKit also blocks file: navigation when its transport is globally offline.
+    // Deny HTTP(S) explicitly so the learner can still open the extracted local file.
+    await context.route(/^https?:/, (route) => route.abort("internetdisconnected"));
     const offline = await context.newPage();
     const externalRequests = [];
     offline.on("request", (request) => {
