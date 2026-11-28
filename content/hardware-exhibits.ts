@@ -187,4 +187,4 @@ export const hardwareExhibits = [
 ];
 export const exhibitPath = (id: string) =>
   id === "astral-miku" ? astralExhibit.path : `/collections/models/${id}/`;
-export const posterPath = (id: string) => `/models/${id}-poster.webp`;
+export const posterPath = (id: string) => `/models/${id}-poster-hd.webp`;

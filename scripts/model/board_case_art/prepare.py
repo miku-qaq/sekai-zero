@@ -2,8 +2,9 @@
 
 from io import BytesIO
 from pathlib import Path
-from urllib.request import Request, urlopen
 from re import findall
+from urllib.request import Request, urlopen
+
 from PIL import Image
 
 OUT = Path(__file__).resolve().parent
@@ -40,16 +41,19 @@ def picture(page, number, cache):
 def save(im, name, size, bg="#1b1c20"):
     canvas = Image.new("RGBA", im.size, bg)
     canvas.alpha_composite(im)
-    canvas.convert("RGB").resize(size, Image.Resampling.LANCZOS).save(
-        OUT / name, quality=93, optimize=True, subsampling=0
-    )
+    rgb = canvas.convert("RGB")
+    if size is not None:
+        rgb = rgb.resize(size, Image.Resampling.LANCZOS)
+    rgb.save(OUT / name, quality=93, optimize=True, subsampling=0)
 
 
 if __name__ == "__main__":
+    # Keep each PCB face and connector legend at the native, tightly cropped
+    # gallery resolution. Their silk-screened letters are only a few pixels wide.
     for page, i, cache, name, size in [
-        (BOARD, 0, "board-cngallery-0.png", "board-front.jpg", (1512, 1698)),
-        (BOARD, 4, "board-cngallery-4.png", "board-back.jpg", (1184, 1461)),
-        (BOARD, 8, "board-cngallery-8.png", "ports.jpg", (1600, 485)),
+        (BOARD, 0, "board-cngallery-0.png", "board-front.jpg", None),
+        (BOARD, 4, "board-cngallery-4.png", "board-back.jpg", None),
+        (BOARD, 8, "board-cngallery-8.png", "ports.jpg", None),
         (CHASSIS, 4, "helios-cngallery-4.png", "chassis-front.jpg", (920, 2044)),
     ]:
         save(picture(page, i, cache), name, size)

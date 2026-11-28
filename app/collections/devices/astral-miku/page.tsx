@@ -1,7 +1,7 @@
 import { FanDetail } from "./fan-detail";
 import type { Metadata } from "next";
 import { astralExhibit as exhibit } from "@/content/astral-miku";
-import { sitePath } from "@/lib/site-path";
+import { modelAsset } from "@/lib/model-asset";
 import { absoluteSiteUrl } from "@/lib/site-url";
 import { SiteFooter } from "../../../components/site-footer";
 import { CollectionLink } from "../../collection-link";
@@ -68,12 +68,12 @@ export default function AstralExhibitPage() {
         <FanDetail slug="astral-miku" />
         <footer className={styles.credit}>
           <p>
-            收藏馆依据 ROG
-            中国大陆产品介绍图重建双人背板。结构细节按图估算，产品与角色版权归 ASUS ROG
-            与 Crypton Future Media 等相应权利人。
+            收藏馆依据 ROG 中国大陆产品图重建双人背板，结构细节按图估算。联名原画由
+            Hanasa 绘制，产品与角色版权归 ASUS ROG 与 Crypton Future Media
+            等相应权利人。
           </p>
           <p>
-            <a href={sitePath("/models/astral-miku.glb")} download="astral-miku.glb">
+            <a href={modelAsset("astral-miku")} download="astral-miku.glb">
               下载 3D 模型（GLB）
             </a>
             <span aria-hidden="true"> · </span>

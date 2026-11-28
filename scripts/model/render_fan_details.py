@@ -5,14 +5,25 @@ The Blender glTF importer rotates the Y-up exhibits into its Z-up coordinate sys
 Camera and light placement are relative to the actual rotor diameter.
 """
 
+import os
 from pathlib import Path
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 MODELS = ROOT / "public" / "models"
+# Each WebP is encoded from the same lossless 4K render.
+ENCODE_WEBP = """
+import sharp from 'sharp';
+const [input, output] = process.argv.slice(1);
+for (const [suffix, width, quality] of [['', 960, 91], ['-1920', 1920, 93], ['-4k', 3840, 96]]) {
+  await sharp(input).resize({width, kernel: 'lanczos3'}).webp({quality, effort: 5, smartSubsample: true}).toFile(output + suffix + '.webp');
+}
+"""
 # Anchor, camera direction in Blender space, width in fan diameters, offset in diameters.
 SHOTS = {
     "astral-miku": ("rotor-front-right", (0.26, -1, 0.28), 1.88, (-0.25, 0, 0)),
@@ -98,14 +109,31 @@ def render(slug):
 
     scene.view_settings.exposure = -0.28
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = 24
+    backend = os.environ.get("BLENDER_CYCLES_BACKEND")
+    if backend:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = backend
+        prefs.refresh_devices()
+        for device in prefs.devices:
+            device.use = device.type == backend
+        if any(device.use for device in prefs.devices):
+            scene.cycles.device = "GPU"
+    scene.cycles.samples = 64
+    scene.cycles.adaptive_threshold = 0.025
     scene.cycles.use_denoising = True
-    scene.render.resolution_x, scene.render.resolution_y = 1080, 608
+    scene.cycles.filter_width = 1.2
+    scene.render.resolution_x, scene.render.resolution_y = 3840, 2160
     scene.render.resolution_percentage = 100
-    scene.render.image_settings.file_format = "WEBP"
-    scene.render.image_settings.quality = 92
-    scene.render.filepath = str(MODELS / f"{slug}-cooling.webp")
-    bpy.ops.render.render(write_still=True)
+    with TemporaryDirectory() as tmp:
+        scene.render.image_settings.file_format = "PNG"
+        scene.render.image_settings.color_mode = "RGB"
+        scene.render.filepath = str(Path(tmp) / "master.png")
+        bpy.ops.render.render(write_still=True)
+        subprocess.run(
+            ["node", "--input-type=module", "-e", ENCODE_WEBP, scene.render.filepath,
+             str(MODELS / f"{slug}-cooling")],
+            cwd=ROOT, check=True,
+        )
 
 
 if __name__ == "__main__":

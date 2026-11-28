@@ -8,7 +8,7 @@ import {
   rooms,
 } from "@/content/hardware-exhibits";
 import { absoluteSiteUrl } from "@/lib/site-url";
-import { sitePath } from "@/lib/site-path";
+import { modelAsset } from "@/lib/model-asset";
 import { SiteFooter } from "../../../components/site-footer";
 import { CollectionLink } from "../../collection-link";
 import { AstralViewer } from "../../devices/astral-miku/astral-viewer";
@@ -94,7 +94,7 @@ export default async function ModelPage(props: Props) {
             收藏馆依据公开产品图制作的外观模型，局部结构与比例按图估算。产品设计、角色与图案版权归各自权利人。
           </p>
           <p>
-            <a href={sitePath("/models/" + e.id + ".glb")} download={e.id + ".glb"}>
+            <a href={modelAsset(e.id)} download={e.id + ".glb"}>
               下载 3D 模型（GLB）
             </a>{" "}
             ·{" "}

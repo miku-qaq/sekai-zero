@@ -64,6 +64,14 @@ def output(image, name, maximum):
     image.save(OUTPUT / name, optimize=True)
 
 
+def native_print(source_image, reference_alpha, source_bounds):
+    # The stencil was traced in a reduced orthographic preview. Sample the ink
+    # directly from the original pixels; interpolation only affects its boundary.
+    native = source_image.crop(source_bounds)
+    stencil = reference_alpha.resize(native.size, Image.Resampling.LANCZOS)
+    return cropped_print(native, stencil)
+
+
 def backplate(back):
     # Work in a registered reference frame where screw positions and the two metal
     # rail outlines can be checked before mapping it to the fabricated card.
@@ -168,8 +176,9 @@ def backplate(back):
     ]:
         draw.ellipse(box(x - r, y - r, x + r, y + r), fill=0)
     # Only the source frame itself is present at the photograph boundary.
-    result = cropped_print(ref, alpha.filter(ImageFilter.GaussianBlur(0.48)))
-    output(result.crop(box(5, 6, 1250, 487)), "backplate.png", (1600, 620))
+    stencil = alpha.filter(ImageFilter.GaussianBlur(0.48)).crop(box(5, 6, 1250, 487))
+    result = native_print(back, stencil, (110, 741, 2340, 1602))
+    output(result, "backplate.png", result.size)
 
 
 def frontprint(front):
@@ -223,8 +232,21 @@ def frontprint(front):
             if g > 105 and g - r > 51 and b - r > 42 and (g + b) / 2 - r > 69:
                 selected.putpixel((x, y), 255)
     alpha = ImageChops.lighter(alpha, ImageChops.multiply(graphic, selected))
-    front_art = cropped_print(ref, alpha)
-    output(front_art.crop((4, 2, 1249, 482)), "front-print.png", (1245, 480))
+    native_bounds = (119, 642, 2326, 1493)
+    stencil = alpha.crop((4, 2, 1249, 482))
+    result = native_print(front, stencil, native_bounds)
+    # Determine the small lower-rail letters at native pitch too. The dot-matrix
+    # legend and illustration credit are only several source pixels high.
+    caption_box = (90, 773, 898, 808)
+    r, g, b, _ = result.crop(caption_box).split()
+    teal = ImageChops.lighter(
+        ImageChops.subtract(g, r).point(lambda value: 255 if value > 13 else 0),
+        ImageChops.subtract(b, r).point(lambda value: 255 if value > 14 else 0),
+    )
+    native_alpha = result.getchannel("A")
+    native_alpha.paste(teal, caption_box)
+    result.putalpha(native_alpha)
+    output(result, "front-print.png", result.size)
 
 
 def hub(front, x, name):
@@ -250,11 +272,10 @@ def sideprint(side):
         ref.size, [(0, 7), (784, 7), (871, 89), (899, 89), (899, 96), (0, 96)]
     )
     right = polygon(ref.size, [(812, 1), (1578, 1), (1574, 32), (845, 32)])
-    output(
-        cropped_print(ref, ImageChops.lighter(alpha, right)),
-        "side-rail.png",
-        (1600, 99),
+    result = native_print(
+        side, ImageChops.lighter(alpha, right), (177, 1264, 2310, 1396)
     )
+    output(result, "side-rail.png", result.size)
 
 
 def main():

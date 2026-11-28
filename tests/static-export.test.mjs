@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { access, readFile, readdir } from "node:fs/promises";
 import { sep } from "node:path";
 import test from "node:test";
+import sharp from "sharp";
 import { activities } from "../content/infra/interactives.ts";
 import { books, chapters, projects } from "../content/infra/books/library.ts";
 import { catalog } from "../content/infra/catalog.ts";
@@ -15,6 +17,23 @@ async function readExportedPage(path) {
   const output = new URL(`../dist/pages/${path}`, import.meta.url);
   await access(output);
   return readFile(output, "utf8");
+}
+
+async function assertImageRenditions(id, variants, ...pages) {
+  const base = normalizedBasePath();
+  for (const [suffix, width] of variants) {
+    const url = `/models/${id}${suffix}.webp`;
+    const data = await readFile(new URL("../dist/pages" + url, import.meta.url));
+    const meta = await sharp(data).metadata();
+    assert.deepEqual(
+      [meta.format, meta.width, meta.height],
+      ["webp", width, (width * 9) / 16],
+      url,
+    );
+    const query = width === 960 ? "?v=960" : "";
+    for (const html of pages)
+      assert.ok(html.includes(`${base}${url}${query} ${width}w`), url);
+  }
 }
 
 async function assertRouteArtifacts(htmlPath, html) {
@@ -912,10 +931,16 @@ test("the hardware museum exports a working exhibit and embedded model for every
         : `collections/models/${id}/`;
     assert.ok(index.includes(`href="${base}/${route}"`), id);
     const page = await readExportedPage(route + "index.html");
-    assert.ok(page.includes(`href="${base}/models/${id}.glb"`), id);
     assert.ok(page.includes(`/models/${id}-poster.webp`), id);
     const asset = await readFile(
       new URL(`../dist/pages/models/${id}.glb`, import.meta.url),
+    );
+    const modelUrl = `${base}/models/${id}.glb`;
+    const revision = createHash("sha256").update(asset).digest("hex").slice(0, 12);
+    assert.ok(
+      page.includes(`href="${modelUrl}"`) ||
+        page.includes(`href="${modelUrl}?v=${revision}"`),
+      id,
     );
     assert.equal(asset.toString("ascii", 0, 4), "glTF", id);
     assert.equal(asset.readUInt32LE(8), asset.length, id);
@@ -927,10 +952,16 @@ test("the hardware museum exports a working exhibit and embedded model for every
     );
     if (id === "miku-gs7")
       assert.equal(scene.extensions.KHR_materials_variants.variants.length, 2);
-    const preview = await readFile(
-      new URL(`../dist/pages/models/${id}-poster.webp`, import.meta.url),
+    await assertImageRenditions(
+      id,
+      [
+        ["-poster", 960],
+        ["-poster-hd", 2400],
+      ],
+      index,
+      page,
     );
-    assert.equal(preview.toString("ascii", 8, 12), "WEBP", id);
+    assert.ok(page.includes(`href="${base}/models/${id}-poster-hd.webp"`), id);
   }
 });
 
@@ -1017,16 +1048,22 @@ test("fan exhibits export loopable shaft rotations and a matching cooling detail
         );
       }
     }
-    const picture = await readFile(new URL(id + "-cooling.webp", dir));
-    assert.equal(picture.toString("ascii", 8, 12), "WEBP");
     const route =
       id === "astral-miku"
         ? "collections/devices/astral-miku/"
         : "collections/models/" + id + "/";
+    const page = await readExportedPage(route + "index.html");
+    await assertImageRenditions(
+      id,
+      [
+        ["-cooling", 960],
+        ["-cooling-1920", 1920],
+        ["-cooling-4k", 3840],
+      ],
+      page,
+    );
     assert.ok(
-      (await readExportedPage(route + "index.html")).includes(
-        normalizedBasePath() + "/models/" + id + "-cooling.webp",
-      ),
+      page.includes(`href="${normalizedBasePath()}/models/${id}-cooling-4k.webp"`),
       id,
     );
   }

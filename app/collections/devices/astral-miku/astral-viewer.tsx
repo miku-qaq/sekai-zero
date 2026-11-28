@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
+import { ModelImage } from "../../model-image";
 import { sitePath } from "@/lib/site-path";
+import { modelAsset } from "@/lib/model-asset";
 import type { AstralControls, AstralSelection, AstralView } from "./astral-scene";
 import styles from "./astral-viewer.module.css";
 
@@ -65,7 +66,7 @@ export function AstralViewer({
         mounted = mountAstralScene(
           surface,
           shade,
-          sitePath(`/models/${slug}.glb`),
+          modelAsset(slug),
           (hasArtwork, count, labels) => {
             if (!alive) return;
             setArtworkModel(hasArtwork ? slug : null);
@@ -126,13 +127,12 @@ export function AstralViewer({
     >
       <div className={styles.stage} data-astral-stage="">
         <div className={styles.shadow} aria-hidden="true" ref={shadow} />
-        <Image
+        <ModelImage
           className={styles.poster}
-          src={sitePath(`/models/${slug}-poster.webp`)}
+          slug={slug}
           alt={name + (isCard ? "模型的 RO姬与初音未来双人背板" : "的三维展品预览")}
           fetchPriority="high"
-          fill
-          unoptimized
+          sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1330px) 92vw, 1200px"
           loading="eager"
         />
         <canvas
@@ -262,6 +262,9 @@ export function AstralViewer({
         </div>
       )}
       <div className={styles.help} id={helpId}>
+        <a className={styles.hdLink} href={sitePath(`/models/${slug}-poster-hd.webp`)}>
+          查看高清整机图
+        </a>
         {state === "ready" && (
           <span>拖动旋转，滚轮或双指缩放。用键盘时，方向键旋转，Home 复位。</span>
         )}

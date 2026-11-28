@@ -168,6 +168,12 @@ export function mountAstralScene(
   renderer.setClearColor(0, 0);
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 0.84;
+  const gl = renderer.getContext();
+  const maxBuffer = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number;
+  const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array;
+  const maxWidth = Math.min(maxBuffer, viewport[0]);
+  const maxHeight = Math.min(maxBuffer, viewport[1]);
+  const printAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const scene = new Scene();
   const camera = new PerspectiveCamera(24, 1, 0.1, 64);
   const poses = isCard
@@ -249,6 +255,29 @@ export function mountAstralScene(
       frame = requestAnimationFrame(draw);
   }
 
+  function sizeDrawingBuffer(moving: boolean) {
+    const density = window.devicePixelRatio || 1;
+    // Supersample resting views even on a 1× display. Bound the multisampled
+    // color/depth buffers by their area, including when a large screen is zoomed.
+    const preferred = moving
+      ? Math.min(3, Math.max(1.35, density))
+      : Math.min(3.5, Math.max(1.75, density + 0.4));
+    const pixelBudget = moving ? 2_700_000 : 3200 * 1800;
+    const ratio = Math.min(
+      preferred,
+      Math.sqrt(pixelBudget / (width * height)),
+      maxWidth / width,
+      maxHeight / height,
+    );
+    if (
+      renderer.getPixelRatio() !== ratio ||
+      canvas.width !== Math.floor(width * ratio) ||
+      canvas.height !== Math.floor(height * ratio)
+    ) {
+      renderer.setDrawingBufferSize(width, height, ratio);
+    }
+  }
+
   function draw(time: number) {
     frame = 0;
     if (!active || !root || document.hidden || !inView) return;
@@ -263,6 +292,7 @@ export function mountAstralScene(
     camera.updateMatrixWorld();
     const animateFans =
       spinning && fanAssembly && (!fanAssembly.enclosed || inspectingFans);
+    sizeDrawingBuffer(Boolean(animateFans) || points.size > 0);
     if (animateFans) fanAssembly?.mixer.update(dt);
     // Place a diffuse studio shadow under the projected, rotating object.
     let left = Infinity,
@@ -309,8 +339,6 @@ export function mountAstralScene(
     const box = canvas.getBoundingClientRect();
     width = Math.max(box.width, 1);
     height = Math.max(box.height, 1);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height, false);
     camera.aspect = width / height;
     if (corners.length) fitView();
     camera.updateProjectionMatrix();
@@ -401,7 +429,10 @@ export function mountAstralScene(
   );
   canvas.addEventListener(
     "lostpointercapture",
-    (event) => points.delete(event.pointerId),
+    (event) => {
+      points.delete(event.pointerId);
+      invalidate();
+    },
     eventOptions,
   );
   canvas.addEventListener(
@@ -453,6 +484,18 @@ export function mountAstralScene(
 
   const sizing = new ResizeObserver(resize);
   sizing.observe(canvas);
+  function watchPixelDensity() {
+    const query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    query.addEventListener(
+      "change",
+      () => {
+        watchPixelDensity();
+        invalidate();
+      },
+      { once: true, ...eventOptions },
+    );
+  }
+  watchPixelDensity();
   const visibility = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
     lastTime = 0;
@@ -508,6 +551,13 @@ export function mountAstralScene(
       }
     }
     root = gltf.scene;
+    // Fine lettering on the light rail and oblique artwork can span several
+    // texels along one axis. Keep the authored mipmaps and filter that footprint.
+    if (printAnisotropy > 1) {
+      for (const asset of gltf.parser.associations.keys()) {
+        if (asset instanceof Texture) asset.anisotropy = printAnisotropy;
+      }
+    }
     const bounds = new Box3().setFromObject(root);
     const size = bounds.getSize(new Vector3());
     const longest = Math.max(size.x, size.y, size.z);

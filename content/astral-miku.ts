@@ -1,6 +1,6 @@
 export const astralExhibit = {
   path: "/collections/devices/astral-miku/",
-  poster: "/models/astral-miku-poster.webp",
+  poster: "/models/astral-miku-poster-hd.webp",
   name: "ROG 夜神 RTX 5080",
   edition: "RO姬 × 初音未来版",
   overview:

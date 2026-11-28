@@ -50,6 +50,12 @@
 .poster {
   object-fit: contain;
 }
+.hdLink {
+  display: inline-block;
+  margin-inline-end: 0.8rem;
+  color: #215e61;
+  text-underline-offset: 0.2em;
+}
 .canvas {
   opacity: 0;
   touch-action: auto;

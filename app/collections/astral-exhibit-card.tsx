@@ -1,7 +1,6 @@
-import Image from "next/image";
 import { astralExhibit as exhibit } from "@/content/astral-miku";
-import { sitePath } from "@/lib/site-path";
 import { CollectionLink } from "./collection-link";
+import { ModelImage } from "./model-image";
 import styles from "./astral-exhibit.module.css";
 
 export function AstralExhibitCard() {
@@ -21,14 +20,11 @@ export function AstralExhibitCard() {
         className={styles.picture}
         aria-label="打开夜神 RTX 5080 双人背板 3D 展柜"
       >
-        <Image
-          src={sitePath(exhibit.poster)}
+        <ModelImage
+          slug="astral-miku"
           alt=""
-          width={1280}
-          height={720}
-          sizes="(max-width: 650px) 94vw, 54vw"
+          sizes="(max-width: 650px) calc(100vw - 40px), (max-width: 1330px) 58vw, 756px"
           loading="lazy"
-          unoptimized
         />
       </CollectionLink>
     </div>

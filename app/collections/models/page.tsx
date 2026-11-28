@@ -1,4 +1,3 @@
-import Image from "next/image";
 import type { Metadata } from "next";
 import {
   hardwareExhibits,
@@ -6,10 +5,10 @@ import {
   posterPath,
   rooms,
 } from "@/content/hardware-exhibits";
-import { sitePath } from "@/lib/site-path";
 import { absoluteSiteUrl } from "@/lib/site-url";
 import { SiteFooter } from "../../components/site-footer";
 import { CollectionLink } from "../collection-link";
+import { ModelImage } from "../model-image";
 import styles from "./models.module.css";
 
 export const dynamic = "force-static";
@@ -72,16 +71,13 @@ export default function HardwareMuseum() {
                     key={e.id}
                   >
                     <div className={styles.photo}>
-                      <Image
-                        src={sitePath(posterPath(e.id))}
+                      <ModelImage
+                        slug={e.id}
                         alt={
                           e.id === "astral-miku" ? "RO姬与初音未来同框的夜神背板" : ""
                         }
-                        width={1280}
-                        height={720}
-                        sizes="(max-width: 570px) 92vw, (max-width: 980px) 45vw, 28vw"
+                        sizes="(max-width: 570px) calc(100vw - 40px), (max-width: 980px) 46vw, (max-width: 1330px) 30vw, 388px"
                         loading={e.id === "astral-miku" ? "eager" : "lazy"}
-                        unoptimized
                       />
                     </div>
                     <div className={styles.info}>

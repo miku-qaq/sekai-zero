@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ModelImage } from "../../model-image";
 import { sitePath } from "@/lib/site-path";
 import styles from "./exhibit.module.css";
 
@@ -55,15 +55,19 @@ export function FanDetail({ slug }: { slug: string }) {
   if (!detail) return null;
   return (
     <figure className={styles.coolingPlate}>
-      <Image
-        src={sitePath(`/models/${slug}-cooling.webp`)}
-        alt={detail.alt}
-        width={1080}
-        height={608}
-        loading="lazy"
-        sizes="(max-width: 700px) 92vw, 55vw"
-        unoptimized
-      />
+      <a
+        className={styles.coolingImage}
+        href={sitePath(`/models/${slug}-cooling-4k.webp`)}
+      >
+        <ModelImage
+          slug={slug}
+          kind="cooling"
+          alt={detail.alt}
+          loading="lazy"
+          sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1330px) 54vw, 690px"
+        />
+        <span>查看 4K 原图</span>
+      </a>
       <figcaption>
         <h2>{detail.title}</h2>
         <p>{detail.caption}</p>

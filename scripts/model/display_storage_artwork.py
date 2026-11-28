@@ -2,8 +2,8 @@
 The raw original ROG China gallery renders are acquired in an ignored work directory.
 """
 
-from pathlib import Path
 import urllib.request
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -28,11 +28,10 @@ def gallery(name, url):
     return Image.open(path).convert("RGB")
 
 
-def crop(img, bounds, size):
+def crop(img, bounds, size=None):
     factor = img.width / 640
-    return img.crop(tuple(round(v * factor) for v in bounds)).resize(
-        size, Image.Resampling.LANCZOS
-    )
+    native = img.crop(tuple(round(v * factor) for v in bounds))
+    return native if size is None else native.resize(size, Image.Resampling.LANCZOS)
 
 
 def perspective(img, corners, size):
@@ -51,7 +50,8 @@ def main():
     CACHE.mkdir(parents=True, exist_ok=True)
     face = gallery("cnm0", MONITOR + "3E815048-F2A1-4BF7-BD89-7DD5BE76CA95")
     reverse = gallery("cnm1", MONITOR + "0259E08A-9015-41FE-AF88-69E35EF4E070")
-    save(crop(face, (31, 132, 608, 456), (1920, 1080)), "xg27-duo-screen.jpg")
+    # Preserve the domestic dual-character screen at source density.
+    save(crop(face, (31, 132, 608, 456)), "xg27-duo-screen.jpg")
     icon = np.array(crop(face, (304, 458, 336, 476), (128, 72)))
     alpha = np.clip(
         (icon[:, :, 1].astype(float) - icon[:, :, 0] - 8) * 5, 0, 255
@@ -64,10 +64,11 @@ def main():
     rgba = Image.new("RGBA", (118, 340), "#c7d3c6")
     rgba.putalpha(Image.fromarray(alpha))
     rgba.save(OUT / "xg27-mast.png")
-    back = crop(reverse, (23, 99, 613, 449), (1536, 896))
+    back = crop(reverse, (23, 99, 613, 449))
+    sample_width = round(45 * back.width / 1536)
     ar = np.array(back)
     for row in range(ar.shape[0]):
-        y = row / 896 * 350 + 99
+        y = row / back.height * 350 + 99
         # Fill the pivot disk and the pictured mast only. Keep the embossed outer fields.
         radius = 94
         half = (max(0, radius**2 - (y - 260) ** 2)) ** 0.5
@@ -76,9 +77,12 @@ def main():
         if half < 0.1:
             continue
         left, right = 320 - half, 320 + half
-        x0, x1 = [round((x - 23) / 590 * 1536) for x in (left, right)]
+        x0, x1 = [round((x - 23) / 590 * back.width) for x in (left, right)]
         samples = np.concatenate(
-            (ar[row, max(0, x0 - 45) : x0], ar[row, x1 + 1 : x1 + 46])
+            (
+                ar[row, max(0, x0 - sample_width) : x0],
+                ar[row, x1 + 1 : x1 + 1 + sample_width],
+            )
         )
         neutral = np.median(samples.min(axis=1))
         ar[row, x0:x1] = [neutral, neutral, neutral + 1]
@@ -91,13 +95,13 @@ def main():
     storage = gallery("cna2", SSD + ARION_PAIR)
     save(
         perspective(
-            storage, [(119, 180), (119, 581), (273, 568), (273, 166)], (432, 1104)
+            storage, [(119, 180), (119, 581), (273, 568), (273, 166)], (578, 1504)
         ),
         "arion-01.jpg",
     )
     save(
         perspective(
-            storage, [(359, 117), (359, 526), (516, 541), (516, 133)], (432, 1104)
+            storage, [(359, 117), (359, 526), (516, 541), (516, 133)], (589, 1530)
         ),
         "arion-miku.jpg",
     )
