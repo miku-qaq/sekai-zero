@@ -9,6 +9,7 @@ from shapely import union_all
 from shapely.affinity import rotate, translate
 from shapely.geometry import LineString, Point, Polygon, box as rect
 
+from fan_geometry import axial_blades
 from gltf_mesh import Model, box, chamfer_box, decal, lathe, plate, xy, xz_top
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -103,89 +104,67 @@ def rotor(
     node,
     origin,
     radius,
-    blade_mats,
+    blade,
     hub,
-    segments=9,
+    blade_count,
+    *,
     top=False,
     hub_art=None,
-    luminous=False,
+    label=None,
 ):
-    """Twisted airfoils have separate leading and trailing elevations and a swept tip."""
+    """A closed, swept airfoil with smooth faces and a finite-thickness rim."""
     m.transforms[node] = {"translation": list(origin)}
     if top:
         m.transforms[node]["rotation"] = [-math.sqrt(0.5), 0, 0, math.sqrt(0.5)]
-    for i in range(segments):
-        mesh = m.groups[node][blade_mats[i % len(blade_mats)]]
-        grid = []
-        for layer in (0.0, -1.1):
-            rows = []
-            for u in np.linspace(0.0, 1.0, 8):
-                row = []
-                for v in np.linspace(0.0, 1.0, 6):
-                    r = radius * (0.24 + 0.735 * u - 0.027 * (2 * v - 1) ** 2)
-                    angle = (
-                        TAU * i / segments
-                        + (0.18 * u + 0.33 * u * u)
-                        + (0.68 - 0.25 * u) * (v - 0.50)
-                    )
-                    z = (
-                        layer
-                        + 2.0 * math.sin(u * math.pi)
-                        + 5.8 * (v - 0.5) * (0.45 + 0.55 * u)
-                    )
-                    row.append((r * math.cos(angle), r * math.sin(angle), z))
-                rows.append(row)
-            grid.append(rows)
-            for j in range(7):
-                for k in range(5):
-                    pts = [
-                        rows[j][k],
-                        rows[j + 1][k],
-                        rows[j + 1][k + 1],
-                        rows[j][k + 1],
-                    ]
-                    if luminous:
-                        ordered = pts if layer == 0 else pts[::-1]
-                        for tri in ((0, 1, 2), (0, 2, 3)):
-                            vs = [ordered[g] for g in tri]
-                            mesh.triangle(
-                                vs,
-                                uvs=[
-                                    (0.5 + x / (2 * radius), 0.5 - y / (2 * radius))
-                                    for x, y, z in vs
-                                ],
-                            )
-                    else:
-                        mesh.quad(*(pts if layer == 0 else pts[::-1]))
-        if luminous:
-            mesh = m.groups[node]["Diffuser edges"]
-        for j in range(7):
-            for k in (0, 5):
-                mesh.quad(
-                    grid[0][j][k], grid[0][j + 1][k], grid[1][j + 1][k], grid[1][j][k]
-                )
-        for k in range(5):
-            mesh.quad(
-                grid[0][-1][k], grid[0][-1][k + 1], grid[1][-1][k + 1], grid[1][-1][k]
-            )
-    lathe(
-        m.groups[node][hub],
-        0,
-        0,
-        [
-            (0, -5),
-            (0.24 * radius, -5),
-            (0.283 * radius, -1),
-            (0.27 * radius, 4.8),
-            (0.25 * radius, 5.7),
-            (0, 5.7),
-        ],
-        48,
+    m.fan_rotor(node, axis="z", direction=1, label=label)
+    hub_radius = (0.30 if hub_art else 0.335) * radius
+
+    def section(radial, chord):
+        mid = chord - 0.5
+        r = (
+            hub_radius
+            - 1
+            + (radius - hub_radius + 0.4) * radial
+            - (0.25 + 2.8 * radial**3) * (2 * mid) ** 4
+        )
+        sweep = 0.13 * radial + (0.51 if hub_art else 0.40) * radial**2
+        width = (
+            TAU
+            / blade_count
+            * (0.90 - 0.28 * radial + 0.15 * math.sin(math.pi * radial))
+        )
+        camber = (0.8 + 0.95 * math.sin(math.pi * radial)) * (1 - (2 * mid) ** 2)
+        height = 1.35 * math.sin(math.pi * radial) + (8.5 - 2.4 * radial) * mid + camber
+        thickness = 0.16 + (0.50 - 0.275 * radial) * (1 - (2 * mid) ** 2)
+        return r, sweep + width * mid, height, thickness
+
+    def lightfield(point):
+        return 0.5 + point[0] / (2 * radius), 0.5 - point[1] / (2 * radius)
+
+    axial_blades(
+        m.groups[node][blade],
+        blade_count,
+        1,
+        section,
+        uv=lightfield if hub_art else None,
     )
+    profile = [
+        (0, -5),
+        (hub_radius - 1.4, -5),
+        (hub_radius, -3.7),
+        (hub_radius, 3.7),
+        (hub_radius - 0.65, 4.9),
+        (hub_radius - 1.8, 5.7),
+    ]
     if hub_art:
-        r = radius * 0.249
+        profile.append((0, 5.7))
+    else:
+        profile.extend([(3.12, 5.7), (2.45, 5.15), (2.10, 4.65), (0, 4.65)])
+    lathe(m.groups[node][hub], 0, 0, profile, 72)
+    if hub_art:
+        r = hub_radius - 1.95
         graphic(
-            m, node, hub_art, Point(0, 0).buffer(r, quad_segs=12), 5.76, (-r, -r, r, r)
+            m, node, hub_art, Point(0, 0).buffer(r, quad_segs=18), 5.76, (-r, -r, r, r)
         )
 
 
@@ -226,26 +205,106 @@ def thor():
             axes,
         )
     panel(m, n, "Galvanized chassis", chamfer_box(-75, -43, 75, 43, 1), 92, 94.8, right)
-    panel(m, n, "Recess", outer, 23.8, 24.4, xz_top)
-    rotor(
-        m, "Intake_135mm_rotor", (0, 32, 0), 67.5, ["Black chrome"], "Sockets", 11, True
+    panel(m, n, "Recess", outer, 12.8, 13.4, xz_top)
+    intake = "135 mm intake shroud and motor spider"
+    duct = rounded(-70.1, -70.1, 70.1, 70.1, 5).difference(
+        Point(0, 0).buffer(68.3, quad_segs=30)
     )
-    grille = chamfer_box(-94.7, -74.7, 94.7, 74.7, 1.2)
-    slots = union_all(
-        [
-            Polygon(p).buffer(0)
-            for p in json.loads((ART / "thor-grille.json").read_text())
-        ]
-    )
+    panel(m, intake, "Graphite polymer", duct, 23.4, 38.7, xz_top)
+    for i in range(16):
+        x = -60 + i * 7.8
+        panel(m, n, "Black chrome", rect(x, -46, x + 1.1, 43), 13.4, 18.8, xz_top)
+    bearing = Point(0, 0).buffer(18.3, quad_segs=14)
+    fingers = [
+        rotate(
+            LineString([(12, 5), (37, 21), (53, 51)]).buffer(2.55, cap_style="flat"),
+            a,
+            origin=(0, 0),
+        )
+        for a in (0, 90, 180, 270)
+    ]
     panel(
         m,
-        "Laser cut eye-pattern intake grille",
-        "Anodized turquoise",
-        grille.difference(slots),
-        40.6,
-        42.6,
+        intake,
+        "Graphite polymer",
+        union_all([bearing, *fingers]),
+        22.6,
+        25.1,
         xz_top,
     )
+    panel(m, intake, "Sockets", bearing.buffer(-3), 25.1, 27.3, xz_top)
+    m.material("Satin black impeller", "353940", 0.15, 0.35)
+    rotor(
+        m,
+        "Intake_135mm_rotor",
+        (0, 32, 0),
+        67.5,
+        "Satin black impeller",
+        "Sockets",
+        7,
+        top=True,
+    )
+    grille = "Laser cut eye-pattern intake grille"
+    outline = chamfer_box(-94.7, -74.7, 94.7, 74.7, 1.2)
+    field = Polygon(
+        [
+            (-84.9, -64.6),
+            (36.4, -64.6),
+            (85.4, -26),
+            (85.4, 69.35),
+            (-57.4, 69.35),
+            (-84.9, 47),
+        ]
+    )
+    # The eye is printed across uninterrupted guard bars. The dark gaps in the
+    # gallery top view cannot all be interpreted as physical holes.
+    slope, pitch, bar_offset = 0.7845, 6.15, -1.96
+    slot_radius = 1.65
+    limit = field.buffer(-slot_radius)
+    vents = []
+    for i in range(-25, 26):
+        v = bar_offset + pitch * (i + 0.5)
+        centreline = LineString(
+            [(-200, v - 200 * slope), (200, v + 200 * slope)]
+        ).intersection(limit)
+        if not centreline.is_empty:
+            vents.append(centreline.buffer(slot_radius, quad_segs=5))
+    guard = outline.difference(union_all(vents))
+    artwork = json.loads((ART / "thor-grille.json").read_text())
+    eye_ink = union_all([Polygon(p["outline"], p["islands"]) for p in artwork])
+    edge_trim = Polygon([(53.5, -74.7), (94.7, -74.7), (94.7, -42.3)])
+    panel(m, grille, "Graphite polymer", guard, 40.6, 42.6, xz_top)
+    panel(
+        m,
+        grille,
+        "Anodized turquoise",
+        guard.difference(eye_ink.union(edge_trim)),
+        42.6,
+        42.70,
+        xz_top,
+    )
+    # Rose corner insert and the printed <<01>> bezel legend.
+    corner = Polygon([(73.4, -74.6), (94.6, -74.6), (94.6, -58.1)])
+    panel(m, grille, "Rose", corner, 42.61, 42.76, xz_top)
+    badge = chamfer_box(-15, -3.6, 15, 3.6, 0.9)
+    marking = LineString(
+        [(-3, -1.85), (-3, 1.85), (-0.3, 1.85), (-0.3, -1.85), (-3, -1.85)]
+    ).buffer(0.42)
+    marking = marking.union(
+        LineString([(0.8, 0.85), (2, 1.85), (2, -1.85)]).buffer(0.44)
+    )
+    for sense in (-1, 1):
+        for dx in (5, 7.5):
+            marking = marking.union(
+                LineString(
+                    [(sense * dx, -1.65), (sense * (dx + 1.6), 0), (sense * dx, 1.65)]
+                ).buffer(0.4)
+            )
+    marking = marking.union(badge.difference(badge.buffer(-0.37)))
+    marking = translate(
+        rotate(marking, math.degrees(math.atan(slope)), origin=(0, 0)), 68.4, -50.8
+    )
+    panel(m, grille, "Rose", marking, 42.73, 42.73, xz_top)
     for s, axes, file in [
         ("Visible OLED rail", xy, "thor1.jpg"),
         ("Reverse 01 rail", back, "thor2.jpg"),
@@ -423,6 +482,7 @@ def thor():
             2.35,
             lambda u, v, d: (u, -d, v),
         )
+    m.fan_view((1.38, 0.06, 0))
     m.write(
         OUT / "miku-thor.glb",
         title="ROG Thor 1200W Platinum III RO姬 × 初音未来",
@@ -431,12 +491,65 @@ def thor():
     )
 
 
+def matrix_window(m, node, cx, side, index):
+    # A slim matrix faces outward on the top edge of each daisy-chained fan.
+    panel(
+        m,
+        node,
+        "Recess",
+        chamfer_box(cx - 42, -23.7, cx + 42, -6.9, 1.7),
+        side + 0.01,
+        side + 0.35,
+        xz_top,
+    )
+    pitch = 2.55
+    if index == 1:
+        letters = [
+            ["10001", "11011", "10101", "10001", "10001"],
+            ["111", "010", "010", "010", "111"],
+            ["10001", "10010", "11100", "10010", "10001"],
+            ["10001", "10001", "10001", "10001", "01110"],
+        ]
+        rows = ["0".join(letter[row] for letter in letters) for row in range(5)]
+    else:
+        heights = [2, 3, 4, 3, 2, 4, 5, 3, 2, 4, 3, 2, 3, 5, 4, 2, 3, 4, 2, 3, 5, 3, 2]
+        if index == 2:
+            heights.reverse()
+        rows = ["".join("1" if h >= 5 - y else "0" for h in heights) for y in range(5)]
+    for j, row in enumerate(rows):
+        for i, char in enumerate(row):
+            if char == "1":
+                x = cx + (i - (len(row) - 1) / 2) * pitch
+                v = -15.4 + (2 - j) * pitch
+                panel(
+                    m,
+                    node,
+                    "Dot matrix pixels",
+                    rect(x - 1.02, v - 1.02, x + 1.02, v + 1.02),
+                    side + 0.38,
+                    side + 0.38,
+                    xz_top,
+                )
+    for sign in (-1, 1):
+        for v in (-19.3, -15.4, -11.5):
+            for dx in (46.5, 50.3, 54.1):
+                dot = Point(cx + sign * dx, v).buffer(0.72, quad_segs=3)
+                panel(m, node, "Recess", dot, side + 0.04, side + 0.04, xz_top)
+
+
 def ryuo():
     m = material_set()
-    m.material("Diffuser edges", "b390f5", 0.12, 0.36)
     m.material("FEP textile", "44bbbb", 0.12, 0.7)
     m.material("Fine woven yarn", "8ad9d5", 0.09, 0.62)
-    blade = printmat(m, "ARGB light field", "ryuo-led-diffusion.jpg", 0.08, 0.37)
+    blade = m.material(
+        "Frosted ARGB impeller",
+        "ffffff",
+        0.07,
+        0.4,
+        ART / "ryuo-led-diffusion.jpg",
+        glow=[0.025, 0.023, 0.035],
+    )
+    m.material("Dot matrix pixels", "65e8e1", 0.05, 0.36, glow=[0.09, 0.37, 0.36])
     eye = printmat(m, "Centre fan emblem", "ryuo-hub-eye.jpg", 0.16, 0.3)
     digits = printmat(m, "Outer fan emblems", "ryuo-hub-01.jpg", 0.16, 0.3)
     cy = 73
@@ -491,23 +604,45 @@ def ryuo():
             axis = (0, 0)
             corner = translate(rotate(local, angle, origin=axis), fcx, cy)
             fast = translate(rotate(Point(52.5, 52.5), angle, origin=axis), fcx, cy)
-            panel(m, node, "Aqua lip", corner.difference(fast.buffer(3.2)), 26.9, 28)
+            pad, stripe = (
+                ("Aqua lip", "Rose") if angle % 180 == 0 else ("Rose", "Aqua lip")
+            )
+            relief = union_all(
+                [
+                    LineString([(40.0, 55.1), (47, 55.1)]).buffer(0.80),
+                    LineString([(55.1, 40.0), (55.1, 47)]).buffer(0.80),
+                ]
+            )
+            relief = translate(rotate(relief, angle, origin=axis), fcx, cy)
+            panel(
+                m,
+                node,
+                pad,
+                corner.difference(fast.buffer(3.2)).difference(relief),
+                26.9,
+                28,
+            )
+            panel(m, node, stripe, relief, 27.52, 27.63)
             screw(m, node, fast.x, fast.y, 27.85, 2.48)
             # Inner fan support spokes are visible through the blades when the assembly turns over.
             spoke = LineString(
                 [(fcx + 13, cy + 7), (fcx + 33, cy + 16), (fcx + 50, cy + 44)]
             ).buffer(2.2, cap_style="flat")
             panel(m, node, "Sockets", rotate(spoke, angle, origin=(fcx, cy)), 3.1, 5.8)
+        seat = Point(fcx, cy).buffer(14.1, quad_segs=14)
+        panel(m, node, "Sockets", seat, 4.3, 13.2)
+        panel(m, node, "Black chrome", seat.buffer(-3.2), 13, 16)
+        matrix_window(m, node, fcx, cy + 59.8, j)
         rotor(
             m,
             f"ARGB rotor {j + 1}",
             (fcx, cy, 20),
             55,
-            [blade],
+            blade,
             "Graphite polymer",
-            9,
+            7,
             hub_art=eye if j == 1 else digits,
-            luminous=True,
+            label=("左扇", "中扇", "右扇")[j],
         )
     # A curved emissive face wraps around the right edge of a real pump housing.
     cx, py = 62, -70
@@ -647,6 +782,7 @@ def ryuo():
         trs = m.transforms.setdefault(name, {})
         t = trs.get("translation", [0, 0, 0])
         trs["translation"] = [t[0] - 4, t[1] + 0.4, t[2] + 6.2]
+    m.fan_view((0.33, -0.10, 0))
     m.write(
         OUT / "miku-ryuo.glb",
         title="ROG Ryuo IV 360 ARGB RO姬 × 初音未来",

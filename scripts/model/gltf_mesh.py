@@ -46,6 +46,18 @@ class Model:
         self.transforms = {}
         self.variants = {}
         self.materials = {}
+        self.rotors = {}
+        self.fan_camera = None
+
+    def fan_rotor(self, node, axis="z", direction=1, *, label=None, view=None):
+        """Register a rotor whose vertices are authored around its own bearing."""
+        if axis not in ("x", "y", "z") or direction not in (-1, 1):
+            raise ValueError(f"Invalid rotation for {node}")
+        self.rotors[node] = (axis, direction, label, view)
+
+    def fan_view(self, angles, rotors=None, *, enclosed=False):
+        """Define the inspection angle and optional subset visible together."""
+        self.fan_camera = (list(angles), rotors, enclosed)
 
     def material(self, name, color, metal=0.0, roughness=0.45, texture=None,
                  alpha=False, glow=None, double=False):
@@ -89,7 +101,8 @@ class Model:
             acc = {"bufferView": view(arr.tobytes(), target), "componentType": component,
                    "count": len(arr), "type": typ}
             if bounds:
-                acc.update(min=arr.min(axis=0).tolist(), max=arr.max(axis=0).tolist())
+                acc.update(min=np.atleast_1d(arr.min(axis=0)).tolist(),
+                           max=np.atleast_1d(arr.max(axis=0)).tolist())
             doc["accessors"].append(acc)
             return len(doc["accessors"]) - 1
 
@@ -138,9 +151,42 @@ class Model:
             doc["scenes"][0]["nodes"].append(len(doc["nodes"]))
             doc["nodes"].append(node)
             doc["meshes"].append(mesh)
+        if self.rotors:
+            # Quaternion interpolation follows the short arc. Quarter-turn keys
+            # give an unambiguous full revolution and a seamless loop at two seconds.
+            times = accessor([0, .5, 1, 1.5, 2], 5126, "SCALAR", None, True)
+            samplers, channels = [], []
+            indices = {node["name"]: index for index, node in enumerate(doc["nodes"])}
+            for name, (axis, direction, label, rotor_view) in self.rotors.items():
+                node_index = indices[name]
+                extras = doc["nodes"][node_index].setdefault("extras", {})
+                if label:
+                    extras["fanLabel"] = label
+                if rotor_view:
+                    extras["fanAngle"] = list(rotor_view)
+                selection = self.fan_camera[1] if self.fan_camera else None
+                if selection is None or name in selection:
+                    extras["fanFocus"] = True
+                rest = doc["nodes"][node_index].get("rotation", [0, 0, 0, 1])
+                vector, scalar = np.array(rest[:3]), rest[3]
+                bearing = np.eye(3)["xyz".index(axis)] * direction
+                rotations = []
+                for step in range(5):
+                    half = step * math.pi / 4
+                    v, w = bearing * math.sin(half), math.cos(half)
+                    # rest × spin keeps rear-facing/side-facing motor mounts in place.
+                    rotations.append([*(scalar*v + w*vector + np.cross(vector, v)),
+                                      scalar*w - np.dot(vector, v)])
+                output_keys = accessor(rotations, 5126, "VEC4", None)
+                channels.append({"sampler": len(samplers),
+                                 "target": {"node": node_index, "path": "rotation"}})
+                samplers.append({"input": times, "output": output_keys, "interpolation": "LINEAR"})
+            doc["animations"] = [{"name": "Fans", "channels": channels, "samplers": samplers}]
         # Work in decimetres while authoring; glTF exports real-world metres.
         root = {"name": title, "scale": [metres_per_unit] * 3,
                 "children": doc["scenes"][0]["nodes"]}
+        if self.fan_camera:
+            root["extras"] = {"fanView": self.fan_camera[0], "fanEnclosed": self.fan_camera[2]}
         doc["scenes"][0]["nodes"] = [len(doc["nodes"])]
         doc["nodes"].append(root)
         blob.extend(bytes((-len(blob)) % 4))

@@ -1,11 +1,12 @@
 """Hand-built handhelds in their attached Joy-Con configuration.
 https://www.nintendo.com/hk/hardware/detail/switch-oled/index.html
 https://www.nintendo.com/hk/hardware/switch2/specs/index.html
+https://www.ifixit.com/Guide/Nintendo+Switch+OLED+Model+Fan+Replacement/150096
+https://www.ifixit.com/Guide/Nintendo+Switch+2+Fan+Replacement/194217
 """
 
 from board_case_common import *
 from shapely.affinity import scale, rotate
-from shapely.geometry.polygon import orient
 
 
 def joy_outline(outer, inner, height, s, margin=0):
@@ -38,6 +39,219 @@ def joy_outline(outer, inner, height, s, margin=0):
     return points
 
 
+def cooling_assembly(model, second, cx, cy, window, half_height):
+    """Local rear section from the iFixit OLED (150096) and Switch 2 (194217) fan guides.
+
+    Use the guide's back-facing x/y coordinates for both generations. Diameters,
+    blade pitch, through-thickness dimensions and the interior beyond the fan are
+    illustrative. The rear finish is restored by the co-planar cutaway cover.
+    """
+
+    def surface(name, material):
+        model.transforms.setdefault(name, {}).setdefault("extras", {})[
+            "fanInterior"
+        ] = True
+        return model.groups[name][material]
+
+    def layer(name, material, shape, low, high):
+        plate(surface(name, material), shape, low, high, back)
+
+    def circle(x, y, radius):
+        return Point(x, y).buffer(radius, quad_segs=24)
+
+    inlet = 16.0 if second else 12.0
+    hub = 10.05 if second else 8.7
+    outer = inlet + (2.6 if second else 2.0)
+    y_exit = half_height - 1.1
+    left_edge = cx - inlet * (1.57 if second else 1.78)
+    right_edge = cx + inlet * 1.18
+    radius = (right_edge - left_edge) / 2
+    centre = (left_edge + right_edge) / 2
+    sump = circle(centre, cy, radius)
+    chamber = sump.union(rectangle(left_edge, cy, right_edge, y_exit - 3.0))
+    inlet_cut = circle(cx, cy, inlet)
+    layer("Cooling section backing", "Dark inner magnesium", window, -1.0, -0.5)
+
+    layer("Blower motor seat", "Black edge seams", chamber, 0.0, 0.38)
+    layer(
+        "Blower scroll",
+        "Blower polymer",
+        chamber.difference(chamber.buffer(-0.9)),
+        0.35,
+        3.95,
+    )
+    layer(
+        "Stamped blower inlet plate",
+        "Pressed aluminium",
+        chamber.difference(inlet_cut),
+        3.75,
+        3.98,
+    )
+    lip = inlet_cut.buffer(0.34).difference(inlet_cut)
+    layer("Drawn inlet lip", "Inside alloy", lip, 3.98, 4.10)
+
+    # The rubber isolated fixing ears and their screws are mounted to the housing.
+    mounts = (
+        [
+            (right_edge + 0.8, cy + 16.5),
+            (right_edge + 0.5, cy - 17.2),
+            (left_edge - 0.55, cy + 3.8),
+        ]
+        if second
+        else [(right_edge, cy + 13.6), (right_edge, cy - 13.6), (left_edge, cy + 12.0)]
+    )
+    for x, y in mounts:
+        ear = circle(x, y, 2.25)
+        layer("Blower fixing ears", "Blower polymer", ear, 2.25, 3.48)
+        layer(
+            "Motor isolation grommets", "Soft black grip", ear.buffer(-0.42), 3.48, 3.8
+        )
+        screw(surface("Blower fixing screws", "Inside alloy"), (x, y), 3.80, 1.04, back)
+
+    # The mesh lives in bearing-local coordinates. The rear elevation's basis
+    # is a half-turn about Y. Applying that basis to the *node* leaves its pivot
+    # fixed while every blade follows a local Z rotation.
+    name = "Cooling blower rotor"
+    model.transforms[name] = {
+        "translation": list(back(cx, cy, 1.9)),
+        "rotation": [0, 1, 0, 0],
+    }
+    model.fan_rotor(name, axis="z", direction=-1)
+    model.fan_view((0.05, 3.10, 0), enclosed=True)
+    rotor = surface(name, "Graphite impeller")
+    turn(
+        rotor,
+        0,
+        0,
+        [
+            (0, -1.1),
+            (outer, -1.08),
+            (outer, -0.77),
+            (hub, -0.57),
+            (hub, 0.68),
+            (hub - 0.45, 0.94),
+            (hub - 1.4, 1.04),
+            (hub - 1.65, 0.92),
+            (0, 0.92),
+        ],
+        segments=80,
+    )
+    blades = 49 if second else 29
+    for index in range(blades):
+        phi = math.tau * index / blades
+
+        # Narrow, swept forward-curved vanes. Lift and twist towards the rim.
+        def vane(t, flank, roof):
+            radius_at_t = hub * 0.98 + (outer - hub * 0.98) * t
+            lean = 0.13 * t + 0.11 * t * t + (0.055 * (1 - t) if roof else 0)
+            angle = phi - lean + flank * (0.14 if second else 0.19) / radius_at_t
+            z = (1.04 + 0.40 * t) if roof else (-0.77 + 0.09 * t)
+            return (radius_at_t * math.cos(angle), radius_at_t * math.sin(angle), z)
+
+        for course in range(6):
+            a, b = course / 6, (course + 1) / 6
+            rotor.quad(
+                vane(a, -1, True), vane(b, -1, True), vane(b, 1, True), vane(a, 1, True)
+            )
+            rotor.quad(
+                vane(a, -1, False),
+                vane(b, -1, False),
+                vane(b, -1, True),
+                vane(a, -1, True),
+            )
+            rotor.quad(
+                vane(b, 1, False), vane(a, 1, False), vane(a, 1, True), vane(b, 1, True)
+            )
+        rotor.quad(
+            vane(1, -1, False), vane(1, 1, False), vane(1, 1, True), vane(1, -1, True)
+        )
+    # Shallow mould marks on the actual black cap give the turning hub visual landmarks.
+    for a in (0.34, 2.38, 4.62):
+        x, y = hub * 0.46 * math.cos(a), hub * 0.46 * math.sin(a)
+        mark = circle(x, y, hub * 0.075)
+        plate(
+            surface(name, "Black edge seams"),
+            mark.difference(mark.buffer(-0.13)),
+            0.922,
+            0.96,
+        )
+
+    # Folded exhaust-fin pack above the fan, with physical air channels.
+    span_start, span_end = (-30.5, 20.7) if second else (-38.5, -1.4)
+    fin_start_y = y_exit - 4.2
+    fin_end_y = y_exit + 0.75
+    # The black cavity and the outward-facing tips remain visible through the
+    # real exhaust slots when the shell is closed. The full-depth fins are shown
+    # when the cutaway opens, so stray subpixel edges never bleed through the lid.
+    exterior = model.groups["Cooling section rear cover"]
+    throat = rectangle(-span_end - 1.2, -4.0, -span_start + 1.2, 4.0)
+    throat_mesh = exterior["Speaker cloth"]
+    base = fin_start_y - 0.01
+    rim = half_height - 0.8
+    plate(throat_mesh, throat, base, base, top)
+    path = list(throat.exterior.coords)
+    for (xa, ya), (xb, yb) in zip(path, path[1:]):
+        throat_mesh.quad(
+            top(xb, yb, base), top(xa, ya, base), top(xa, ya, rim), top(xb, yb, rim)
+        )
+    for x in np.arange(span_start, span_end, 0.82 if second else 0.86):
+        plate(
+            exterior["Fin alloy"],
+            rectangle(-x - 0.19, -2.1, -x, 2.60),
+            fin_end_y + 0.01,
+            fin_end_y + 0.01,
+            top,
+        )
+        layer(
+            "Exhaust fin stack",
+            "Fin alloy",
+            rectangle(x, fin_start_y, x + 0.19, fin_end_y),
+            -2.1,
+            2.60,
+        )
+    layer(
+        "Fin rail",
+        "Fin alloy",
+        rectangle(span_start, fin_start_y - 0.25, span_end, fin_start_y),
+        -2.1,
+        2.60,
+    )
+    # A flattened copper pipe follows the left edge of the blower, turns, and
+    # lays across the base of the heat exchanger. Only its local section is exposed.
+    pipe_path = LineString(
+        [
+            (left_edge - 6.0, cy - radius - 3.0),
+            (left_edge - 5.5, cy + 2.0),
+            (left_edge - 3.8, cy + radius * 0.81),
+            (left_edge - 1.6, fin_start_y - 5.0),
+            (left_edge + 2.2, fin_start_y - 1.7),
+            (left_edge + 6.2, fin_start_y - 0.3),
+            (right_edge - 1.5, fin_start_y - 0.3),
+        ]
+    )
+    footprint = pipe_path.buffer(2.2 if second else 1.8, quad_segs=5).intersection(
+        window
+    )
+    layer("Flattened copper heat pipe", "Heat-pipe copper", footprint, 4.13, 4.66)
+    layer(
+        "Rounded copper pipe crown",
+        "Burnished copper",
+        footprint.buffer(-0.32),
+        4.66,
+        4.76,
+    )
+
+    # Wall thickness exists only inside the digital section. The cover's outer
+    # plane matches the surrounding rear plane with no visible decorative seam.
+    layer(
+        "Section edge of back shell",
+        "Matte console polymer",
+        window.difference(window.buffer(-0.55)),
+        5.50,
+        6.83,
+    )
+
+
 def build(second):
     m = Model()
     palette(
@@ -57,6 +271,13 @@ def build(second):
             "Inside alloy": ("969797", 0.64, 0.28),
             "Capacitive panel": ("0c0d10", 0.1, 0.16),
             "Stand trim": ("3f4042", 0.16, 0.48),
+            "Heat-pipe copper": ("a95d36", 0.66, 0.40),
+            "Burnished copper": ("c28156", 0.64, 0.42),
+            "Pressed aluminium": ("c3c4c4", 0.58, 0.43),
+            "Graphite impeller": ("343537", 0.09, 0.46),
+            "Blower polymer": ("25272a", 0.05, 0.61),
+            "Fin alloy": ("77797b", 0.53, 0.44),
+            "Dark inner magnesium": ("424648", 0.30, 0.57),
         },
     )
     display = m.material(
@@ -134,6 +355,13 @@ def build(second):
         (thickness - 0.3, 0.6),
         (thickness, 1.2),
     ]
+    # Position in the stripped console, measured in the rear-facing elevation.
+    rotor_x, rotor_y = (-0.3, 17.0) if second else (-17.6, 20.6)
+    window = (
+        rounded(-35.5, -8.9, 24.2, h - 1.9, 2.3)
+        if second
+        else rounded(-46.4, 1.5, 0.0, h - 1.75, 1.9)
+    )
     bevel_rect(
         mesh("Tablet chassis", "Matte console polymer"),
         -half,
@@ -143,29 +371,68 @@ def build(second):
         r,
         structural,
         holes=("top", "bottom"),
+        rear_window=window,
     )
+    cover_name = "Cooling section rear cover"
+    m.transforms[cover_name] = {"extras": {"fanCover": True}}
+    slab(cover_name, "Matte console polymer", window, thickness, thickness, back)
+    cooling_assembly(m, second, rotor_x, rotor_y, window, h)
     # Air exhaust, cartridge flap, 3.5 mm jack and dock/charging interfaces.
     for hi, ax in [(True, top), (False, bottom)]:
         openings = []
-        usb = rounded(-4.75, -1.59, 4.75, 1.59, 1.46)
+        exhaust_slots = []
+        # The upper USB-C on Switch 2 sits to the right of its three exhaust
+        # openings. The dock port on both consoles is centred on the underside.
+        usb_center = 38.0 if hi and second else 0.0
+        usb = rounded(usb_center - 4.75, -1.59, usb_center + 4.75, 1.59, 1.46)
         if not hi or second:
             openings.append(usb)
         if hi:
-            jacks = Point(half * 0.50 if second else half * 0.52, 0.25).buffer(
-                1.8, quad_segs=12
+            jack_x = 50.7 if second else 47.0
+            openings.append(Point(jack_x, 0.25).buffer(1.8, quad_segs=12))
+            vent_centers = (
+                (-12.0, 4.6, 21.4) if second else [3.0 + i * 3.06 for i in range(12)]
             )
-            openings.append(jacks)
-            ventcenters = [-20, -11, -2] if not second else [13, 23, 33]
-            if not second:
-                ventcenters = [-27 + i * 2.25 for i in range(15)]
-            for xx in ventcenters:
-                wid = 4.1 if second else 0.72
-                openings.append(rounded(xx - wid, -1.75, xx + wid, 2.0, 0.52))
+            half_width, half_depth = (7.7, 2.25) if second else (0.87, 2.89)
+            for x in vent_centers:
+                exhaust_slots.append(
+                    rounded(
+                        x - half_width,
+                        -half_depth,
+                        x + half_width,
+                        half_depth,
+                        min(half_width, half_depth) * 0.93,
+                    )
+                )
+            openings.extend(exhaust_slots)
+        elif second:
+            # Wide intake wells and fine grille apertures at the bottom. The
+            # external oval openings are distinct from the smaller speaker slits.
+            for side in (-1, 1):
+                x = side * 41.0
+                grille = rounded(x - 20.3, -2.15, x + 20.3, 2.15, 1.65)
+                openings.append(grille)
+                pores = []
+                for j in range(3):
+                    for k in range(27):
+                        pos = x - 19.0 + k * 1.44 + (j % 2) * 0.66
+                        pores.append(
+                            Point(pos, -1.24 + j * 1.20).buffer(0.55, quad_segs=4)
+                        )
+                plate(
+                    mesh("Bottom intake perforated grilles", "Stand trim"),
+                    grille.difference(unary_union(pores)),
+                    h - 0.66,
+                    h - 0.57,
+                    ax,
+                )
+                openings.append(
+                    rounded(side * 79.3 - 7.9, 2.0, side * 79.3 + 7.9, 3.22, 0.52)
+                )
         else:
-            for cx in (-half * 0.48, half * 0.48):
-                for j in range(8):
-                    x = cx + j * 1.45 - 5
-                    openings.append(rounded(x - 0.38, -1.0, x + 0.38, 1.2, 0.32))
+            for side in (-1, 1):
+                x = side * 41.5
+                openings.append(rounded(x - 32.0, -5.47, x + 32.0, -4.28, 0.54))
         side_cutout(
             mesh("Edge surfaces around ports", "Matte console polymer"),
             rectangle(-half + r, -thickness + 0.93, half - r, thickness - 1.1),
@@ -175,6 +442,9 @@ def build(second):
             1.2,
         )
         for aperture in openings:
+            if aperture in exhaust_slots:
+                # Through to the metal fin pack; no opaque card painted over the outlet.
+                continue
             plate(
                 mesh("Exhaust and acoustic mesh", "Speaker cloth"),
                 aperture,
@@ -186,10 +456,46 @@ def build(second):
             slab(
                 "USB-C center pins",
                 "Inside alloy",
-                rounded(-3.05, -0.39, 3.05, 0.39, 0.31),
+                rounded(usb_center - 3.05, -0.39, usb_center + 3.05, 0.39, 0.31),
                 h - 1.19,
                 h - 0.77,
                 ax,
+            )
+        screw_locations = ([-23.1] if second else [-5.8]) if hi else [-14.2, 14.2]
+        for x in screw_locations:
+            disk(
+                "Console-edge screw ferrules",
+                "Black edge seams",
+                x,
+                -0.1,
+                1.64,
+                h - 0.018,
+                h + 0.018,
+                ax,
+            )
+            screw(
+                mesh("Console-edge screws", "Edge rail"), (x, -0.1), h + 0.018, 1.16, ax
+            )
+        if hi and second:
+            disk(
+                "Ambient light sensor",
+                "Capacitive panel",
+                -41.7,
+                0,
+                1.40,
+                h - 0.03,
+                h + 0.04,
+                top,
+            )
+            disk(
+                "Upper microphone port",
+                "Speaker cloth",
+                87.6,
+                0.1,
+                0.61,
+                h - 0.04,
+                h + 0.05,
+                top,
             )
     for cx, ww in [(-half * 0.83, 6), (-half * 0.64, 17)]:
         slab(
@@ -521,9 +827,25 @@ def build(second):
                 12,
             )
         symbol = rectangle(-22, -19, 22, 20.0)
-        flatprint(
-            mesh("Switch 2 rear silkscreen", printmat), symbol, thickness + 0.033, back
-        )
+        # Retain the full original UVs on both pieces. Only the small region
+        # printed over the fan aperture follows the cover into the cutaway.
+        left, base, right, height = symbol.bounds
+
+        def rear_logo_uv(x, y):
+            return (x - left) / (right - left), (height - y) / (height - base)
+
+        for node, portion in [
+            ("Switch 2 rear silkscreen", symbol.difference(window)),
+            (cover_name, symbol.intersection(window)),
+        ]:
+            plate(
+                mesh(node, printmat),
+                portion,
+                thickness + 0.033,
+                thickness + 0.033,
+                back,
+                rear_logo_uv,
+            )
     else:
         stand = rounded(-half + 1.6, -h + 1.6, half - 1.6, -0.7, 1.9).difference(
             rounded(-4.9, -h - 0.9, 4.9, -h + 6.4, 1.4)
@@ -563,7 +885,7 @@ def build(second):
     m.write(
         OUT / (name + ".glb"),
         title="Nintendo Switch 2" if second else "Nintendo Switch OLED | White",
-        credit="Nintendo product design, display imagery and insignia. Fan-made geometry by SEKAI / 00.",
+        credit="Nintendo product design, display imagery and insignia. Fan-made geometry by SEKAI / 00. Interior cooling cutaway interpreted from iFixit fan replacement photographs; dimensions and impeller geometry approximate.",
         metres_per_unit=0.001,
     )
 

@@ -95,7 +95,15 @@ save(display, "thor-dual-oled")
 save(source("ryuo-cn-6").convert("RGB").crop((46, 209, 757, 548)), "ryuo-duo")
 hub = trim("ryuo8", 1136)
 save(hub.crop((392, 395, 679, 682)), "ryuo-hub-eye")
-save(hub.crop((25, 25, 1048, 1048)).resize((360, 360)), "ryuo-led-diffusion")
+# The rotating diffuser carries a soft lamp gradient; the hub emblems are
+# distinct decals. Only the actual impeller surfaces sample this field.
+y, x = np.mgrid[-1:1:128j, -1:1:128j]
+mix = np.clip((x - 0.16 * y + 0.65) / 1.30, 0, 1)
+mix = (mix * mix * (3 - 2 * mix))[:, :, None]
+pearl = np.exp(-(((x - 0.12 * y) / 0.25) ** 2))[:, :, None]
+color = (1 - mix) * [73, 219, 226] + mix * [246, 119, 199]
+diffusion = color * (1 - 0.42 * pearl) + np.array([236, 222, 255]) * 0.42 * pearl
+save(Image.fromarray(np.uint8(diffusion)), "ryuo-led-diffusion")
 # The outer fan hubs repeat 01, as seen in the front-on triple fan gallery view.
 outer_hub = source("ryuo2")
 outer_hub = outer_hub.crop(outer_hub.getbbox()).convert("RGB")
@@ -115,7 +123,8 @@ mark = pad.transform(
     Image.Resampling.BICUBIC,
 )
 save(mark, "ryuo-copper-etch")
-# Trace the physical open slots of the actual upper grille, including the eye insignia.
+# Trace the graphite ink on the guard bars, keeping the turquoise islands inside
+# the eye. Regular dark air gaps are narrower than the morphological opening.
 im = np.asarray(trim("thor3", 640), dtype=float)
 mask = ((im[:, :, 1] - im[:, :, 0]) > 34) & (im[:, :, 1] > 96)
 h, w = mask.shape
@@ -128,15 +137,26 @@ for y in range(12, h - 13):
         for a, b in zip(np.flatnonzero(events == 1), np.flatnonzero(events == -1))
     )
 united = union_all(rows)
+radius = 1.77 * w / 190
+eye = max(united.geoms, key=lambda g: g.area).buffer(-radius).buffer(radius)
+
+
+def coordinates(ring):
+    return [
+        [round((x / w - 0.5) * 190, 2), round((0.5 - y / h) * 150, 2)]
+        for x, y in ring.coords
+    ]
+
+
+parts = eye.geoms if eye.geom_type == "MultiPolygon" else [eye]
 out = []
-for geom in united.geoms:
-    if geom.area < 25:
-        continue
-    poly = geom.simplify(1.13, preserve_topology=True)
-    out.append(
-        [
-            [round((x / w - 0.5) * 190, 2), round((0.5 - y / h) * 150, 2)]
-            for x, y in poly.exterior.coords
-        ]
-    )
+for part in parts:
+    poly = part.simplify(0.65, preserve_topology=True)
+    if poly.area > 8:
+        out.append(
+            {
+                "outline": coordinates(poly.exterior),
+                "islands": [coordinates(ring) for ring in poly.interiors],
+            }
+        )
 (OUT / "thor-grille.json").write_text(json.dumps(out, separators=(",", ":")))

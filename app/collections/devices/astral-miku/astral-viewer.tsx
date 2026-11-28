@@ -43,6 +43,11 @@ export function AstralViewer({
   const [state, setState] = useState<"loading" | "ready" | "fallback">("loading");
   const [view, setView] = useState<AstralSelection>(initialView);
   const [spinning, setSpinning] = useState(false);
+  const [fanCount, setFanCount] = useState(0);
+  const [fanLabels, setFanLabels] = useState<string[]>([]);
+  const [selectedFan, setSelectedFan] = useState("");
+  const [slow, setSlow] = useState(false);
+  const [fanView, setFanView] = useState(false);
   const [artworkModel, setArtworkModel] = useState<string | null>(null);
   const [roji, setRoji] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -61,15 +66,27 @@ export function AstralViewer({
           surface,
           shade,
           sitePath(`/models/${slug}.glb`),
-          (hasArtwork) => {
+          (hasArtwork, count, labels) => {
             if (!alive) return;
             setArtworkModel(hasArtwork ? slug : null);
+            setFanCount(count);
+            setFanLabels(labels);
             setState("ready");
+          },
+          (value) => {
+            if (alive) setSpinning(value);
           },
           () => {
             if (alive) setState("fallback");
           },
-          setView,
+          (selection) => {
+            if (!alive) return;
+            setView(selection);
+            if (selection !== "free") {
+              setFanView(selection === "fans");
+              if (selection !== "fans") setSelectedFan("");
+            }
+          },
           isCard,
           angles,
         );
@@ -103,6 +120,9 @@ export function AstralViewer({
       aria-label={name + "三维展柜"}
       data-astral-state={state}
       data-astral-view={view}
+      data-fan-playback={
+        ready && fanCount ? (spinning ? "playing" : "paused") : undefined
+      }
     >
       <div className={styles.stage} data-astral-stage="">
         <div className={styles.shadow} aria-hidden="true" ref={shadow} />
@@ -150,24 +170,6 @@ export function AstralViewer({
               近看联名图案
             </button>
           )}
-          {isCard && (
-            <button
-              type="button"
-              className={styles.fan}
-              aria-pressed={spinning}
-              disabled={!ready}
-              onClick={() => {
-                const next = !spinning;
-                setSpinning(next);
-                controls.current?.fans(next);
-              }}
-            >
-              <span className={styles.play} aria-hidden="true">
-                {spinning ? "Ⅱ" : "▷"}
-              </span>
-              风扇演示
-            </button>
-          )}
           {slug === "miku-gs7" && (
             <button
               type="button"
@@ -203,6 +205,62 @@ export function AstralViewer({
           </span>
         </div>
       </div>
+      {ready && fanCount > 0 && (
+        <div className={styles.cooling} role="group" aria-label="风扇控制">
+          <span className={styles.fanCount}>{fanCount} 枚风扇</span>
+          <div className={styles.coolingActions}>
+            <button
+              type="button"
+              onClick={() =>
+                fanView
+                  ? controls.current?.preset(initialView)
+                  : controls.current?.showFans()
+              }
+            >
+              {fanView ? "返回整机" : "查看风扇"}
+            </button>
+            <button
+              type="button"
+              aria-pressed={slow}
+              onClick={() => {
+                const next = !slow;
+                setSlow(next);
+                controls.current?.slowFans(next);
+              }}
+            >
+              慢动作
+            </button>
+            <button
+              type="button"
+              className={styles.playback}
+              onClick={() => controls.current?.fans(!spinning)}
+            >
+              <span aria-hidden="true">{spinning ? "Ⅱ" : "▷"}</span>
+              {spinning ? "暂停风扇" : "启动风扇"}
+            </button>
+          </div>
+          {fanView && fanLabels.length > 1 && (
+            <label className={styles.fanPicker}>
+              观察位置
+              <select
+                value={selectedFan}
+                onChange={(event) => {
+                  const label = event.target.value;
+                  setSelectedFan(label);
+                  controls.current?.showFans(label);
+                }}
+              >
+                <option value="">整组风扇</option>
+                {fanLabels.map((label) => (
+                  <option key={label} value={label}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       <div className={styles.help} id={helpId}>
         {state === "ready" && (
           <span>拖动旋转，滚轮或双指缩放。用键盘时，方向键旋转，Home 复位。</span>
@@ -225,6 +283,11 @@ export function AstralViewer({
                 setView(initialView);
                 setRoji(false);
                 setSpinning(false);
+                setFanView(false);
+                setFanCount(0);
+                setSelectedFan("");
+                setFanLabels([]);
+                setSlow(false);
                 setAttempt((value) => value + 1);
               }}
             >

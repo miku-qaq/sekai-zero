@@ -11,6 +11,7 @@ import numpy as np
 from shapely import union_all
 from shapely.geometry import LineString, Point, Polygon, box as rect
 
+from fan_geometry import axial_blades
 from gltf_mesh import Model, box, chamfer_box, decal, lathe, plate, xz_top, yz_left
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,8 +22,8 @@ pale = model.material("Bright machined teal bevel", "3ab9ad", .65, .28)
 deep = model.material("Deep teal enamel", "0d6c6c", .50, .34)
 ink = model.material("Graphite outer mold", "22272b", .42, .32)
 matte = model.material("Recess and fastener lining", "10181a", .16, .52)
-plastic = model.material("Axial fan graphite", "26292c", .15, .39)
-green = model.material("Axial fan seafoam", "15b7a5", .16, .38)
+plastic = model.material("Axial fan graphite", "26292c", .10, .35)
+green = model.material("Axial fan seafoam", "15b7a5", .10, .32)
 blackmetal = model.material("Black nickel rings", "454b51", .75, .24)
 finmetal = model.material("Blackened alloy cooling fins", "323b40", .48, .49)
 aluminum = model.material("Machined aluminium", "adbabd", .82, .26)
@@ -143,48 +144,30 @@ def build_shroud():
 
 
 
-def fan(name, cx, material, handedness, rear=False):
+def fan(name, label, cx, material, handedness, rear=False):
     # A curved blade changes pitch as well as sweep from root to tip. Normals are
     # calculated on the sampled curved surface so studio lights travel along each blade.
     z = -.263 if rear else .215
     model.transforms[name] = {"translation":[cx,0,z]}
     if rear:
         model.transforms[name]["rotation"]=[1,0,0,0]
-    count=7
-    def evaluate(i,u,v):
-        radius=.133+.359*u
-        sweep=.07+.88*u**1.35
-        chord=(.61+.24*math.sin(math.pi*u)+.12*u)*2*math.pi/count
-        phi=i*2*math.pi/count+handedness*(sweep+(v-.5)*chord)
-        height=.047+.022*math.sin(math.pi*u)+(.076-.028*u)*(.52-v)+.025*math.sin(math.pi*v)
-        return np.array((radius*math.cos(phi),radius*math.sin(phi),height))
-    mesh=part(name,material)
-    for b in range(count):
-        xygrid = [[evaluate(b,u/11,v/5) for v in range(6)] for u in range(12)]
-        normals = []
-        for u in range(12):
-            row=[]
-            for v in range(6):
-                du=xygrid[min(u+1,11)][v]-xygrid[max(u-1,0)][v]
-                dv=xygrid[u][min(v+1,5)]-xygrid[u][max(v-1,0)]
-                n=np.cross(du,dv)*handedness
-                row.append(n/np.linalg.norm(n))
-            normals.append(row)
-        for u in range(11):
-            for v in range(5):
-                for tri in [[(u,v),(u+1,v),(u+1,v+1)],[(u,v),(u+1,v+1),(u,v+1)]]:
-                    if handedness<0:
-                        tri.reverse()
-                    upper=[xygrid[a][c] for a,c in tri]
-                    n=[normals[a][c] for a,c in tri]
-                    mesh.triangle(upper,n)
-                    mesh.triangle([p-[0,0,.010] for p in reversed(upper)],[-q for q in reversed(n)])
-        edges=[(u,0) for u in range(12)]+[(11,v) for v in range(1,6)]+[(u,5) for u in reversed(range(11))]+[(0,v) for v in reversed(range(1,5))]
-        if handedness<0:
-            edges.reverse()
-        for (u,v),(uu,vv) in zip(edges,edges[1:]+edges[:1]):
-            a,bp=xygrid[u][v],xygrid[uu][vv]
-            mesh.quad(a-[0,0,.010],bp-[0,0,.010],bp,a)
+    # The front centre is reverse-handed. The pull-through rotor's blades also
+    # sweep the other way when seen from the rear elevation of the real card.
+    model.fan_rotor(name, axis="z", direction=handedness if rear else -handedness,
+                    label=label, view=(math.pi, 0, 0) if rear else None)
+    def section(span, chord):
+        radius = .133 + .359 * span
+        blade_width = (.71 - .055 * span + .025 * math.sin(math.pi * span)) * math.tau / 7
+        sweep = .11 + .67 * span**1.35 + (chord - .5) * blade_width
+        # Most of the crown sits just behind the rolled leading edge. Its highlight
+        # curls out into the smaller, flatter airfoil at the retaining ring.
+        crown = (.035 - .010 * span) * math.sin(math.pi * chord**.72)
+        height = .048 + .014 * math.sin(math.pi * span) + (.079 - .034 * span) * (.48 - chord) + crown
+        half_thickness = (.010 - .003 * span) * (1 - .68 * chord)
+        return radius, sweep, height, half_thickness
+
+    mesh = part(name, material)
+    axial_blades(mesh, 7, handedness, section, radial_steps=13, chord_steps=10)
     # The blade tips meet an axial retaining ring. A stepped hub put the printed
     # enamel disc slightly above the rotor instead of baking it into the blades.
     lathe(mesh,0,0,[(.486,.015),(.493,.017),(.496,.033),(.495,.087),(.49,.091),(.487,.088),(.486,.015)])
@@ -194,6 +177,32 @@ def fan(name, cx, material, handedness, rear=False):
     if decalmat:
         r=.15
         decal(part(name,decalmat),[(-r,r,.113),(-r,-r,.113),(r,-r,.113),(r,r,.113)])
+
+    # The cage and motor leads are bolted to the shroud. They stay in place
+    # behind the rotating medallion, swept blades and tip ring.
+    def mount(x, y, h):
+        return cx + x, -y if rear else y, z - h if rear else z + h
+
+    stator = part("Stationary axial motor brackets", ink)
+    plate(stator, disk(0, 0, .138, 18), -.037, -.005, mount)
+    for i in range(4):
+        angle = i * math.tau / 4 + .42
+        def arm(radius, tangent):
+            return (radius * math.cos(angle) - tangent * math.sin(angle),
+                    radius * math.sin(angle) + tangent * math.cos(angle))
+        shape = Polygon([arm(.103,-.032), arm(.205,-.029), arm(.508,.025),
+                         arm(.510,.058), arm(.19,.008), arm(.107,.020)])
+        plate(stator, shape, -.034, -.010, mount)
+        anchor = arm(.267, .003)
+        plate(part("Motor bracket fasteners", blackmetal), disk(*anchor, .021, 8),
+              -.011, -.006, mount)
+        screw(*anchor, -.005, .015, mount)
+        if i == 2:
+            for offset in (-.005, .006):
+                wire = LineString([arm(.135,offset), arm(.213,offset-.004),
+                                   arm(.455,offset+.029), arm(.501,offset+.034)])
+                plate(part("Bound motor leads", matte), wire.buffer(.004, quad_segs=3),
+                      -.009, -.003, mount)
 
 
 def build_cooler():
@@ -392,10 +401,11 @@ def build_io():
 
 def main():
     build_shroud()
-    for pos, name, material, hand in zip(N,["rotor-front-left","rotor-front-center","rotor-front-right"],
-                                         [plastic,plastic,green],[1,-1,1]):
-        fan(name,pos,material,hand)
-    fan("rotor-rear",N[2],green,1,rear=True)
+    for pos, name, label, material, hand in zip(N,["rotor-front-left","rotor-front-center","rotor-front-right"],
+                                                ["左扇","中扇","右扇"],[plastic,plastic,green],[1,-1,1]):
+        fan(name,label,pos,material,hand)
+    fan("rotor-rear","背扇",N[2],green,-1,rear=True)
+    model.fan_view((.08,-.12,0), ["rotor-front-left","rotor-front-center","rotor-front-right"])
     build_cooler()
     build_frame()
     build_back()

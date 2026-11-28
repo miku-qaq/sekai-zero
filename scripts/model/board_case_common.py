@@ -108,7 +108,7 @@ def contour(x0, y0, x1, y1, r, steps=13, power=2.25):
     return points
 
 
-def bevel_rect(mesh, x0, y0, x1, y1, r, profile, axes=xy, holes=None):
+def bevel_rect(mesh, x0, y0, x1, y1, r, profile, axes=xy, holes=None, rear_window=None):
     """Sweep a measured perimeter section. Each profile entry is (depth, margin)."""
     rings = [
         contour(x0 + d, y0 + d, x1 - d, y1 - d, max(0.1, r - d)) for z, d in profile
@@ -140,13 +140,10 @@ def bevel_rect(mesh, x0, y0, x1, y1, r, profile, axes=xy, holes=None):
     mirror = lambda x, y, w: axes(-x, y, -w)
     from shapely.affinity import scale
 
-    plate(
-        mesh,
-        scale(Polygon(rings[0]), xfact=-1, yfact=1, origin=(0, 0)),
-        -lo,
-        -lo,
-        mirror,
-    )
+    rear_face = scale(Polygon(rings[0]), xfact=-1, yfact=1, origin=(0, 0))
+    if rear_window is not None:
+        rear_face = rear_face.difference(rear_window)
+    plate(mesh, rear_face, -lo, -lo, mirror)
 
 
 def flatprint(mesh, shape, z, axes=xy, flip=False):

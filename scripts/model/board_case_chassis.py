@@ -1,6 +1,7 @@
 """Helios II Hatsune Miku edition. Actual CN graphics registered to individually modelled panels."""
 
 from board_case_common import *
+from fan_geometry import axial_blades
 from shapely.affinity import rotate
 from PIL import Image
 
@@ -17,7 +18,9 @@ def build():
             "Green PCI brackets": ("49c8b8", 0.3, 0.36),
             "Rubber and wire": ("17191c", 0.03, 0.7),
             "Machined fasteners": ("62656c", 0.72, 0.31),
-            "Rotor": ("262a2e", 0.15, 0.49),
+            "Rotor": ("34383c", 0.09, 0.43),
+            "Rotor boss": ("292c30", 0.09, 0.54),
+            "Fan frame polymer": ("202328", 0.08, 0.52),
             "Pink fabric": ("ec5390", 0.0, 0.82),
             "Turquoise fabric": ("49cbc7", 0.0, 0.82),
         },
@@ -74,50 +77,157 @@ def build():
                     holes.append(hole)
         return shape.difference(unary_union(holes))
 
-    def physical_fan(label, cx, cy, z, axes):
-        R = 66
-        frame = rounded(cx - 70, cy - 70, cx + 70, cy + 70, 5).difference(
-            Point(cx, cy).buffer(R, quad_segs=16)
+    def physical_fan(rotor, label, cx, cy, z, view=None):
+        # The mainland specification lists four 140 x 28 mm fans. All four
+        # intakes face +Z and their motor struts face -Z, including the rear
+        # fan seen through the left-hand window.
+        frame_name = "Stationary 140 mm fan frames"
+        corners = [(cx + x, cy + y) for x in (-62.25, 62.25) for y in (-62.25, 62.25)]
+        screw_bores = unary_union(
+            [Point(x, y).buffer(2.2, quad_segs=6) for x, y in corners]
         )
-        for x in (cx - 62, cx + 62):
-            for y in (cy - 62, cy + 62):
-                frame = frame.difference(Point(x, y).buffer(2, quad_segs=4))
-        slab(label, "Rubber and wire", frame, z, z + 20, axes)
-        for i in range(9):
+        flange = rounded(cx - 70, cy - 70, cx + 70, cy + 70, 4.5)
+        center = Point(cx, cy)
+        flange = flange.difference(center.buffer(67.5, quad_segs=32)).difference(
+            screw_bores
+        )
+        for lo, hi in [(0, 3.4), (24.6, 28)]:
+            slab(frame_name, "Fan frame polymer", flange, z + lo, z + hi)
+        turn(
+            mesh(frame_name, "Fan frame polymer"),
+            cx,
+            cy,
+            [
+                (68.4, z + 2),
+                (68.4, z + 25),
+                (67.4, z + 27.8),
+                (66.2, z + 27.8),
+                (64.7, z + 24),
+                (64.5, z + 18),
+                (64.5, z + 7),
+                (65.6, z + 2.3),
+                (67.2, z + 0.45),
+                (68.4, z + 2),
+            ],
+            segments=96,
+        )
 
-            def vertex(a, r, h):
-                angle = a + i * math.tau / 9
-                return axes(cx + r * math.cos(angle), cy + r * math.sin(angle), h)
-
-            steps = 8
-            for j in range(steps):
-                r = 18 + 45 * j / steps
-                s = 18 + 45 * (j + 1) / steps
-
-                def leading(r):
-                    return -0.30 * (r / 63) ** 2 + 0.15
-
-                def trailing(r):
-                    return leading(r) + 0.79 - 0.22 * (r - 18) / 45
-
-                mesh(label, "Rotor").quad(
-                    vertex(leading(r), r, z + 8),
-                    vertex(leading(s), s, z + 7),
-                    vertex(trailing(s), s, z + 14),
-                    vertex(trailing(r), r, z + 15),
-                )
-        slab(
-            label, "Rotor", Point(cx, cy).buffer(21, quad_segs=12), z + 4, z + 16, axes
+        for x, y in corners:
+            post = Point(x, y).buffer(5.3, quad_segs=8).difference(screw_bores)
+            slab(frame_name, "Fan frame polymer", post, z + 3.4, z + 24.6)
+            # Corner pads and steel cross-head fasteners are separate from the rotor.
+            pad = rounded(x - 5.7, y - 5.7, x + 5.7, y + 5.7, 2.1).difference(
+                screw_bores
+            )
+            slab("Fan vibration isolators", "Rubber and wire", pad, z + 27.9, z + 28.5)
+            screw(
+                mesh("Fan mounting fasteners", "Machined fasteners"),
+                (x, y),
+                z + 28.42,
+                2.95,
+            )
+            screw(
+                mesh("Fan mounting fasteners", "Machined fasteners"),
+                (x, y),
+                z - 0.24,
+                2.95,
+            )
+        # Offset stationary struts terminate at the motor housing. One doubles
+        # as a channel for the lead to the corner cable exit.
+        motor = mesh("Fixed fan motors and support struts", "Fan frame polymer")
+        turn(
+            motor,
+            cx,
+            cy,
+            [
+                (0, z + 1.4),
+                (17, z + 1.4),
+                (19.8, z + 3.2),
+                (19.5, z + 6.2),
+                (16, z + 8),
+                (0, z + 8),
+            ],
         )
         for i in range(4):
-            a = i * math.pi / 2 + 0.56
-            line(
-                mesh(label, "Rubber and wire"),
-                axes(cx + 19 * math.cos(a), cy + 19 * math.sin(a), z + 2),
-                axes(cx + 67 * math.cos(a + 0.27), cy + 67 * math.sin(a + 0.27), z + 2),
-                2.1,
-                6,
+            a = i * math.pi / 2 + 0.58
+
+            def arm(radius, offset):
+                return (
+                    cx + radius * math.cos(a) - offset * math.sin(a),
+                    cy + radius * math.sin(a) + offset * math.cos(a),
+                )
+
+            spoke = Polygon(
+                [
+                    arm(15, -3.4),
+                    arm(38, -2.7),
+                    arm(67, 4.3),
+                    arm(67, 8.0),
+                    arm(35, 1.7),
+                    arm(15, 2.1),
+                ]
             )
+            plate(motor, spoke, z + 1.6, z + 4.4)
+            if i == 1:
+                for offset in (-0.65, 0.65):
+                    wire = LineString(
+                        [arm(17, offset), arm(36, offset), arm(65, offset + 5.0)]
+                    )
+                    slab(
+                        "Motor power leads",
+                        "Rubber and wire",
+                        wire.buffer(0.52),
+                        z + 1.0,
+                        z + 1.7,
+                    )
+
+        # The small axial clearance between the blades and stationary shroud
+        # remains clear as the local pivot rotates through a full revolution.
+        m.transforms[rotor] = {"translation": [cx, cy, z + 14]}
+        m.fan_rotor(rotor, axis="z", direction=-1, label=label, view=view)
+
+        def section(span, chord):
+            radius = 18.3 + 45.75 * span
+            width = (
+                (0.73 + 0.07 * math.sin(math.pi * span) - 0.07 * span) * math.tau / 9
+            )
+            sweep = 0.14 + 0.56 * span**1.32 + width * (chord - 0.5)
+            crown = (3.7 - 1.2 * span) * math.sin(math.pi * chord**0.73)
+            height = (
+                1.2
+                + 1.4 * math.sin(math.pi * span)
+                + (12.6 - 4.6 * span) * (0.50 - chord)
+                + crown
+            )
+            return radius, sweep, height, (1.15 - 0.36 * span) * (1 - 0.64 * chord)
+
+        axial_blades(
+            mesh(rotor, "Rotor"), 9, 1, section, radial_steps=10, chord_steps=9
+        )
+        turn(
+            mesh(rotor, "Rotor boss"),
+            0,
+            0,
+            [
+                (0, -5.6),
+                (15, -5.6),
+                (18.6, -4.2),
+                (20.7, -1.2),
+                (21.3, 6.0),
+                (20.6, 8.3),
+                (19.1, 9.3),
+                (17.1, 9.65),
+                (0, 9.65),
+            ],
+            segments=80,
+        )
+        turn(
+            mesh(rotor, "Rotor"),
+            0,
+            0,
+            [(18.2, 9.45), (18.45, 9.55), (18.4, 9.72), (18.19, 9.60)],
+            segments=72,
+        )
 
     # Two rails project forward and taper to pointed ends around the floating fascia.
     px = lambda x: (x - 216) * 0.573
@@ -171,6 +281,13 @@ def build():
         270.55,
         uv=fuv,
     )
+    # The removable front print and its metal substrate share the same
+    # visibility switch in the fan-inspection view. Side uprights stay fitted.
+    for n in (
+        "Machined diagonal intake fascia",
+        "Front panel with single Hatsune Miku print",
+    ):
+        m.transforms[n] = {"extras": {"fanCover": True}}
     for x in (-114, 114):
         cube(
             "Tubular chassis rails",
@@ -269,9 +386,11 @@ def build():
             289,
             back,
         )
-    physical_fan("Rear exhaust fan", 40, 122, 259, back)
-    for y in (-140, 0, 140):
-        physical_fan("Three front intake fans", 0, y, 230, xy)
+    front_rotors = ["rotor-intake-top", "rotor-intake-middle", "rotor-intake-bottom"]
+    for name, label, y in zip(front_rotors, ("前·上", "前·中", "前·下"), (140, 0, -140)):
+        physical_fan(name, label, 0, y, 224)
+    physical_fan("rotor-exhaust-rear", "后置", -40, 122, -281.5, view=(0, math.pi, 0))
+    m.fan_view((0.055, 0.10, 0), front_rotors)
     # Actual motherboard tray and cable routing on the far side of the chamber.
     tray = chamfer_box(-262, -149, 231, 211, 6).difference(
         chamfer_box(-203, 30, -43, 152, 12)

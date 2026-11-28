@@ -933,3 +933,102 @@ test("the hardware museum exports a working exhibit and embedded model for every
     assert.equal(preview.toString("ascii", 8, 12), "WEBP", id);
   }
 });
+
+test("fan exhibits export loopable shaft rotations and a matching cooling detail", async () => {
+  const expected = new Map([
+    ["astral-miku", 4],
+    ["miku-helios", 4],
+    ["miku-ryuo", 3],
+    ["miku-thor", 1],
+    ["device-nintendo-switch", 1],
+    ["device-nintendo-switch-2", 1],
+  ]);
+  const dir = new URL("../dist/pages/models/", import.meta.url);
+  let found = 0;
+  for (const file of (await readdir(dir)).filter((f) => f.endsWith(".glb"))) {
+    const id = file.slice(0, -4);
+    const bytes = await readFile(new URL(file, dir));
+    const jsonEnd = 20 + bytes.readUInt32LE(12);
+    const doc = JSON.parse(bytes.toString("utf8", 20, jsonEnd));
+    const clip = doc.animations?.find((a) => a.name === "Fans");
+    if (!expected.has(id)) {
+      assert.ok(!clip, id);
+      continue;
+    }
+    found++;
+    assert.equal(clip?.channels.length, expected.get(id), id);
+    assert.equal(
+      new Set(clip.channels.map((c) => c.target.node)).size,
+      expected.get(id),
+    );
+    if (clip.channels.length > 1) {
+      const labels = clip.channels.map(
+        (c) => doc.nodes[c.target.node].extras?.fanLabel,
+      );
+      assert.ok(
+        labels.every((label) => typeof label === "string" && label.trim()),
+        id,
+      );
+      assert.equal(new Set(labels).size, clip.channels.length, id);
+    }
+    const focused = doc.nodes.filter((n) => n.extras?.fanFocus);
+    assert.ok(focused.length && focused.length <= expected.get(id), id);
+    const isConsole = id.startsWith("device-nintendo");
+    assert.equal(doc.nodes[doc.scenes[0].nodes[0]].extras.fanEnclosed, isConsole);
+    if (id === "miku-helios" || isConsole)
+      assert.ok(
+        doc.nodes.some((n) => n.extras?.fanCover),
+        id,
+      );
+    function floats(index, components) {
+      const ac = doc.accessors[index];
+      const view = doc.bufferViews[ac.bufferView];
+      assert.equal(ac.componentType, 5126);
+      const offset = jsonEnd + 8 + (view.byteOffset ?? 0) + (ac.byteOffset ?? 0);
+      return Array.from({ length: ac.count }, (_, k) =>
+        Array.from({ length: components }, (_, c) =>
+          bytes.readFloatLE(offset + (k * components + c) * 4),
+        ),
+      );
+    }
+    for (const channel of clip.channels) {
+      assert.equal(channel.target.path, "rotation");
+      const node = doc.nodes[channel.target.node],
+        sampler = clip.samplers[channel.sampler];
+      assert.ok(node.translation?.length === 3, node.name);
+      assert.ok(!node.extras?.fanCover, node.name);
+      const times = floats(sampler.input, 1).flat();
+      assert.equal(times[0], 0);
+      assert.ok(times.every((v, i) => !i || v > times[i - 1]));
+      const keys = floats(sampler.output, 4);
+      assert.equal(keys.length, times.length);
+      const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+      let travelled = 0;
+      for (let i = 0; i < keys.length; i++) {
+        assert.ok(Math.abs(dot(keys[i], keys[i]) - 1) < 0.0001, node.name);
+        if (i)
+          travelled += 2 * Math.acos(Math.min(1, Math.abs(dot(keys[i], keys[i - 1]))));
+      }
+      assert.ok(Math.abs(travelled - 2 * Math.PI) < 0.001, node.name);
+      for (const key of [keys[0], keys.at(-1)]) {
+        assert.ok(
+          Math.abs(dot(key, node.rotation ?? [0, 0, 0, 1])) > 0.9999,
+          node.name,
+        );
+      }
+    }
+    const picture = await readFile(new URL(id + "-cooling.webp", dir));
+    assert.equal(picture.toString("ascii", 8, 12), "WEBP");
+    const route =
+      id === "astral-miku"
+        ? "collections/devices/astral-miku/"
+        : "collections/models/" + id + "/";
+    assert.ok(
+      (await readExportedPage(route + "index.html")).includes(
+        normalizedBasePath() + "/models/" + id + "-cooling.webp",
+      ),
+      id,
+    );
+  }
+  assert.equal(found, expected.size);
+});

@@ -1,3 +1,4 @@
+import { FanDetail } from "./fan-detail";
 import type { Metadata } from "next";
 import { astralExhibit as exhibit } from "@/content/astral-miku";
 import { sitePath } from "@/lib/site-path";
@@ -43,7 +44,7 @@ export default function AstralExhibitPage() {
             <h2 id="astral-details">展品档案</h2>
             <p>
               这块国行背板的左边是红黑配色的 RO姬，右边是青发初音。黑色 X
-              形压架把两人隔开，第四枚风扇露在卡尾。切到「风扇面」可以看见另外三枚轴流风扇，点「风扇演示」让四枚转子一起转动。
+              形压架把两人隔开，第四枚风扇露在卡尾。点「查看风扇」能看到正面三枚轴流风扇。用慢动作观察中间这枚和两侧相反的旋向，或暂停看叶尖和束流环的连接。
             </p>
           </div>
           <dl className={styles.specs}>
@@ -64,6 +65,7 @@ export default function AstralExhibitPage() {
             </div>
           </dl>
         </section>
+        <FanDetail slug="astral-miku" />
         <footer className={styles.credit}>
           <p>
             收藏馆依据 ROG

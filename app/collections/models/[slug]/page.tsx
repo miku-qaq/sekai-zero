@@ -1,3 +1,4 @@
+import { FanDetail } from "../../devices/astral-miku/fan-detail";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -87,6 +88,7 @@ export default async function ModelPage(props: Props) {
             </div>
           </dl>
         </section>
+        <FanDetail slug={e.id} />
         <footer className={styles.credit}>
           <p>
             收藏馆依据公开产品图制作的外观模型，局部结构与比例按图估算。产品设计、角色与图案版权归各自权利人。
