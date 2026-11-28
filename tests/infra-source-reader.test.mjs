@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { lessons } from "../content/infra/catalog.ts";
 import { sourceAudit } from "../content/infra/audit-source.ts";
+import { chaptersByKey, projects } from "../content/infra/books/library.ts";
+import { sourceRoutes } from "../content/infra/books/source-routes.ts";
 import { sourceTrails } from "../content/infra/source-trails.ts";
 import { renderSourceBook, sourceBookArchive } from "../scripts/infra-source-book.mjs";
 
@@ -78,6 +80,41 @@ test("offline reader reproduces from shared trail data and includes its local li
       for (const row of s.lines)
         assert.ok(book.includes(t.commit + "/" + s.file + "#L" + row.number));
     }
+  }
+});
+
+test("the offline book keeps seven distinct textbook routes and exactly the three published source bundles", async () => {
+  assert.equal(new Set(sourceRoutes.map((r) => r.id)).size, 7);
+  assert.deepEqual(
+    new Set(sourceRoutes.map((r) => r.trail).filter(Boolean)),
+    new Set(sourceTrails.map((t) => t.id)),
+  );
+  const offline = await readFile(
+    new URL("../public/infra-source/reader.html", import.meta.url),
+    "utf8",
+  );
+  for (const route of sourceRoutes) {
+    const { chapter } = chaptersByKey.get(route.chapterKey);
+    assert.ok(offline.includes(`id="route-${route.id}"`));
+    for (const h of chapter.sections) assert.ok(offline.includes(h.title), h.title);
+    assert.ok(offline.includes(route.change.slice(0, 14)), route.id);
+    assert.ok(offline.includes(route.check.slice(0, 12)), route.id);
+    for (const source of chapter.sources) {
+      assert.ok(offline.includes(source.url.replaceAll("&", "&amp;")), source.url);
+    }
+  }
+  const bundles = [
+    ...offline.matchAll(
+      /download="([^"]+\.zip)"\s+href="data:application\/zip;base64,([A-Za-z0-9+/=]+)"/g,
+    ),
+  ];
+  assert.equal(bundles.length, projects.length);
+  for (const [, name, data] of bundles) {
+    assert.ok(projects.some((p) => name === p.id + ".zip"));
+    const published = await readFile(
+      new URL("../public/infra-projects/" + name, import.meta.url),
+    );
+    assert.deepEqual(Buffer.from(data, "base64"), published, name);
   }
 });
 

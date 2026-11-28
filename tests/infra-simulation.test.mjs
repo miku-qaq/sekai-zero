@@ -64,8 +64,12 @@ test("SM resources conserve blocks and mapping accounts for tail threads", () =>
     }
   }
   const f = frames("cuda-model", { n: 21, b: 8 });
-  assert.equal(f.length, 3);
+  assert.equal(f.length, 4); // launch configuration, followed by each logical block
   assert.equal(metric(f.at(-1), "本块跳过线程"), 3);
+  assert.equal(
+    metric(frames("cuda-model", { n: 35, b: 16 }).at(-1), "本块跳过线程"),
+    13,
+  );
   assert.equal(
     f.reduce((n, s) => n + metric(s, "本块有效线程"), 0),
     21,

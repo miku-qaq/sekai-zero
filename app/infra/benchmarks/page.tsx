@@ -107,6 +107,10 @@ export default function Benchmarks() {
       <p className={styles.scope}>
         采集日期 {cuda.utc.slice(0, 10)}。时间单位为毫秒，CUDA
         时间线另以微秒显示。全部记录与脚本可在<a href="#replay">复现材料</a>下载。
+        <a href={sitePath("/infra/books/research/raw-rounds/")}>跟着教材复算成对差值</a>
+        ，或回到
+        <a href={sitePath("/infra/books/performance/timing-contract/")}>计时方法</a>
+        检查测量边界。
       </p>
       <section
         id="attention"

@@ -3,6 +3,7 @@ import { access, readFile, readdir } from "node:fs/promises";
 import { sep } from "node:path";
 import test from "node:test";
 import { activities } from "../content/infra/interactives.ts";
+import { books, chapters, projects } from "../content/infra/books/library.ts";
 import { catalog } from "../content/infra/catalog.ts";
 
 function normalizedBasePath() {
@@ -758,6 +759,11 @@ test("exports every teaching center page, lesson, lab and base-prefixed link", a
     "infra/research",
     "infra/textbook",
     "infra/textbook/moe-step",
+    "infra/textbook/coverage",
+    "infra/projects",
+    ...projects.map((p) => "infra/projects/" + p.id),
+    ...books.map((b) => "infra/books/" + b.id),
+    ...chapters.map((e) => "infra/books/" + e.key),
     "infra/source",
     "infra/benchmarks",
     "infra/practice",

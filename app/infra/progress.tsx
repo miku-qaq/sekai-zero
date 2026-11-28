@@ -158,7 +158,7 @@ export function PaperProgress({ id }: { id: string }) {
 export function ProgressDashboard({
   courses,
 }: {
-  courses: { id: string; title: string }[];
+  courses: { id: string; title: string; path?: string }[];
 }) {
   const { data, save, message, setMessage, raw } = useProgress();
   const upload = useRef<HTMLInputElement>(null);
@@ -214,7 +214,7 @@ export function ProgressDashboard({
         <ul className={styles.continueList}>
           {active.map((c) => (
             <li key={c.id}>
-              <a href={sitePath("/infra/course/" + c.id + "/")}>
+              <a href={sitePath(c.path ?? "/infra/course/" + c.id + "/")}>
                 {c.title} · {c.state.review ? "待复习" : "继续学习"}
               </a>
             </li>

@@ -10,3 +10,6 @@ public/og.png
 public/infra-bench/*-results.json
 public/infra-bench/*-trace.json
 public/infra-bench/row-softmax-check.json
+
+# Raw samples and pinned source digests travel with the textbook projects.
+public/infra-projects/*/observations.json

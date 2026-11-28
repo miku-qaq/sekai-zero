@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { activities } from "@/content/infra/interactives";
 import { sitePath } from "@/lib/site-path";
+import { chaptersForLesson } from "@/content/infra/books/library";
+import { ChapterList } from "../../books/library-ui";
 import Simulator from "../../simulator";
 import styles from "../../infra.module.css";
 export const dynamic = "force-static";
@@ -30,6 +32,10 @@ export default async function Lab({ params }: Props) {
         配套课程 · <a href={sitePath(model.coursePath)}>{model.courseTitle}</a>
       </p>
       <Simulator kind={id} family={model.family} standalone />
+      <section>
+        <h2>回到教材，解释这次实验</h2>
+        <ChapterList entries={chaptersForLesson(model.lesson)} />
+      </section>
     </main>
   );
 }

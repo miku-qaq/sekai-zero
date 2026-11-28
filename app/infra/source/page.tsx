@@ -3,6 +3,8 @@ import { sitePath } from "@/lib/site-path";
 import { reviews } from "@/content/infra/reviews";
 import { sourceTrails } from "@/content/infra/source-trails";
 import styles from "./source.module.css";
+import { chaptersByKey } from "@/content/infra/books/library";
+import { sourceRoutes } from "@/content/infra/books/source-routes";
 import { SourceReader } from "./source-reader";
 
 export const dynamic = "force-static";
@@ -38,9 +40,35 @@ export default function SourcePage() {
             下载离线阅读本 <small>ZIP</small>
           </a>
           <a href={sitePath("/infra-source/reader.html")}>在线阅读单页版</a>
-          <small>解压后打开 reader.html 即可离线阅读。</small>
+          <small>
+            解压后打开
+            reader.html，可离线读七章教材、修改练习和其中四条带行号的源码摘读。
+          </small>
         </div>
       </header>
+      <section aria-labelledby="source-books">
+        <h2 id="source-books">按项目跟读固定版本源码</h2>
+        <p>
+          从一个张量或消息出发，先在教材里预测它的去向，再用章末的固定提交、行号和修改任务核实。
+        </p>
+        <ol>
+          {sourceRoutes.map((route) => {
+            const entry = chaptersByKey.get(route.chapterKey)!;
+            return (
+              <li key={route.id}>
+                <a href={sitePath(entry.path)}>
+                  {route.name} · {entry.chapter.title}
+                </a>
+                <details>
+                  <summary>源码修改与验证</summary>
+                  <p>{route.change}</p>
+                  <p>{route.check}</p>
+                </details>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
       <SourceReader trails={sourceTrails} courseTitles={courseTitles} />
     </main>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
+import { predictionFor } from "@/lib/infra-prediction";
 import { defaults } from "@/lib/infra-simulation-model";
 import type { Diagram, Frame, Simulation } from "@/lib/infra-simulation-model";
 import type { SimulationFamily } from "@/lib/infra-simulation";
@@ -91,7 +92,54 @@ function RooflinePlot({ plot }: { plot: NonNullable<Frame["plot"]> }) {
   );
 }
 
-function Player({ model, standalone }: { model: Simulation; standalone?: boolean }) {
+function Prediction({
+  target,
+}: {
+  target: NonNullable<ReturnType<typeof predictionFor>>;
+}) {
+  const [guess, setGuess] = useState("");
+  const [checked, setChecked] = useState(false);
+  return (
+    <form
+      className={styles.predictBox}
+      onSubmit={(event) => {
+        event.preventDefault();
+        setChecked(true);
+      }}
+    >
+      <label>
+        先预测最终的{target.label}
+        <input
+          type="number"
+          step="any"
+          value={guess}
+          required
+          onChange={(event) => {
+            setGuess(event.target.value);
+            setChecked(false);
+          }}
+        />
+      </label>
+      <button type="submit">核对预测</button>
+      {checked && (
+        <p role="status">
+          {Number(guess) === target.value ? "预测正确。" : "再沿数据流核对一次。"}{" "}
+          当前参数的结果为 {target.value}。{target.formula}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function Player({
+  kind,
+  model,
+  standalone,
+}: {
+  kind: string;
+  model: Simulation;
+  standalone?: boolean;
+}) {
   const headingId = useId();
   const [parameters, setParameters] = useState(() => defaults(model));
   const [step, setStep] = useState(0);
@@ -100,6 +148,7 @@ function Player({ model, standalone }: { model: Simulation; standalone?: boolean
   const last = frames.length - 1;
   const playing = running && step < last;
   const frame = frames[step];
+  const prediction = predictionFor(kind, frames);
 
   useEffect(() => {
     if (!playing) return;
@@ -144,6 +193,9 @@ function Player({ model, standalone }: { model: Simulation; standalone?: boolean
           </label>
         ))}
       </div>
+      {prediction && (
+        <Prediction key={JSON.stringify(parameters)} target={prediction} />
+      )}
       <div className={styles.stage}>
         <div
           className={styles.stepTitle}
@@ -212,7 +264,9 @@ function loadPlayer(load: () => Promise<Record<string, Simulation>>) {
     const models = await load();
     return {
       default: function Loaded({ kind, standalone }: PlayerProps) {
-        return <Player key={kind} model={models[kind]} standalone={standalone} />;
+        return (
+          <Player key={kind} kind={kind} model={models[kind]} standalone={standalone} />
+        );
       },
     };
   });

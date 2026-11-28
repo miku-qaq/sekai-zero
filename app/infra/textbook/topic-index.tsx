@@ -10,6 +10,7 @@ interface Entry {
   question: string;
   concepts: string[];
   volume: string;
+  path?: string;
 }
 export function TopicIndex({
   entries,
@@ -79,7 +80,9 @@ export function TopicIndex({
               <ul>
                 {rows.map((e) => (
                   <li key={e.id}>
-                    <a href={sitePath("/infra/course/" + e.id + "/")}>{e.title}</a>
+                    <a href={sitePath(e.path ?? "/infra/course/" + e.id + "/")}>
+                      {e.title}
+                    </a>
                     <span>{e.concepts.join(" · ")}</span>
                   </li>
                 ))}

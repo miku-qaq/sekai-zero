@@ -1,0 +1,52 @@
+{
+  "torch": "2.9.0",
+  "backend": "gloo",
+  "device": "cpu",
+  "architecture": "arm64",
+  "os": "Darwin",
+  "threads_per_rank": 1,
+  "ranks": 2,
+  "tokens": 8,
+  "shape_H_I_E_K": [
+    4,
+    6,
+    4,
+    2
+  ],
+  "dtype": "float64",
+  "expert_layout": "padded",
+  "warmup_pairs": 3,
+  "timed_pairs": 9,
+  "order": "alternating by trial",
+  "scope": "rank-local wall from prepared splits to restored outputs, then max across ranks; excludes plan, router, loss, backward, reference and update",
+  "source_sha256": {
+    "layers.py": "8d66096fe06546d1ed67eb3778cb01fdb39cbe93f50a7cf61d8a2db1e0b3f25c",
+    "grouped.py": "d6583f0af5d63f3b46f7a1624b56d0a87c48df5d1b659d9bd458a57b529d757a",
+    "dispatch.py": "54bc555714b96d88724991e75c33e00262ec2d8e8a7b9aa5f5af3262c704af26",
+    "train.py": "22114a15c7c08211ce985cf26123b59972041f5a2c0605a76d0c93e71e0077ca"
+  },
+  "max_rank_wall_ns": {
+    "serial": [
+      659834,
+      622417,
+      629125,
+      593292,
+      633958,
+      602333,
+      603209,
+      655625,
+      694000
+    ],
+    "async": [
+      511584,
+      417791,
+      446084,
+      490583,
+      443375,
+      436250,
+      420625,
+      499542,
+      549000
+    ]
+  }
+}

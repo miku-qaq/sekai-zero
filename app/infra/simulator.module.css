@@ -331,3 +331,41 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
+.predictBox {
+  border: 1px solid var(--lab-line);
+  border-radius: 7px;
+  padding: 0.75rem 1rem;
+  margin: 0.9rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.predictBox label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+.predictBox input {
+  width: 5rem;
+  min-height: 40px;
+  background: var(--lab-paper);
+  color: var(--lab-ink);
+  border: 1px solid var(--lab-line);
+  border-radius: 4px;
+  padding: 0.3rem 0.5rem;
+}
+.predictBox button {
+  border: 1px solid var(--lab-accent);
+  color: var(--lab-accent);
+  border-radius: 5px;
+  min-height: 40px;
+  padding: 0.35rem 0.7rem;
+}
+.predictBox p {
+  flex: 1 0 100%;
+  margin: 0;
+}

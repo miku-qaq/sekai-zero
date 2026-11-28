@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import type { Plugin } from "vite";
+import { manuscriptSearch } from "../content/infra/books/library.ts";
 import { results } from "../content/infra/catalog.ts";
 import { activities } from "../content/infra/interactives.ts";
 
 export function infraSearchIndex(): Plugin {
   const data = JSON.stringify([
     ...results,
+    ...manuscriptSearch,
     ...activities.map((activity) => ({
       kind: "模拟器",
       title: activity.title,

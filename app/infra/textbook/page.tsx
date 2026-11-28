@@ -1,3 +1,5 @@
+import { BookShelf, Layers } from "../books/library-ui";
+import { books, chapters } from "@/content/infra/books/library";
 import type { Metadata } from "next";
 import { catalog, lessonPath } from "@/content/infra/catalog";
 import { volumes, researchPath, textbookEntries } from "@/content/infra/textbook";
@@ -20,9 +22,9 @@ export default function Textbook() {
     <main id="main-content" className={common.page}>
       <ResourcesHeader
         title="训练系统教材"
-        description="跟着同一个训练步，从一个地址走到整组专家的参数更新。每一册先建立模型，再读问题课、验证代码，最后检查结论在哪些条件下成立。"
+        description="跟着同一个训练步，从一个地址走到整组专家的参数更新。从教材正文逐章学习，在专题、工程与源码里核验同一件事。"
         sections={[
-          { id: "volumes", name: "系统分册", count: volumes.length, unit: "册" },
+          { id: "bookshelf", name: "连续教材", count: books.length, unit: "本" },
           {
             id: "ordered-path",
             name: "训练科研主线",
@@ -32,11 +34,13 @@ export default function Textbook() {
           {
             id: "knowledge-index",
             name: "知识点索引",
-            count: catalog.length,
+            count: catalog.length + chapters.length,
             unit: "篇",
           },
         ]}
       />
+      <Layers />
+      <BookShelf />
       <aside className={styles.feature}>
         <div>
           <p className={styles.overline}>贯穿案例 · 两进程 Gloo</p>
@@ -51,7 +55,7 @@ export default function Textbook() {
       </aside>
       <section id="volumes" className={common.section}>
         <div className={common.sectionHeading}>
-          <h2>系统分册</h2>
+          <h2>按已有专题复习</h2>
           <p>
             前七册围绕训练系统科研展开。第八册可选读，其中 KV
             缓存与预填充两章也是科研测量课的先修，用来练习区分容量、延迟和吞吐。
@@ -129,11 +133,26 @@ export default function Textbook() {
       <section id="knowledge-index" className={common.section}>
         <div className={common.sectionHeading}>
           <h2>知识点索引</h2>
-          <p>用标准技术名定位课文，也可以输入课程中提出的问题。</p>
+          <p>
+            用技术名或问题查找教材章节与配套专题。选择一本教材，可以只看该书中出现这个概念的位置。
+          </p>
         </div>
         <TopicIndex
-          entries={textbookEntries}
-          groups={volumes.map(({ id, title }) => ({ id, title }))}
+          entries={[
+            ...chapters.map((e) => ({
+              id: e.key,
+              title: e.chapter.title,
+              question: e.chapter.lead,
+              concepts: e.chapter.concepts,
+              volume: "book-" + e.book.id,
+              path: e.path,
+            })),
+            ...textbookEntries,
+          ]}
+          groups={[
+            ...books.map((b) => ({ id: "book-" + b.id, title: "教材 · " + b.title })),
+            ...volumes.map(({ id, title }) => ({ id, title: "专题 · " + title })),
+          ]}
         />
       </section>
     </main>

@@ -7,6 +7,7 @@ import { activities } from "@/content/infra/interactives";
 import { modules } from "@/content/infra/modules";
 import { papers } from "@/content/infra/papers";
 import { sitePath } from "@/lib/site-path";
+import { chapters } from "@/content/infra/books/library";
 import { ProgressDashboard } from "./progress";
 import styles from "./infra.module.css";
 
@@ -47,7 +48,7 @@ export default function InfraHome() {
             <a className={styles.primary} href={sitePath("/infra/textbook/")}>
               进入系统教材
             </a>
-            <a href={sitePath("/infra/labs/")}>进入交互实验室</a>
+            <a href={sitePath("/infra/projects/")}>进入工程项目</a>
           </div>
         </div>
         <figure className={styles.cover}>
@@ -165,7 +166,16 @@ export default function InfraHome() {
         </div>
       </section>
       <div className={styles.lower}>
-        <ProgressDashboard courses={catalog.map(({ id, title }) => ({ id, title }))} />
+        <ProgressDashboard
+          courses={[
+            ...catalog.map(({ id, title }) => ({ id, title })),
+            ...chapters.map((e) => ({
+              id: "book-" + e.book.id + "-" + e.chapter.id,
+              title: e.book.title + " · " + e.chapter.title,
+              path: e.path,
+            })),
+          ]}
+        />
         <section className={styles.updates}>
           <p className={styles.kicker}>CHANGELOG</p>
           <h2>最近更新</h2>

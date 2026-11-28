@@ -42,7 +42,7 @@ async function trailMarkup(trail) {
   const trace = `<table><caption>算例全程</caption><thead><tr>${trail.trace.headings.map((h) => `<th scope="col">${html(h)}</th>`).join("")}</tr></thead>
   <tbody>${trail.trace.rows.map(([event, ...states]) => `<tr><th scope="row">${html(event)}</th>${states.map((s) => `<td>${html(s)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   const steps = trail.steps.map((step, i) => stepMarkup(trail, step, i));
-  return `<article id="${trail.id}">
+  return `<article id="${trail.id}" class="excerpt">
     <h2>${html(trail.title)}</h2>
     <p><a href="https://github.com/${trail.repo}/tree/${trail.commit}">${html(trail.repo)} · ${html(trail.revision)} · ${trail.commit}</a></p>
     <p>${html(trail.description)}</p>
@@ -57,12 +57,68 @@ async function trailMarkup(trail) {
   </article>`;
 }
 
+function sectionMarkup(section) {
+  const paragraphs = section.paragraphs.map((p) => `<p>${html(p)}</p>`).join("");
+  const formula = section.formula
+    ? `<p class="formula">${html(section.formula)}</p>`
+    : "";
+  const code = section.code
+    ? `<pre><code>${html(section.code.source)}</code></pre>`
+    : "";
+  const table = section.table;
+  const tabular = table
+    ? `<table><thead><tr>${table.headings.map((h) => `<th scope="col">${html(h)}</th>`).join("")}</tr></thead><tbody>${table.rows.map((row) => `<tr>${row.map((v) => `<td>${html(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`
+    : "";
+  return `<section><h3>${html(section.title)}</h3>${paragraphs}${formula}${code}${tabular}</section>`;
+}
+
+function chapterMarkup(route, chapter, project) {
+  const sources = chapter.sources.map(
+    (ref) => `<li><a href="${html(ref.url)}">${html(ref.title)}</a></li>`,
+  );
+  const excerpt = route.trail
+    ? `<p><a href="#${route.trail}">继续读本项目的逐行源码摘读、算例与许可</a></p>`
+    : "";
+  return `<article class="route" id="route-${route.id}">
+    <h2>${html(route.name)} · ${html(chapter.title)}</h2><p>${html(chapter.lead)}</p>
+    <p><strong>本章内容</strong> ${chapter.concepts.map(html).join("、")}</p>
+    ${chapter.sections.map(sectionMarkup).join("")}
+    <h3>总结与推演</h3><p>${html(chapter.summary)}</p>
+    <p>${html(chapter.exercise.question)}</p><details><summary>核对答案</summary><p>${html(chapter.exercise.answer)}</p></details>
+    <h3>动手验证</h3><p>${html(chapter.task)}</p>
+    <h3>源码修改与验证</h3><p>${html(route.change)}</p><details><summary>核对修改结果</summary><p>${html(route.check)}</p></details>
+    <p><a href="#project-${html(project)}">取得本章配套工程与源码</a></p>
+    <h3>上游出处</h3><ul>${sources.join("")}</ul>${excerpt}
+    <p><a href="#routes">回到七条教材路线 ↑</a></p>
+  </article>`;
+}
+
 export async function renderSourceBook() {
   const { sourceTrails } = await import("../content/infra/source-trails.ts");
+  const { chaptersByKey, projects: engineeringProjects } =
+    await import("../content/infra/books/library.ts");
+  const { sourceRoutes } = await import("../content/infra/books/source-routes.ts");
+  const routes = sourceRoutes.map((route) => {
+    const entry = chaptersByKey.get(route.chapterKey);
+    if (!entry) throw new Error("Unknown source chapter " + route.chapterKey);
+    if (route.trail && !sourceTrails.some((t) => t.id === route.trail)) {
+      throw new Error("Unknown excerpt " + route.trail);
+    }
+    return { route, chapter: entry.chapter, project: entry.book.project };
+  });
   const projects = sourceTrails.map(
     (t) => `<li><a href="#${t.id}">${html(t.title)}</a></li>`,
   );
   const articles = await Promise.all(sourceTrails.map(trailMarkup));
+  const downloads = await Promise.all(
+    engineeringProjects.map(async (project) => {
+      const archive = await readFile(
+        new URL(`../public/infra-projects/${project.id}.zip`, import.meta.url),
+      );
+      const data = archive.toString("base64");
+      return `<li id="project-${project.id}"><a download="${project.id}.zip" href="data:application/zip;base64,${data}">${html(project.title)} · ZIP</a><p>${html(project.setup)}</p></li>`;
+    }),
+  );
   const document = `<!doctype html>
     <html lang="zh-CN"><head>
       <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -89,8 +145,13 @@ export async function renderSourceBook() {
         }
       </style></head><body><main>
       <h1>工业源码阅读本</h1><p>MIKU AI Infra Lab · 离线版</p>
-      <p>每个项目沿用同一组输入。逐行对照代码、数据流与条件，再试着独立回答章末问题。联网时可沿行号打开固定版本原文。</p>
+      <p>七条教材路线均附正文、推演、修改练习和出处。PyTorch、NCCL、CUTLASS 与 Megatron-Core 另收录带许可的逐行源码摘读。正文、算例与配套工程可以离线取得。访问上游固定提交或安装所需软件时需要联网。</p>
+      <h2 id="routes">七条教材路线</h2>
+      <nav aria-label="七条教材路线"><ol>${routes.map(({ route, chapter }) => `<li><a href="#route-${route.id}">${html(route.name)} · ${html(chapter.title)}</a></li>`).join("")}</ol></nav>
+      <h2>逐行源码摘读</h2>
       <nav id="projects" aria-label="项目目录"><ol>${projects.join("")}</ol></nav>
+      <h2>配套工程源码</h2><p>下列下载随本页保存，解压后按说明运行。</p><ul>${downloads.join("")}</ul>
+      ${routes.map(({ route, chapter, project }) => chapterMarkup(route, chapter, project)).join("")}
       ${articles.join("")}
     </main></body></html>`;
   return prettier.format(document, {

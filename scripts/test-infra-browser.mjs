@@ -1,3 +1,4 @@
+import { checkBooks } from "./infra-books-browser.mjs";
 import { checkBench } from "./infra-benchmark-browser.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -200,6 +201,7 @@ try {
       assert.equal(await page.evaluate(() => window.__collectionNavigationTest), true);
     }
     await checkTextbook(page, url);
+    await checkBooks(page, url, width);
     await checkSource(page, url);
     await checkPractice(page, url("practice/"));
     await checkBench(page, url("benchmarks/"));

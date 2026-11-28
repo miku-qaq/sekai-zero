@@ -1,0 +1,184 @@
+{
+  "utc": "2026-11-28T05:35:40Z",
+  "device": "NVIDIA TITAN Xp",
+  "driver": "550.144.03",
+  "nvcc": "11.1.105",
+  "target": "sm_61",
+  "dtype": "FP32",
+  "shape_mnk": [
+    256,
+    256,
+    256
+  ],
+  "timing": "CUDA events in the default stream. Four untimed warmups per variant after correctness, nine rotated rounds, ten consecutive launches per observation divided by ten. Allocations and transfers are outside timed windows.",
+  "baseline": "cuBLAS SGEMM with CUBLAS_PEDANTIC_MATH, row-major C via transposed product.",
+  "samples_ms": {
+    "strided": [
+      0.33672959,
+      0.33344319,
+      0.33690879,
+      0.3351168,
+      0.33514881,
+      0.33396161,
+      0.33534402,
+      0.33606401,
+      0.33377919
+    ],
+    "contiguous": [
+      0.078860804,
+      0.076662399,
+      0.076940797,
+      0.078015998,
+      0.078160003,
+      0.078393601,
+      0.0768544,
+      0.077472001,
+      0.077664003
+    ],
+    "shared": [
+      0.034867201,
+      0.0347328,
+      0.034985598,
+      0.035087999,
+      0.035148799,
+      0.034953602,
+      0.034883201,
+      0.0347488,
+      0.035132799
+    ],
+    "register": [
+      0.038940798,
+      0.0391936,
+      0.038787201,
+      0.039206401,
+      0.039020799,
+      0.0390816,
+      0.038899202,
+      0.038809601,
+      0.038975999
+    ],
+    "vector": [
+      0.026063999,
+      0.0259712,
+      0.026012799,
+      0.025910402,
+      0.026019201,
+      0.025923202,
+      0.025862399,
+      0.025961598,
+      0.0261152
+    ],
+    "pipeline": [
+      0.019635201,
+      0.019692799,
+      0.019487999,
+      0.019494399,
+      0.019696001,
+      0.0195744,
+      0.019708801,
+      0.0198208,
+      0.019654401
+    ],
+    "cuBLAS": [
+      0.0104736,
+      0.0104864,
+      0.0104896,
+      0.010464,
+      0.0104864,
+      0.0104896,
+      0.0105664,
+      0.0104896,
+      0.0104192
+    ]
+  },
+  "checks": [
+    "PASS WMMA compile sm_70",
+    "PASS all 35 elements; output[34]=36",
+    "PASS add, reduction, softmax, LayerNorm, RMSNorm, causal attention",
+    "PASS grouped GEMM rows=[3,0,1]",
+    "PASS GEMM m=3 n=5 k=0 versions=6",
+    "PASS GEMM m=19 n=21 k=23 versions=7",
+    "PASS GEMM m=64 n=64 k=64 versions=7",
+    "PASS GEMM m=256 n=256 k=256 versions=7",
+    "PASS scan and histogram n=1 last=2",
+    "PASS scan and histogram n=127 last=384",
+    "PASS scan and histogram n=128 last=384",
+    "PASS scan and histogram n=129 last=386",
+    "PASS scan and histogram n=259 last=780",
+    "PASS 3 replays: H2D -> 2 captured kernels -> D2H"
+  ],
+  "scope": "WMMA sm_70 compiled only. No Tensor Core execution or PyTorch extension execution in this environment.",
+  "source_sha256": {
+    "device.cuh": "2751b1a49c3c0a72e55237dd5673e39bcafa6714517cf68844bcd4a2f1785c83",
+    "ops.cuh": "d88684d964005a8fba3f7f360a6e9692e69eb06cd1df22e9d0acc50b5f5c7b8b",
+    "gemm.cuh": "8d7605f942a42828da3670f773a5d0fbf08593549a838f05075c91349b2f8798",
+    "reference.hpp": "9eeccae9d9db534a45d24951c8e2f300881a6e74aff3e671b085818422606450",
+    "check.cu": "668ceffb70832ecffc6098d82b5f5dfb99ec280aff3829f07aea9febf4e886a9",
+    "hello-add.cu": "e45e318d0fea5db696a3f89ea59bd29e0b773658f73cd10a39dd51b5294d7fe6",
+    "reference_test.cpp": "442dd35cb27e83d23475554f73d9e9f3483d9dea9f56732c8c91b002d5c14db3",
+    "wmma.cu": "adbd2df0218352b6506e8c67a94937d1af6b4aabdb55abd63ce3004eb62fd2dc",
+    "patterns.cu": "9ddcd24e24ab74edf4d3d9e9fc7f9c9da0d5199742315e1b466af3b55fee40a0",
+    "timeline.cu": "7a2a2d1b2fd0574665c1ecbf6e8ca9d62a1fc0e01fc461a75c47720fd9788b3b"
+  },
+  "assembly": {
+    "utc": "2026-11-28T05:47:20Z",
+    "build": "nvcc -O3 -std=c++17 -lineinfo -arch=sm_61 check.cu -lcublas -o check",
+    "commands": [
+      "cuobjdump --dump-resource-usage ./check | c++filt",
+      "cuobjdump --dump-sass ./check | c++filt"
+    ],
+    "scope": "Fresh rebuild with the recorded source and toolchain, sm_61. Count distinct LDG.E.128 instruction sites in each compiled kernel. Static values do not count dynamic instruction executions, stalls, or DRAM traffic.",
+    "resources": {
+      "strided": {
+        "registers_per_thread": 32,
+        "static_shared_bytes_per_block": 0,
+        "static_local_bytes_per_thread": 0,
+        "static_ldg_e_128_sites": 0
+      },
+      "contiguous": {
+        "registers_per_thread": 32,
+        "static_shared_bytes_per_block": 0,
+        "static_local_bytes_per_thread": 0,
+        "static_ldg_e_128_sites": 0
+      },
+      "shared": {
+        "registers_per_thread": 28,
+        "static_shared_bytes_per_block": 2048,
+        "static_local_bytes_per_thread": 0,
+        "static_ldg_e_128_sites": 0
+      },
+      "register": {
+        "registers_per_thread": 32,
+        "static_shared_bytes_per_block": 2048,
+        "static_local_bytes_per_thread": 0,
+        "static_ldg_e_128_sites": 0
+      },
+      "vector": {
+        "registers_per_thread": 32,
+        "static_shared_bytes_per_block": 2048,
+        "static_local_bytes_per_thread": 0,
+        "static_ldg_e_128_sites": 2
+      },
+      "pipeline": {
+        "registers_per_thread": 48,
+        "static_shared_bytes_per_block": 4096,
+        "static_local_bytes_per_thread": 0,
+        "static_ldg_e_128_sites": 4
+      }
+    }
+  },
+  "hello_boundaries": {
+    "utc": "2026-11-28T05:50:20Z",
+    "build": "nvcc -O2 -std=c++17 -arch=sm_61 hello-add.cu -o hello",
+    "cases": [
+      "PASS all 1 elements; output[0]=2",
+      "PASS all 32 elements; output[31]=33",
+      "PASS all 33 elements; output[32]=34",
+      "PASS all 35 elements; output[34]=36"
+    ],
+    "incorrect_floor_grid": {
+      "n33": "FAIL output[32]=0, expected 34",
+      "n1": "cudaGetLastError(): invalid configuration argument"
+    }
+  }
+}

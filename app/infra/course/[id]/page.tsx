@@ -1,3 +1,5 @@
+import { chaptersForLesson } from "@/content/infra/books/library";
+import { ChapterList } from "../../books/library-ui";
 import { courseEvidence, courseTraces } from "@/content/infra/course-evidence";
 import { reviews, technicalReviewDate } from "@/content/infra/reviews";
 import { volumeFor, researchPath } from "@/content/infra/textbook";
@@ -340,6 +342,7 @@ export default async function CoursePage({ params }: Params) {
   const index = lessons.findIndex((item) => item.id === id);
   if (index < 0) notFound();
   const lesson = lessons[index];
+  const reading = chaptersForLesson(id);
   const review = reviews[id];
   const evidence = courseEvidence.get(id);
   const trace = courseTraces[id];
@@ -389,6 +392,12 @@ export default async function CoursePage({ params }: Params) {
               ))}
             </div>
             <p className={styles.lead}>{lesson.summary}</p>
+            {reading.length > 0 && (
+              <p>
+                先读教材 ·{" "}
+                <a href={sitePath(reading[0].path)}>{reading[0].chapter.title}</a>
+              </p>
+            )}
             <div className={styles.meta}>
               <strong>{lesson.level}</strong>
               <span>约 {lesson.minutes} 分钟</span>
@@ -498,6 +507,8 @@ export default async function CoursePage({ params }: Params) {
           <References lesson={lesson} />
           <nav className={styles.routeGuide} aria-label="系统教材导航">
             <h2>回到教材主线</h2>
+            <p>本专题用到的系统教材章节</p>
+            <ChapterList entries={reading} />
             <p>
               <a href={sitePath("/infra/textbook/#volume-" + volume.id)}>
                 {volume.title}

@@ -4,6 +4,7 @@ import test from "node:test";
 import { resolve } from "node:path";
 import { build, normalizePath } from "vite";
 import { infraSearchIndex } from "../build/infra-search-index.ts";
+import { manuscriptSearch } from "../content/infra/books/library.ts";
 import { results } from "../content/infra/catalog.ts";
 import { activities } from "../content/infra/interactives.ts";
 
@@ -45,7 +46,7 @@ test("the client build emits one content-addressed search index without inlining
   const models = index.filter((item) => item.kind === "模拟器");
   assert.deepEqual(
     index.filter((item) => item.kind !== "模拟器"),
-    results,
+    [...results, ...manuscriptSearch],
   );
   assert.deepEqual(
     models.map((item) => item.path),

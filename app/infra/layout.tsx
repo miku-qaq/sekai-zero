@@ -13,6 +13,7 @@ export default function InfraLayout({ children }: { children: React.ReactNode })
           <div className={styles.navLinks}>
             {[
               ["教材", "/infra/textbook/"],
+              ["工程", "/infra/projects/"],
               ["源码", "/infra/source/"],
               ["实测", "/infra/benchmarks/"],
               ["练习", "/infra/practice/"],

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { chaptersForLesson } from "@/content/infra/books/library";
 import { catalog, lessonPath } from "@/content/infra/catalog";
 import { papers, type Paper } from "@/content/infra/papers";
 import { research } from "@/content/infra/research";
@@ -20,6 +21,7 @@ const chronological = [...papers].sort((a, b) => a.year - b.year);
 const years = Array.from(new Set(chronological.map((paper) => paper.year)));
 
 function PaperCard({ paper }: { paper: Paper }) {
+  const reader = chaptersForLesson(paper.lesson)[0];
   const lesson = catalog.find((lesson) => lesson.id === paper.lesson);
   return (
     <article className={styles.paper} aria-labelledby={`title-${paper.id}`}>
@@ -60,6 +62,11 @@ function PaperCard({ paper }: { paper: Paper }) {
             )}
           >
             复现论文机制 · 原始数据与复跑代码
+          </a>
+        )}
+        {reader && (
+          <a className={styles.inlineLink} href={sitePath(reader.path)}>
+            教材推导 · {reader.chapter.title}
           </a>
         )}
         {paper.code && (

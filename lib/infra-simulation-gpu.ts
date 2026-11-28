@@ -134,11 +134,32 @@ const mapping: Simulation = {
   title: "从线程坐标找到数组元素",
   prompt: "选择不能整除 block 大小的元素数。最后一个 block 中，哪些线程应跳过写入？",
   assumptions:
-    "一维 grid，每线程负责一个元素。每一步展开一个逻辑 block。block 编号只用来计算下标，硬件可以按其他顺序调度。",
+    "一维 grid，每线程负责一个元素。先确定启动规模，再逐步展开逻辑 block。block 编号只用来计算下标，硬件可以按其他顺序调度。",
   source: cudaSource,
-  knobs: [knob("n", "元素数 N", [13, 21, 32], 21), knob("b", "blockDim.x", [4, 8], 8)],
-  frames: ({ n, b }) =>
-    seq(Math.ceil(n / b)).map((block) => ({
+  knobs: [
+    knob("n", "元素数 N", [13, 21, 32, 35], 21),
+    knob("b", "blockDim.x", [4, 8, 16], 8),
+  ],
+  frames: ({ n, b }) => [
+    {
+      title: "主机计算 grid 的大小",
+      explanation:
+        "先把元素分给足够多的 block。最后一块允许部分线程越过逻辑数组末尾，是否写入由 kernel 的边界判断决定。",
+      formula: "gridDim.x = ceil(" + n + " / " + b + ") = " + Math.ceil(n / b),
+      diagrams: [
+        {
+          title: "待执行的网格",
+          columns: ["输入元素", "每块线程", "发射块数"],
+          rows: [{ label: "启动配置", cells: [n, b, Math.ceil(n / b)] }],
+        },
+      ],
+      metrics: [
+        ["gridDim.x", Math.ceil(n / b)],
+        ["本块有效线程", 0],
+        ["本块跳过线程", 0],
+      ],
+    },
+    ...seq(Math.ceil(n / b)).map((block): Frame => ({
       title: "展开 blockIdx.x = " + block,
       explanation:
         "threadIdx.x 在每个 block 内从 0 重新编号。把 block 的起点加上线程号，才能得到整个 grid 的唯一线性下标。",
@@ -164,6 +185,7 @@ const mapping: Simulation = {
         ["本块跳过线程", Math.max(0, (block + 1) * b - n)],
       ],
     })),
+  ],
 };
 
 const scheduler: Simulation = {

@@ -1,0 +1,11 @@
+--- a/deepspeed/runtime/zero/partitioned_param_coordinator.py
++++ b/deepspeed/runtime/zero/partitioned_param_coordinator.py
+@@ -303,2 +303,8 @@
+
++        if logger.isEnabledFor(logging.DEBUG):
++            debug_rank0(
++                f"project_b_fetch module={current_submodule.ds_id} forward={forward} "
++                f"unavailable_shard_elements={fetch_numel}"
++            )
++
+         if fetch_numel > 0:

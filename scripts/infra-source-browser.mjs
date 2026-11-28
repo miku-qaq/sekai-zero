@@ -81,8 +81,24 @@ export async function checkSource(page, url) {
     });
     await offline.goto(pathToFileURL(book).href + "#cutlass-mainloop-step-6");
     await offline.locator("#cutlass-mainloop-step-6").getByRole("heading").waitFor();
-    assert.equal(await offline.locator("article").count(), 4);
-    assert.equal(await offline.locator("article section").count(), 25);
+    assert.equal(await offline.locator("article.excerpt").count(), 4);
+    assert.equal(await offline.locator("article.excerpt section").count(), 25);
+    assert.equal(await offline.locator("article.route").count(), 7);
+    const routes = offline.getByRole("navigation", { name: "七条教材路线" });
+    for (const name of ["DeepSpeed", "Tutel", "MegaBlocks"]) {
+      await routes.getByRole("link", { name: new RegExp("^" + name) }).click();
+      const route = offline.locator("article.route:target");
+      await route.getByText("核对修改结果", { exact: true }).click();
+      await route.locator("details[open] p").waitFor();
+    }
+    const [source] = await Promise.all([
+      offline.waitForEvent("download"),
+      offline.locator('a[download="training.zip"]').click(),
+    ]);
+    assert.deepEqual(
+      await readFile(await source.path()),
+      await readFile(new URL("../public/infra-projects/training.zip", import.meta.url)),
+    );
     const quiz = offline
       .locator("#cutlass-mainloop")
       .getByText("核对推导", { exact: true });
