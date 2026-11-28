@@ -6,6 +6,10 @@ export async function checkPractice(page, url) {
   assert.equal(await page.locator("#coding article").count(), 6);
   const downloads = page.locator("#coding a[download]");
   assert.equal(await downloads.count(), 3);
+  await page
+    .locator("#coding summary")
+    .filter({ hasText: "完成后对照参考实现" })
+    .click();
   for (const a of await downloads.all()) {
     const [download] = await Promise.all([page.waitForEvent("download"), a.click()]);
     const name = download.suggestedFilename();

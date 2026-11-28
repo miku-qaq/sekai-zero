@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import prettier from "prettier";
-import { sourceTrails } from "../content/infra/source-trails.ts";
 
 const book = new URL("../public/infra-source/reader.html", import.meta.url);
 const flowLabels = ["输入状态", "当前操作", "输出状态"];
@@ -59,6 +58,7 @@ async function trailMarkup(trail) {
 }
 
 export async function renderSourceBook() {
+  const { sourceTrails } = await import("../content/infra/source-trails.ts");
   const projects = sourceTrails.map(
     (t) => `<li><a href="#${t.id}">${html(t.title)}</a></li>`,
   );
