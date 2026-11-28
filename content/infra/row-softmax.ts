@@ -90,10 +90,10 @@ export const rowSoftmax: Lesson = {
     check:
       "CPU 可执行文件应输出 PASS row-softmax CPU，核对 FP64 参考、FP32 分块模型和五列手算解。GPU 可执行文件会实际启动两个 kernel，检查每次启动和同步结果，将设备输出拷回逐元素比较，成功时打印 PASS row-softmax CUDA。",
     benchmark:
-      "本次在 macOS Apple Silicon 上用 clang++ 编译并运行了 CPU 路径。本机没有 nvcc 和 NVIDIA GPU，设备代码尚未经 CUDA 编译或执行，未测性能。",
-    status: "CPU C++17 参考与分块逻辑已实测，CUDA 编译及设备验证待完成",
+      "macOS 上以 clang++ 核对 CPU 参考。另在 NVIDIA TITAN Xp 上用 nvcc 11.1.105（sm_61、-O2、C++17）实际执行两个 CUDA kernel，逐元素通过对照。此实验未采集性能样本。",
+    status: "CPU 参考与 TITAN Xp 上两个 CUDA kernel 的正确性均已验证",
   },
   updated: "2026-11-28",
-  version: "1.0",
+  version: "1.1",
   quality: { reviewed: true, sources: true, code: true, benchmark: false },
 };

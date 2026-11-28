@@ -737,3 +737,22 @@
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
+
+.chapterQuestion {
+  color: var(--lab-ink);
+  font-size: 1.15rem;
+  margin: 0.7rem 0;
+  line-height: 1.6;
+}
+.conceptLinks {
+  display: flex;
+  gap: 0.45rem 0.85rem;
+  flex-wrap: wrap;
+  margin: 0.7rem 0;
+}
+.conceptLinks a,
+.sourceLink {
+  color: var(--lab-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

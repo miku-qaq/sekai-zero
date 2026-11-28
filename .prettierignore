@@ -6,3 +6,7 @@ node_modules/
 package-lock.json
 public/og.png
 
+# Raw capture records are distributed byte-for-byte inside the benchmark ZIP.
+public/infra-bench/*-results.json
+public/infra-bench/*-trace.json
+public/infra-bench/row-softmax-check.json

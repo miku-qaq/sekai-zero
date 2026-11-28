@@ -756,6 +756,11 @@ test("exports every teaching center page, lesson, lab and base-prefixed link", a
     "infra/atlas",
     "infra/labs",
     "infra/research",
+    "infra/textbook",
+    "infra/textbook/moe-step",
+    "infra/source",
+    "infra/benchmarks",
+    "infra/practice",
     ...activities.map((a) => "infra/labs/" + a.id),
     ...catalog.map((c) => "infra/course/" + c.id),
   ]) {

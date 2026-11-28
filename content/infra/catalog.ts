@@ -1,3 +1,5 @@
+import { storageSections } from "./storage-sections.ts";
+import { reviews } from "./reviews.ts";
 import { foundations } from "./foundations.ts";
 import { operators } from "./operators.ts";
 import { distributed } from "./distributed.ts";
@@ -59,7 +61,17 @@ function addPrerequisitesFirst(lesson: Lesson, path: string[] = []) {
 }
 for (const lesson of courseList.sort((a, b) => a.module.localeCompare(b.module)))
   addPrerequisitesFirst(lesson);
-export const lessons = [...ordered.values()];
+export const lessons = [...ordered.values()].map((lesson) => {
+  const review = reviews[lesson.id];
+  if (!review) throw new Error("Missing technical review for " + lesson.id);
+  const extraSections = [
+    ...(review.extension ?? []),
+    ...(storageSections[lesson.id] ?? []),
+  ];
+  return extraSections.length
+    ? { ...lesson, sections: [...lesson.sections, ...extraSections] }
+    : lesson;
+});
 export const catalog = lessons.map(
   ({
     id,
@@ -90,12 +102,25 @@ export const catalog = lessons.map(
 export type Entry = (typeof catalog)[number];
 export const lessonPath = (id: string) => "/infra/course/" + id + "/";
 export const results = [
+  ...[
+    ["系统教材与知识点索引", "训练科研主线 先修 课程分册", "/infra/textbook/"],
+    [
+      "两进程 MoE 训练步",
+      "实跑专家并行 可变长 all-to-all 梯度 门控 Gloo",
+      "/infra/textbook/moe-step/",
+    ],
+    ["工业源码阅读器", "Megatron NCCL PyTorch CUTLASS 调用链", "/infra/source/"],
+    ["真实硬件 Benchmark", "原始测量 GPU 通信 复现实验", "/infra/benchmarks/"],
+    ["分级编程与技术考试", "Python 编程 练习 训练系统 试卷", "/infra/practice/"],
+  ].map(([title, context, path]) => ({ kind: "工具", title, context, path })),
   ...lessons.map((c) => ({
     kind: "课程",
     title: c.title,
     context: [
       c.id,
       c.english,
+      reviews[c.id].standardTitle,
+      ...reviews[c.id].concepts,
       c.summary,
       modules.find((m) => m.id === c.module)?.name,
       ...c.goals,

@@ -9,3 +9,5 @@
 *.webp binary
 *.woff2 binary
 
+# Preserve the exact upstream license text, including its trailing blank lines.
+public/infra-source/*-license.txt whitespace=-blank-at-eof

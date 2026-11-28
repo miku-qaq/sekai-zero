@@ -68,7 +68,7 @@ export const measurementContracts: Lesson = {
     },
     {
       title: "PyTorch v2.9.0 · Adam 状态张量初始化",
-      url: "https://github.com/pytorch/pytorch/blob/v2.9.0/torch/optim/adam.py",
+      url: "https://raw.githubusercontent.com/pytorch/pytorch/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/optim/adam.py",
     },
   ],
   lab: {

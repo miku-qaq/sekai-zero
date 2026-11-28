@@ -142,6 +142,18 @@ class CpuLabs(unittest.TestCase):
             self.assertIn("offset 1, value 15", result)
             self.assertIn("PASS", result.splitlines())
 
+    def test_storage_views_and_cache_lines(self):
+        compiler = self.cxx()
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory) / ("storage.exe" if os.name == "nt" else "storage")
+            source = str(ROOT / "public/infra-textbook/storage.cpp")
+            if Path(compiler).stem.lower() in ("cl", "clang-cl"):
+                args = ["/nologo", "/EHsc", "/std:c++17", source, f"/Fe:{binary}"]
+            else:
+                args = ["-std=c++17", source, "-o", str(binary)]
+            self.command([compiler, *args], cwd=directory)
+            self.assertIn("aliased_element=5 updated=41 handoffs_same_line=15 separate_lines=0", self.command([str(binary)], cwd=directory))
+
     def test_row_softmax_host_reference(self):
         compiler = self.cxx()
         with tempfile.TemporaryDirectory() as directory:
@@ -223,6 +235,10 @@ class CpuLabs(unittest.TestCase):
             if self.require_torch:
                 self.fail("This PyTorch build has no distributed Gloo backend")
             self.skipTest("This PyTorch build has no distributed Gloo backend")
+        self.assertIn(
+            "PASS 2 ranks, 3 cases: outputs, loss, dX, dLogits, dW, SGD",
+            self.command([sys.executable, str(ROOT / "public/infra-textbook/moe-step.py")], timeout=90),
+        )
         # Let the TCP store bind a free port itself, so concurrent suites do not
         # race for a fixed port. Bind the single-node rendezvous to loopback.
         launcher = [

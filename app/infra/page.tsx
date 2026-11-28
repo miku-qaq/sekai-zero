@@ -44,8 +44,8 @@ export default function InfraHome() {
             算子、分布式训练与推理服务中的计算和通信。
           </p>
           <div className={styles.actions}>
-            <a className={styles.primary} href={sitePath(lessonPath("pointers"))}>
-              开始第一课
+            <a className={styles.primary} href={sitePath("/infra/textbook/")}>
+              进入系统教材
             </a>
             <a href={sitePath("/infra/labs/")}>进入交互实验室</a>
           </div>
@@ -65,6 +65,19 @@ export default function InfraHome() {
           </figcaption>
         </figure>
       </section>
+      <nav className={styles.studyTools} aria-label="学习与研究工具">
+        {[
+          ["系统教材", "按先修顺序学习训练系统", "/infra/textbook/"],
+          ["源码阅读器", "逐行跟读四条工业调用链", "/infra/source/"],
+          ["实测与复现", "核对真实样本和测量边界", "/infra/benchmarks/"],
+          ["编程与考试", "运行代码并检查薄弱环节", "/infra/practice/"],
+        ].map(([name, desc, path]) => (
+          <a key={path} href={sitePath(path)}>
+            <strong>{name} →</strong>
+            <span>{desc}</span>
+          </a>
+        ))}
+      </nav>
       <div className={styles.countStrip}>
         {[
           [catalog.length, "篇可读课程"],

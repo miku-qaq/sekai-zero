@@ -1,0 +1,2036 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>工业源码阅读本 · MIKU AI Infra Lab</title>
+    <style>
+      html {
+        color-scheme: light dark;
+        font:
+          17px/1.7 system-ui,
+          sans-serif;
+      }
+      body {
+        max-width: 58rem;
+        margin: auto;
+        padding: 1.25rem;
+        color: #172c2b;
+        background: #fffefa;
+        overflow-wrap: anywhere;
+      }
+      a {
+        color: #096060;
+      }
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #008378;
+        outline-offset: 3px;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.3;
+      }
+      article {
+        margin: 4rem 0;
+      }
+      section {
+        border-top: 1px solid #9aaead;
+        padding: 1rem 0;
+      }
+      aside,
+      .flow {
+        background: #e9f3ef;
+        padding: 1rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #82948d;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      caption {
+        text-align: left;
+        font-weight: 650;
+      }
+      dt {
+        background: #172a29;
+        color: #fff;
+        padding: 0.4rem 0.65rem;
+      }
+      dt a {
+        color: #9be1d9;
+      }
+      dd {
+        margin: 0.3rem 0.7rem 1rem;
+      }
+      .file,
+      code,
+      pre {
+        font-family: ui-monospace, monospace;
+        font-size: 0.9em;
+        white-space: pre-wrap;
+      }
+      .flow {
+        list-style: none;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+      }
+      .flow small {
+        display: block;
+        color: #33615c;
+      }
+      details {
+        padding: 0.6rem 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+      }
+      @media (max-width: 42rem) {
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        body {
+          padding: 1rem;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #152320;
+          color: #eef4ea;
+        }
+        a,
+        dt a {
+          color: #94ded1;
+        }
+        aside,
+        .flow {
+          background: #223630;
+        }
+        .flow small {
+          color: #9ccec1;
+        }
+        dt {
+          background: #0b1715;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>工业源码阅读本</h1>
+      <p>MIKU AI Infra Lab · 离线版</p>
+      <p>
+        每个项目沿用同一组输入。逐行对照代码、数据流与条件，再试着独立回答章末问题。联网时可沿行号打开固定版本原文。
+      </p>
+      <nav id="projects" aria-label="项目目录">
+        <ol>
+          <li><a href="#ddp-reducer">PyTorch · 梯度就绪与桶归约</a></li>
+          <li><a href="#nccl-ring">NCCL · Ring/Simple All-Reduce</a></li>
+          <li><a href="#megatron-dispatch">Megatron-Core · 专家分派与恢复</a></li>
+          <li><a href="#cutlass-mainloop">CUTLASS · GEMM 的分块与双缓冲</a></li>
+        </ol>
+      </nav>
+      <article id="ddp-reducer">
+        <h2>PyTorch · 梯度就绪与桶归约</h2>
+        <p>
+          <a
+            href="https://github.com/pytorch/pytorch/tree/0fabc3ba44823f257e70ce397d989c8de5e362c1"
+            >pytorch/pytorch · v2.9.0 · 0fabc3ba44823f257e70ce397d989c8de5e362c1</a
+          >
+        </p>
+        <p>
+          从叶子参数的累加节点出发，追到各 rank 以一致顺序发出
+          collective，并找出默认路径在哪一行完成梯度平均。
+        </p>
+        <aside>
+          <strong>跟踪输入</strong> 两个 rank，等权本地损失，三个标量参数
+          a、b、c。设分桶已稳定为 B0=[a,b]、B1=[c]，两个 rank 在本轮都依次得到
+          c、a、b。两份本地梯度按参数顺序为 [2,4,6]、[8,10,12]。跟读普通稠密梯度、标准
+          C++ reducer、无自定义通信 hook 的同步迭代。
+        </aside>
+        <nav aria-label="本项目调用链">
+          <ol>
+            <li><a href="#ddp-reducer-step-1">叶子参数接收局部梯度</a></li>
+            <li><a href="#ddp-reducer-step-2">把参数编号交给 reducer</a></li>
+            <li><a href="#ddp-reducer-step-3">把梯度写入桶并预除</a></li>
+            <li><a href="#ddp-reducer-step-4">就绪计数触及零</a></li>
+            <li><a href="#ddp-reducer-step-5">按桶编号推进发起游标</a></li>
+            <li><a href="#ddp-reducer-step-6">求和的异步句柄</a></li>
+            <li><a href="#ddp-reducer-step-7">回到可用的参数梯度</a></li>
+          </ol>
+        </nav>
+        <section id="ddp-reducer-step-1">
+          <h3>1. 叶子参数接收局部梯度</h3>
+          <code class="file">torch/csrc/autograd/functions/accumulate_grad.cpp</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/autograd/functions/accumulate_grad.cpp#L30"
+                >L30</a
+              >
+              <code>if (!grads[0].defined())</code>
+            </dt>
+            <dd>上游未提供有效梯度时短路返回。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/autograd/functions/accumulate_grad.cpp#L36"
+                >L36</a
+              >
+              <code>at::Tensor new_grad = std::move(grads[0]);</code>
+            </dt>
+            <dd>移动本次传入的梯度句柄，避免额外持有引用。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/autograd/functions/accumulate_grad.cpp#L49"
+                >L49</a
+              >
+              <code>AccumulateGrad::accumulateGrad(</code>
+            </dt>
+            <dd>交给累加逻辑，把此次贡献并入这个叶子参数的梯度。</dd>
+          </dl>
+          <p>
+            计算图中参数可以被使用多次。反向引擎把流向叶子的贡献汇集到累加节点；此处处理的是本地梯度。若跨微批继续累积，还须检查何时清空已有的
+            .grad。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>rank 0 的 c</li>
+            <li><small>当前操作</small>AccumulateGrad</li>
+            <li><small>输出状态</small>c.grad = 6</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 同一参数的多个使用点、多个反向微批、多个 rank
+            是三个不同的求和范围。
+          </p>
+        </section>
+        <section id="ddp-reducer-step-2">
+          <h3>2. 把参数编号交给 reducer</h3>
+          <code class="file">torch/csrc/distributed/c10d/reducer.cpp</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L191"
+                >L191</a
+              >
+              <code>grad_accumulator-&gt;add_post_hook(std::make_unique&lt;</code>
+            </dt>
+            <dd>构造 reducer 时，在每个累加器上登记后置钩子。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L194"
+                >L194</a
+              >
+              <code>[this, variable_index](</code>
+            </dt>
+            <dd>捕获当前参数的 variable_index，后续凭它查所属桶。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L201"
+                >L201</a
+              >
+              <code>this-&gt;autograd_hook(variable_index);</code>
+            </dt>
+            <dd>本地累加节点执行后，调用 reducer 的 autograd_hook。</dd>
+          </dl>
+          <p>
+            这几行建立回调关系。执行 forward 时构造的计算图在 backward
+            期间触发回调。就绪通知只携带局部参数编号，因此尚不能推断任意另一张卡已经完成相同参数。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>c 的后置钩子</li>
+            <li><small>当前操作</small>variable_index → B1</li>
+            <li><small>输出状态</small>B1 可以登记一个就绪参数</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong>
+            no_sync、静态图、未使用参数都有额外控制逻辑，读该路径时要先确定是否执行同步
+            backward。
+          </p>
+        </section>
+        <section id="ddp-reducer-step-3">
+          <h3>3. 把梯度写入桶并预除</h3>
+          <code class="file">torch/csrc/distributed/c10d/reducer.cpp</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L376"
+                >L376</a
+              >
+              <code>if (!grad.is_alias_of(bucket_view)) {</code>
+            </dt>
+            <dd>当 grad 与桶视图不共享存储时走复制路径。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L379"
+                >L379</a
+              >
+              <code>at::native::wrapped_scalar_tensor(double(1.) / div_factor_);</code>
+            </dt>
+            <dd>无通信钩子时构造除数的倒数，此例为 1/2。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L386"
+                >L386</a
+              >
+              <code>at::mul_out(bucket_view, grad, wrapped);</code>
+            </dt>
+            <dd>复制到桶视图时乘上倒数，合并了缩放与写入。</dd>
+          </dl>
+          <p>
+            rank 0 的 c=6 在这里成为 3，rank 1 的 12 成为 6。后续对两份缓冲做 SUM 就得到
+            9。若 grad 与 bucket_view 已共享存储，本版本在另一分支执行就地除法。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>局部 c: 6 / 12</li>
+            <li><small>当前操作</small>各自乘 1/2</li>
+            <li><small>输出状态</small>B1 局部缓冲: 3 / 6</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 自定义通信 hook 对归约尺度负责。join
+            等配置也会改变除数的选择，不能在用户层再盲除一次。
+          </p>
+        </section>
+        <section id="ddp-reducer-step-4">
+          <h3>4. 就绪计数触及零</h3>
+          <code class="file">torch/csrc/distributed/c10d/reducer.cpp</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L897"
+                >L897</a
+              >
+              <code>set_divide_factor();</code>
+            </dt>
+            <dd>
+              这是调用者的前置动作：先取得除数，再进入上一步展开的稠密梯度写桶分支。
+            </dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L912"
+                >L912</a
+              >
+              <code>if (--bucket.pending == 0) {</code>
+            </dt>
+            <dd>每个桶维护尚未登记的梯度数，最后一份到达时减为零。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L913"
+                >L913</a
+              >
+              <code>mark_bucket_ready(bucket_index.bucket_index);</code>
+            </dt>
+            <dd>将刚满的桶编号交给顺序控制器。</dd>
+          </dl>
+          <p>
+            稠密梯度写入返回后，调用者才扣减计数。初始 pending(B0,B1)=(2,1)。本例 c
+            先到，变为 (2,0)；a 到时为 (1,0)；b 到时为
+            (0,0)。有了桶级计数，就可以让不同参数的反向计算与已发起的桶通信重叠。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>c、a、b 依次到达</li>
+            <li><small>当前操作</small>(2,1) → (2,0) → (1,0)</li>
+            <li><small>输出状态</small>最终 (0,0)</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> pending 是本进程中桶里尚欠的参数数，与该
+            collective 尚欠几个远端 rank 无关。
+          </p>
+        </section>
+        <section id="ddp-reducer-step-5">
+          <h3>5. 按桶编号推进发起游标</h3>
+          <code class="file">torch/csrc/distributed/c10d/reducer.cpp</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L1033"
+                >L1033</a
+              >
+              <code>if (bucket_index &gt; next_bucket_) {</code>
+            </dt>
+            <dd>已就绪的编号若大于 next_bucket_，先保留其就绪状态。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L1040"
+                >L1040</a
+              >
+              <code
+                >for (; next_bucket_ &lt; buckets_.size() &amp;&amp;
+                buckets_[next_bucket_].pending == 0;</code
+              >
+            </dt>
+            <dd>从当前游标连续扫描所有 pending 为零的桶。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L1048"
+                >L1048</a
+              >
+              <code>all_reduce_bucket(bucket);</code>
+            </dt>
+            <dd>当前桶应执行归约时，在这个顺序点发起 all_reduce_bucket。</dd>
+          </dl>
+          <p>
+            B1 先满时 next_bucket_=0，不能越过 B0。等 b 到达，B0 与 B1
+            可由同一趟循环依次发起。这个顺序让各 rank 对同一个通信组执行一致的
+            collective 序列。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>B1 先满，游标 0</li>
+            <li><small>当前操作</small>B0 满，扫描 0 → 1</li>
+            <li><small>输出状态</small>依次提交 B0、B1</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong>
+            观察主机发起次序不足以证明通信已经完成。后端调度、链路争用也可能使重叠程度发生变化。
+          </p>
+        </section>
+        <section id="ddp-reducer-step-6">
+          <h3>6. 求和的异步句柄</h3>
+          <code class="file">torch/csrc/distributed/c10d/default_comm_hooks.cpp</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/default_comm_hooks.cpp#L46"
+                >L46</a
+              >
+              <code
+                >c10::intrusive_ptr&lt;c10::ivalue::Future&gt;
+                _AllReduceBySumCommHook::runHook(</code
+              >
+            </dt>
+            <dd>默认的 _AllReduceBySumCommHook 负责求和这一半。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/default_comm_hooks.cpp#L48"
+                >L48</a
+              >
+              <code
+                >std::vector&lt;at::Tensor&gt; tensors = {bucket.getBufferRef()};</code
+              >
+            </dt>
+            <dd>从 GradBucket 取出底层缓冲并放入张量列表。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/default_comm_hooks.cpp#L57"
+                >L57</a
+              >
+              <code>return state_-&gt;allreduce(tensors)-&gt;getFuture();</code>
+            </dt>
+            <dd>普通构建把张量交给 ProcessGroup，并返回异步 Future。</dd>
+          </dl>
+          <p>
+            进入这一步时，两个 rank 的 B0 分别为 [1,2]、[4,5]，B1 分别为
+            [3]、[6]。按桶求和得到 [5,7] 和 [9]。实际 ProcessGroup 可以是 NCCL 或
+            Gloo，其执行机制不同。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>已预除的两个桶</li>
+            <li><small>当前操作</small>ProcessGroup.allreduce(SUM)</li>
+            <li><small>输出状态</small>Future(B0)、Future(B1)</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 这里跟读普通构建分支，IS_NCCLX
+            的稀疏元数据分支另有参数。
+          </p>
+        </section>
+        <section id="ddp-reducer-step-7">
+          <h3>7. 回到可用的参数梯度</h3>
+          <code class="file">torch/csrc/distributed/c10d/reducer.cpp</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L1645"
+                >L1645</a
+              >
+              <code>for (auto&amp; bucket : buckets_) {</code>
+            </dt>
+            <dd>在 finalize_backward 中逐桶处理异步结果。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L1649"
+                >L1649</a
+              >
+              <code>if (bucket.future_work == nullptr) {</code>
+            </dt>
+            <dd>跳过的未使用桶可能没有 Future，普通路径应有 Future。</dd>
+            <dt>
+              <a
+                href="https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/torch/csrc/distributed/c10d/reducer.cpp#L1657"
+                >L1657</a
+              >
+              <code>bucket.future_work-&gt;wait();</code>
+            </dt>
+            <dd>等待当前桶的 future，再解析结果并将分桶结果对应到参数。</dd>
+          </dl>
+          <p>
+            跟读结束时应能说明 [5,7,9]
+            中每个数字从哪两个本地梯度而来，并分别指出两个时间点：桶何时允许提交，reduce
+            结果何时允许后续消费。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>两个 Future</li>
+            <li><small>当前操作</small>等待并回填或复用桶视图</li>
+            <li><small>输出状态</small>a,b,c 梯度: [5,7,9]</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> GPU 的 future
+            及后端流依赖有各自语义。若要测端到端时间，应在正确的设备边界设置事件。
+          </p>
+        </section>
+        <table>
+          <caption>
+            算例全程
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">事件</th>
+              <th scope="col">rank 0</th>
+              <th scope="col">rank 1</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">本地反向</th>
+              <td>a=2，b=4，c=6</td>
+              <td>a=8，b=10，c=12</td>
+            </tr>
+            <tr>
+              <th scope="row">c 先就绪，B1 等待</th>
+              <td>B1=[3]</td>
+              <td>B1=[6]</td>
+            </tr>
+            <tr>
+              <th scope="row">a、b 就绪，按 B0→B1 提交</th>
+              <td>B0=[1,2]</td>
+              <td>B0=[4,5]</td>
+            </tr>
+            <tr>
+              <th scope="row">SUM 完成 / 回填</th>
+              <td>B0=[5,7]，B1=[9]</td>
+              <td>B0=[5,7]，B1=[9]</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3>走完这条链，再检验一次</h3>
+        <p>
+          若 c 最先就绪，B1 能否先发？交换到达顺序后，两个 rank 中 a
+          的平均梯度会变化吗？
+        </p>
+        <details>
+          <summary>核对推导</summary>
+          <p>
+            只要本例分桶与 reducer 顺序保持不变，B1 即使本地先满也要等 B0
+            发起，再依桶编号启动。a 的归约结果仍为
+            (2+8)/2=5。不同的到达顺序可能改变重叠时间。
+          </p>
+        </details>
+        <details>
+          <summary>版权与许可 · BSD-3-Clause</summary>
+          <pre>
+Upstream license: https://github.com/pytorch/pytorch/blob/0fabc3ba44823f257e70ce397d989c8de5e362c1/LICENSE
+
+From PyTorch:
+
+Copyright (c) 2016-     Facebook, Inc            (Adam Paszke)
+Copyright (c) 2014-     Facebook, Inc            (Soumith Chintala)
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+
+From Caffe2:
+
+Copyright (c) 2016-present, Facebook Inc. All rights reserved.
+
+All contributions by Facebook:
+Copyright (c) 2016 Facebook Inc.
+
+All contributions by Google:
+Copyright (c) 2015 Google Inc.
+All rights reserved.
+
+All contributions by Yangqing Jia:
+Copyright (c) 2015 Yangqing Jia
+All rights reserved.
+
+All contributions by Kakao Brain:
+Copyright 2019-2020 Kakao Brain
+
+All contributions by Cruise LLC:
+Copyright (c) 2022 Cruise LLC.
+All rights reserved.
+
+All contributions by Tri Dao:
+Copyright (c) 2024 Tri Dao.
+All rights reserved.
+
+All contributions by Arm:
+Copyright (c) 2021, 2023-2024 Arm Limited and/or its affiliates
+
+All contributions from Caffe:
+Copyright(c) 2013, 2014, 2015, the respective contributors
+All rights reserved.
+
+All other contributions:
+Copyright(c) 2015, 2016 the respective contributors
+All rights reserved.
+
+Caffe2 uses a copyright model similar to Caffe: each contributor holds
+copyright over their contributions to Caffe2. The project versioning records
+all such contribution and copyright details. If a contributor wants to further
+mark their specific copyright on a particular contribution, they should
+indicate their copyright solely in the commit message of the change when it is
+committed.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+3. Neither the names of Facebook, Deepmind Technologies, NYU, NEC Laboratories America
+   and IDIAP Research Institute nor the names of its contributors may be
+   used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot;
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+</pre>
+        </details>
+        <p><a href="#projects">回到项目目录 ↑</a></p>
+      </article>
+      <article id="nccl-ring">
+        <h2>NCCL · Ring/Simple All-Reduce</h2>
+        <p>
+          <a
+            href="https://github.com/NVIDIA/nccl/tree/178b6b759074597777ce13438efb0e0ba625e429"
+            >NVIDIA/nccl · v2.22.3-1 · 178b6b759074597777ce13438efb0e0ba625e429</a
+          >
+        </p>
+        <p>
+          沿主机 API、算法 / 协议选择和设备原语追踪一次
+          All-Reduce，区分逻辑张量字节、各边方向和返回结果。
+        </p>
+        <aside>
+          <strong>跟踪输入</strong> 两个 rank，各有 8 个 FP32 元素，rank 0 输入全
+          1、rank 1 全 10。假设单 channel、该段为 8 个元素、chunkCount=4，环内位置分别为
+          0、1，最终路径选择 Ring/Simple，且只需一次外层循环。
+        </aside>
+        <nav aria-label="本项目调用链">
+          <ol>
+            <li><a href="#nccl-ring-step-1">从 count 得到本地载荷</a></li>
+            <li><a href="#nccl-ring-step-2">确定设备端特化</a></li>
+            <li><a href="#nccl-ring-step-3">将 channel 范围划成块</a></li>
+            <li><a href="#nccl-ring-step-4">先推送一块本地输入</a></li>
+            <li><a href="#nccl-ring-step-5">在负责的块上完成归约并转发</a></li>
+            <li><a href="#nccl-ring-step-6">接收最后缺少的输出块</a></li>
+          </ol>
+        </nav>
+        <section id="nccl-ring-step-1">
+          <h3>1. 从 count 得到本地载荷</h3>
+          <code class="file">src/collectives.cc</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/collectives.cc#L95"
+                >L95</a
+              >
+              <code
+                >ncclResult_t ncclAllReduce(const void* sendbuff, void* recvbuff, size_t
+                count,</code
+              >
+            </dt>
+            <dd>公开 API 接收每 rank 的元素数 count。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/collectives.cc#L107"
+                >L107</a
+              >
+              <code
+                >NvtxParamsAllReduce payload{count * ncclTypeSize(datatype), op};</code
+              >
+            </dt>
+            <dd>NVTX 载荷按数据类型将元素数换算为字节。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/collectives.cc#L113"
+                >L113</a
+              >
+              <code>NCCLCHECK(ncclEnqueueCheck(&amp;info));</code>
+            </dt>
+            <dd>将本次 collective 的信息交给入队检查。</dd>
+          </dl>
+          <p>
+            count=8、FP32 的逻辑载荷为 32
+            B。入口处还没有按拓扑规定每条链路应该搬多少。调用使用传入的 CUDA
+            stream，设备执行完成需要相应的完成边界。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>8 个 FP32</li>
+            <li><small>当前操作</small>8 × 4 B</li>
+            <li><small>输出状态</small>本地张量 32 B</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> NVTX 的消息字节数没有累加所有 rank 的发送与接收。
+          </p>
+        </section>
+        <section id="nccl-ring-step-2">
+          <h3>2. 确定设备端特化</h3>
+          <code class="file">src/enqueue.cc</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/enqueue.cc#L452"
+                >L452</a
+              >
+              <code
+                >NCCLCHECK(getAlgoInfo(comm, &amp;agg, collNetSupport, nvlsSupport,
+                nTasksPerChannel, simInfo));</code
+              >
+            </dt>
+            <dd>为聚合任务询问可用算法、协议和相关调度信息。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/enqueue.cc#L453"
+                >L453</a
+              >
+              <code
+                >agg.devFuncId = ncclDevFuncId(agg.func, agg.opDev.op, agg.datatype,
+                agg.algorithm, agg.protocol);</code
+              >
+            </dt>
+            <dd>将操作、归约类型、数据类型、算法与协议一起编码为设备函数编号。</dd>
+          </dl>
+          <p>
+            本例只分析最终选择 Ring/Simple
+            的分支。设备源码中还能看到其他特化；输入张量的形状本身无法证明设备一定执行了某个特化。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>AllReduce + FP32 + SUM</li>
+            <li><small>当前操作</small>算法/协议选择</li>
+            <li><small>输出状态</small>本例 Ring / Simple</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 性能读数要配套记录 NCCL
+            版本、拓扑、消息大小和实际算法选择。
+          </p>
+        </section>
+        <section id="nccl-ring-step-3">
+          <h3>3. 将 channel 范围划成块</h3>
+          <code class="file">src/device/all_reduce.h</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/device/all_reduce.h#L15"
+                >L15</a
+              >
+              <code>int ringIx = ring-&gt;index;</code>
+            </dt>
+            <dd>读此 rank 在本 channel 环上的位置。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/device/all_reduce.h#L20"
+                >L20</a
+              >
+              <code
+                >ncclCollCbdPart(work, ncclShmem.channelId, Proto::Id, sizeof(T),
+                (ssize_t*)nullptr, &amp;gridOffset, &amp;channelCount,
+                &amp;chunkCount);</code
+              >
+            </dt>
+            <dd>取得 channel 所辖区间和计划块大小。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/device/all_reduce.h#L33"
+                >L33</a
+              >
+              <code
+                >if (remCount &lt; loopCount) chunkCount = alignUp(divUp(remCount,
+                nranks), 16/sizeof(T));</code
+              >
+            </dt>
+            <dd>尾轮不足整圈时，按 16 字节粒度调整每块元素数。</dd>
+          </dl>
+          <p>
+            本例每块 4 个 FP32，恰好 16 B，可将位置 0～3 记为块 A、4～7 记为块
+            B。环中的位置用于算块号；用户可见的 rank 到环位置的映射依赖拓扑。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>8 个本地元素</li>
+            <li><small>当前操作</small>A=[0..3]，B=[4..7]</li>
+            <li><small>输出状态</small>ringIx 0 / 1</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 多个 channel
+            可覆盖不同的区间；不齐整尾轮不能把每块都按同样的有效字节记账。
+          </p>
+        </section>
+        <section id="nccl-ring-step-4">
+          <h3>4. 先推送一块本地输入</h3>
+          <code class="file">src/device/all_reduce.h</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/device/all_reduce.h#L40"
+                >L40</a
+              >
+              <code>chunk = modRanks(ringIx + nranks - 1);</code>
+            </dt>
+            <dd>首块是环位置的前一块，取模得到块编号。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/device/all_reduce.h#L43"
+                >L43</a
+              >
+              <code>nelem = (int)min(chunkCount, remCount - chunkOffset);</code>
+            </dt>
+            <dd>按余量截取这次的有效元素数。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/device/all_reduce.h#L44"
+                >L44</a
+              >
+              <code>prims.send(offset, nelem);</code>
+            </dt>
+            <dd>把本地块送到环上的下一跳。</dd>
+          </dl>
+          <p>
+            环位置 0 将 B 的四个 1 送到位置 1；位置 1 将 A 的四个 10 送到位置
+            0。这里还没有任何一个跨 rank 的已完成和。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>rank 0 的 B / rank 1 的 A</li>
+            <li><small>当前操作</small>各发送 16 B</li>
+            <li><small>输出状态</small>相邻 rank 各收到一份局部输入</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> nranks=2 时，紧随其后的 recvReduceSend
+            中间循环执行零次。
+          </p>
+        </section>
+        <section id="nccl-ring-step-5">
+          <h3>5. 在负责的块上完成归约并转发</h3>
+          <code class="file">src/device/all_reduce.h</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/device/all_reduce.h#L57"
+                >L57</a
+              >
+              <code>chunk = ringIx + 0;</code>
+            </dt>
+            <dd>本环位置负责完成编号等于 ringIx 的块。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/device/all_reduce.h#L61"
+                >L61</a
+              >
+              <code
+                >prims.directRecvReduceCopySend(offset, offset, nelem,
+                /*postOp=*/true);</code
+              >
+            </dt>
+            <dd>接收对端部分和，加上本地输入，写入结果并发送完成值。</dd>
+          </dl>
+          <p>
+            rank 0 对 A 做 10+1 并保留四个 11，再把完成的 A 发回 rank 1；rank 1 对 B 做
+            1+10，再把完成的 B 发回 rank 0。这个原语同时连接归约与分发阶段。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>远端部分和 + 本地块</li>
+            <li><small>当前操作</small>A 或 B 中每项 1+10</li>
+            <li><small>输出状态</small>保留并转发四个 11</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 一次设备原语可能切成多个通信
+            slice；原语调用次数不能当作物理包数。
+          </p>
+        </section>
+        <section id="nccl-ring-step-6">
+          <h3>6. 接收最后缺少的输出块</h3>
+          <code class="file">src/device/all_reduce.h</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/device/all_reduce.h#L73"
+                >L73</a
+              >
+              <code>chunk = modRanks(ringIx + 1);</code>
+            </dt>
+            <dd>本位置还需要环中下一块的完成值。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/src/device/all_reduce.h#L78"
+                >L78</a
+              >
+              <code>prims.directRecv(offset, nelem);</code>
+            </dt>
+            <dd>把收到的末块直接写入输出。</dd>
+          </dl>
+          <p>
+            rank 0 补齐 B，rank 1 补齐 A。两端现在都持有八个 11。每个 rank
+            的发送总量=16+16=32
+            B，接收量相同。给定这个两卡模型，累计发送量与入口张量恰好相等。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>已有一半完成块</li>
+            <li><small>当前操作</small>接收另 16 B</li>
+            <li><small>输出状态</small>两端输出均为 [11]×8</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 推广到 P 个 rank 时，每个 rank
+            均匀分块的理想发送数为 2(P−1)N/P；尾部、channel 和协议仍要从实现核对。
+          </p>
+        </section>
+        <table>
+          <caption>
+            算例全程
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">环上事件</th>
+              <th scope="col">位置 0</th>
+              <th scope="col">位置 1</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">首发原块</th>
+              <td>向位置 1 发 B=[1]×4</td>
+              <td>向位置 0 发 A=[10]×4</td>
+            </tr>
+            <tr>
+              <th scope="row">收到原块，归约并写回</th>
+              <td>A=[10+1]×4</td>
+              <td>B=[1+10]×4</td>
+            </tr>
+            <tr>
+              <th scope="row">转发已完成块</th>
+              <td>向位置 1 发 A=[11]×4</td>
+              <td>向位置 0 发 B=[11]×4</td>
+            </tr>
+            <tr>
+              <th scope="row">末收结束</th>
+              <td>收到 B，A 与 B 均齐全</td>
+              <td>收到 A，A 与 B 均齐全</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3>走完这条链，再检验一次</h3>
+        <p>为什么两个 rank 的这一轮只执行三个原语，发送量却是每 rank 两个块？</p>
+        <details>
+          <summary>核对推导</summary>
+          <p>
+            首步 send 发送一个原始块；directRecvReduceCopySend
+            一边接收另一块一边发送已归约块；directRecv 只接收最后一个块。每 rank 发出
+            4+4 个 FP32，即 32 B，也收到 32 B。
+          </p>
+        </details>
+        <details>
+          <summary>版权与许可 · BSD-3-Clause</summary>
+          <pre>
+Upstream license: https://github.com/NVIDIA/nccl/blob/178b6b759074597777ce13438efb0e0ba625e429/LICENSE.txt
+
+src/collectives.cc: Copyright (c) 2015-2023, NVIDIA CORPORATION. All rights reserved.
+src/enqueue.cc: Copyright (c) 2017-2022, NVIDIA CORPORATION. All rights reserved.
+src/device/all_reduce.h: Copyright (c) 2015-2022, NVIDIA CORPORATION. All rights reserved.
+
+
+ Copyright (c) 2015-2020, NVIDIA CORPORATION. All rights reserved.
+
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions
+ are met:
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+  * Neither the name of NVIDIA CORPORATION, Lawrence Berkeley National
+    Laboratory, the U.S. Department of Energy, nor the names of their
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ``AS IS'' AND ANY
+ EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+ PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+ OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+ The U.S. Department of Energy funded the development of this software
+ under subcontract 7078610 with Lawrence Berkeley National Laboratory.
+
+
+This code also includes files from the NVIDIA Tools Extension SDK project.
+
+See:
+
+   https://github.com/NVIDIA/NVTX
+
+for more information and license details.
+</pre>
+        </details>
+        <p><a href="#projects">回到项目目录 ↑</a></p>
+      </article>
+      <article id="megatron-dispatch">
+        <h2>Megatron-Core · 专家分派与恢复</h2>
+        <p>
+          <a
+            href="https://github.com/NVIDIA/Megatron-LM/tree/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631"
+            >NVIDIA/Megatron-LM · core_v0.13.0 ·
+            c550cf6c41c31cd3ec72e05c25ea0c979f2b6631</a
+          >
+        </p>
+        <p>
+          看清同一批 token
+          在原顺序、目的地顺序、专家输入顺序之间的变化，并判断反向通信为何交换 splits。
+        </p>
+        <aside>
+          <strong>跟踪输入</strong> EP=2、TP=1，每 rank 一个专家，Top-1、路由权重取
+          1，不丢弃、不填充。rank 0 有 A=1、B=2，均选 E1；rank 1 有 C=3 选 E0，D=4 选
+          E1。教学专家 E0(x)=10x、E1(x)=100x，以标量代表每行隐藏向量。
+        </aside>
+        <nav aria-label="本项目调用链">
+          <ol>
+            <li><a href="#megatron-dispatch-step-1">路由器给出目的地</a></li>
+            <li><a href="#megatron-dispatch-step-2">形成发送与接收的长度表</a></li>
+            <li><a href="#megatron-dispatch-step-3">保留可以反向寻址的映射</a></li>
+            <li>
+              <a href="#megatron-dispatch-step-4">两次 all_to_all 传输激活与概率</a>
+            </li>
+            <li><a href="#megatron-dispatch-step-5">执行本地专家</a></li>
+            <li><a href="#megatron-dispatch-step-6">交换 splits 并恢复本地顺序</a></li>
+          </ol>
+        </nav>
+        <section id="megatron-dispatch-step-1">
+          <h3>1. 路由器给出目的地</h3>
+          <code class="file">megatron/core/transformer/moe/moe_layer.py</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/moe_layer.py#L174"
+                >L174</a
+              >
+              <code>probs, routing_map = self.router(hidden_states)</code>
+            </dt>
+            <dd>router 返回权重表与 token 到专家的路由映射。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/moe_layer.py#L186"
+                >L186</a
+              >
+              <code
+                >return self.token_dispatcher.token_dispatch(hidden_states, probs)</code
+              >
+            </dt>
+            <dd>分派在当前选择的 dispatcher 上执行。</dd>
+          </dl>
+          <p>
+            本例两个本地专家被放在不同 rank。原顺序是 rank0:[A,B]、rank1:[C,D]，目的列按
+            E0、E1 排列。row 表示 token 的归属，不能通过当前缓存位置推断原序号。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>源 rank 的本地 token</li>
+            <li><small>当前操作</small>A→E1,B→E1,C→E0,D→E1</li>
+            <li><small>输出状态</small>发送计数矩阵 [[0,2],[1,1]]</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 源码还有其他 dispatcher 类型；后续仅选择
+            MoEAlltoAllTokenDispatcher。
+          </p>
+        </section>
+        <section id="megatron-dispatch-step-2">
+          <h3>2. 形成发送与接收的长度表</h3>
+          <code class="file">megatron/core/transformer/moe/token_dispatcher.py</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L486"
+                >L486</a
+              >
+              <code>self.input_splits = num_local_tokens_per_expert.reshape(</code>
+            </dt>
+            <dd>把本地每专家计数重排成 [ep_size,num_local_experts]。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L488"
+                >L488</a
+              >
+              <code>).sum(axis=1)</code>
+            </dt>
+            <dd>沿本地专家轴求和，得到按目的 rank 分段的 input_splits。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L509"
+                >L509</a
+              >
+              <code>self.output_splits = num_global_tokens_per_rank[self.tp_rank]</code>
+            </dt>
+            <dd>从汇集的计数中取当前 TP 位置的接收长度。</dd>
+          </dl>
+          <p>
+            rank0 发往各目的地的长度是 [0,2]，来自各源的长度是 [0,1]；rank1
+            的这两份长度依次为
+            [1,1]、[2,1]。对每对源和目的，发送与匹配的接收长度必须相等。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>局部路由计数</li>
+            <li><small>当前操作</small>行=发送，列=接收</li>
+            <li><small>输出状态</small>rank0 发 2 行、收 1 行</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 只有每 rank 一个专家时，按专家与按目的 rank
+            的计数才能直接一一对应。
+          </p>
+        </section>
+        <section id="megatron-dispatch-step-3">
+          <h3>3. 保留可以反向寻址的映射</h3>
+          <code class="file">megatron/core/transformer/moe/token_dispatcher.py</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L591"
+                >L591</a
+              >
+              <code>self.reversed_local_input_permutation_mapping,</code>
+            </dt>
+            <dd>保存分派时的逆映射，供最后恢复原 token 顺序。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L592"
+                >L592</a
+              >
+              <code>) = permute(</code>
+            </dt>
+            <dd>将激活行和路由概率按专家分组。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L595"
+                >L595</a
+              >
+              <code>probs=probs,</code>
+            </dt>
+            <dd>概率与同一条路由副本一并重排。</dd>
+          </dl>
+          <p>
+            此例 rank1 的 C 去 E0，D 去 E1，目的行恰好与原序一致；若把原输入换成
+            [D,C]，分派的顺序仍是 [C,D]，最后必须使用逆映射才能恢复 [D,C]。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>源顺序可能为 [D,C]</li>
+            <li><small>当前操作</small>目的地排序 → [C,D]</li>
+            <li><small>输出状态</small>逆映射保留原位置</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> Top-k 大于 1 时同一 token
+            可出现多份副本，恢复时还要合并多路贡献。
+          </p>
+        </section>
+        <section id="megatron-dispatch-step-4">
+          <h3>4. 两次 all_to_all 传输激活与概率</h3>
+          <code class="file">megatron/core/transformer/moe/token_dispatcher.py</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L621"
+                >L621</a
+              >
+              <code>global_input_tokens = all_to_all(</code>
+            </dt>
+            <dd>第一项 all_to_all 处理已重排的隐藏行。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L622"
+                >L622</a
+              >
+              <code
+                >self.ep_group, permutated_local_input_tokens, self.output_splits,
+                self.input_splits</code
+              >
+            </dt>
+            <dd>本版本参数先写接收长度 output_splits，再写发送长度 input_splits。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L624"
+                >L624</a
+              >
+              <code>global_probs = all_to_all(</code>
+            </dt>
+            <dd>另一项 collective 传送与这些路由副本对应的概率。</dd>
+          </dl>
+          <p>
+            按源 rank 顺序接收，rank 0 的 E0 只得到 C，rank 1 的 E1 得到
+            A、B、D。矩阵的对角线可以有本地流量；真正跨 rank 的隐藏行数是
+            2+1=3。若每行宽 H、每项 b 字节，本步跨 rank 激活净载荷为 3Hb，概率另计。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>rank 0: A,B；rank 1: C,D</li>
+            <li><small>当前操作</small>按可变 splits 通信</li>
+            <li><small>输出状态</small>E0: [C]；E1: [A,B,D]</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> TP 大于 1、多个本地专家、固定容量或 FP8
+            对齐都会再引入收集、排序或填充。
+          </p>
+        </section>
+        <section id="megatron-dispatch-step-5">
+          <h3>5. 执行本地专家</h3>
+          <code class="file">megatron/core/transformer/moe/moe_layer.py</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/moe_layer.py#L204"
+                >L204</a
+              >
+              <code
+                >self.token_dispatcher.dispatch_postprocess(hidden_states, probs)</code
+              >
+            </dt>
+            <dd>在当前目的 rank 上组织本地专家所需的输入及分段。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/moe_layer.py#L206"
+                >L206</a
+              >
+              <code
+                >expert_output, mlp_bias = self.experts(dispatched_input,
+                tokens_per_expert, permuted_probs)</code
+              >
+            </dt>
+            <dd>将每专家行数与已重排的概率同时交给专家实现。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/moe_layer.py#L208"
+                >L208</a
+              >
+              <code
+                >output = self.token_dispatcher.combine_preprocess(expert_output)</code
+              >
+            </dt>
+            <dd>为返回源 rank 的通信准备输出。</dd>
+          </dl>
+          <p>
+            E0 处理 C 得 30，E1 对 A、B、D 分别产生 100、200、400。每 rank
+            启动了专家计算不意味着它们工作量相同：这里是 1 行对 3 行。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>E0 一行，E1 三行</li>
+            <li><small>当前操作</small>F₀=10x，F₁=100x</li>
+            <li><small>输出状态</small>E0:[30]；E1:[100,200,400]</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong>
+            权重具体在哪个算子内应用取决于专家路径。combine_postprocess
+            中不能未经检查再次乘权。
+          </p>
+        </section>
+        <section id="megatron-dispatch-step-6">
+          <h3>6. 交换 splits 并恢复本地顺序</h3>
+          <code class="file">megatron/core/transformer/moe/token_dispatcher.py</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L766"
+                >L766</a
+              >
+              <code
+                >self.ep_group, hidden_states, self.input_splits,
+                self.output_splits</code
+              >
+            </dt>
+            <dd>返程 all_to_all 将前程两份 splits 调换。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L788"
+                >L788</a
+              >
+              <code>output = unpermute(</code>
+            </dt>
+            <dd>把返回的行恢复到原 token 坐标。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L790"
+                >L790</a
+              >
+              <code>self.reversed_local_input_permutation_mapping,</code>
+            </dt>
+            <dd>操作使用前向保存的逆映射。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/megatron/core/transformer/moe/token_dispatcher.py#L798"
+                >L798</a
+              >
+              <code>output = output.view(self.hidden_shape)</code>
+            </dt>
+            <dd>最终恢复外部可见的隐藏张量形状。</dd>
+          </dl>
+          <p>
+            rank 0 从 E1 收回 A=100、B=200，rank 1 从 E0 与 E1 收回
+            C=30、D=400。结果的行序应与两个源输入分别一致；可以给每一行附唯一标记做
+            round-trip 断言。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>专家顺序的结果</li>
+            <li><small>当前操作</small>逆向 A2A + unpermute</li>
+            <li><small>输出状态</small>rank0:[100,200]；rank1:[30,400]</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 只有 Top-1
+            且无丢弃时，才能把这条链看成单纯的可逆行置换。
+          </p>
+        </section>
+        <table>
+          <caption>
+            算例全程
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">行的所有者</th>
+              <th scope="col">rank 0 / E0</th>
+              <th scope="col">rank 1 / E1</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">源 token</th>
+              <td>A=1，B=2</td>
+              <td>C=3，D=4</td>
+            </tr>
+            <tr>
+              <th scope="row">派发后，本地专家输入</th>
+              <td>[C]</td>
+              <td>[A,B,D]</td>
+            </tr>
+            <tr>
+              <th scope="row">专家输出</th>
+              <td>[30]</td>
+              <td>[100,200,400]</td>
+            </tr>
+            <tr>
+              <th scope="row">返程后，恢复源行序</th>
+              <td>A→100，B→200</td>
+              <td>C→30，D→400</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3>走完这条链，再检验一次</h3>
+        <p>
+          若把 combine 的 input_splits 与 output_splits 和 dispatch
+          写成同一顺序，会在哪个 rank 的数量上先看出错误？
+        </p>
+        <details>
+          <summary>核对推导</summary>
+          <p>
+            rank 0 的 dispatch 发出 2 行、收到 1 行；专家处理后它应发回 1 行并收回 2
+            行。沿用 dispatch 的长度会把 2 行发送要求施加在仅有 1 行的缓冲上。
+          </p>
+        </details>
+        <details>
+          <summary>版权与许可 · 上游 BSD 条款，见文件级声明</summary>
+          <pre>
+Upstream license: https://github.com/NVIDIA/Megatron-LM/blob/c550cf6c41c31cd3ec72e05c25ea0c979f2b6631/LICENSE
+
+moe_layer.py: Copyright (c) 2023, NVIDIA CORPORATION. All rights reserved.
+token_dispatcher.py: Copyright (c) 2024, NVIDIA CORPORATION. All rights reserved.
+
+The following applies to all files unless otherwise noted:
+
+# Copyright (c) 2022, NVIDIA CORPORATION. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions
+# are met:
+#  * Redistributions of source code must retain the above copyright
+#    notice, this list of conditions and the following disclaimer.
+#  * Redistributions in binary form must reproduce the above copyright
+#    notice, this list of conditions and the following disclaimer in the
+#    documentation and/or other materials provided with the distribution.
+#  * Neither the name of NVIDIA CORPORATION nor the names of its
+#    contributors may be used to endorse or promote products derived
+#    from this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ``AS IS'' AND ANY
+# EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+# PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+# PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+# OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+# (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--
+
+This repository also contains code from Hugging Face Inc., Google Research,
+Facebook (from their Fairseq, Dino, and ParlAI projects), Microsoft (from their
+Swin-Transformer project), Philip Popien, the Mamba project (Tri Dao and
+Albert Gu), and the Triton language and compiler project (Philippe Tillet and
+OpenAI). Files from these organizations have notices at the top of each file.
+Below are licenses used in those files, as indicated.
+
+
+--------------------------------------------------------------------------------------
+-- LICENSE FOR Facebook, huggingface, Google Research, LLaVA, Mamba, and vLLM code  --
+
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      &quot;License&quot; shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      &quot;Licensor&quot; shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      &quot;Legal Entity&quot; shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      &quot;control&quot; means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      &quot;You&quot; (or &quot;Your&quot;) shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      &quot;Source&quot; form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      &quot;Object&quot; form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      &quot;Work&quot; shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      &quot;Derivative Works&quot; shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      &quot;Contribution&quot; shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, &quot;submitted&quot;
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as &quot;Not a Contribution.&quot;
+
+      &quot;Contributor&quot; shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a &quot;NOTICE&quot; text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an &quot;AS IS&quot; BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets &quot;[]&quot;
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same &quot;printed page&quot; as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+--------------------------------------------------------------------------------
+LICENSE FOR
+Facebook, Inc. and its affiliates,
+Meta Platforms, Inc. and its affiliates,
+Microsoft Corporation,
+OpenGVLab/InternVL,
+Triton language and compiler,
+and DeepSeek.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+</pre>
+        </details>
+        <p><a href="#projects">回到项目目录 ↑</a></p>
+      </article>
+      <article id="cutlass-mainloop">
+        <h2>CUTLASS · GEMM 的分块与双缓冲</h2>
+        <p>
+          <a
+            href="https://github.com/NVIDIA/cutlass/tree/f7b19de32c5d1f3cedfc735c2849f12b537522ee"
+            >NVIDIA/cutlass · v3.5.1 · f7b19de32c5d1f3cedfc735c2849f12b537522ee</a
+          >
+        </p>
+        <p>
+          从矩阵乘 kernel 的 K 循环进入经典两阶段
+          MmaPipelined，实现级区分全局内存、共享内存、寄存器片段与累加器。
+        </p>
+        <aside>
+          <strong>跟踪输入</strong> 跟踪 D=αAB+βC 中一个标量 D[0,0]。A 的一行是
+          [1,2,3,4,5,6,7,8]，B 的一列全 1，C[0,0]=10，α=2，β=1。纸笔将 K
+          划为两片，每片宽 4；真实模板的 tile/warp 指令形状依实例化选择。
+        </aside>
+        <nav aria-label="本项目调用链">
+          <ol>
+            <li><a href="#cutlass-mainloop-step-1">确定 K 迭代数并清空累加器</a></li>
+            <li><a href="#cutlass-mainloop-step-2">先把第一块搬到共享内存</a></li>
+            <li><a href="#cutlass-mainloop-step-3">在阶段边界建立块内同步</a></li>
+            <li><a href="#cutlass-mainloop-step-4">用寄存器片段推进 warp 乘加</a></li>
+            <li><a href="#cutlass-mainloop-step-5">轮换共享内存的两块槽位</a></li>
+            <li><a href="#cutlass-mainloop-step-6">把累加结果交给 epilogue</a></li>
+          </ol>
+        </nav>
+        <section id="cutlass-mainloop-step-1">
+          <h3>1. 确定 K 迭代数并清空累加器</h3>
+          <code class="file">include/cutlass/gemm/kernel/gemm.h</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/kernel/gemm.h#L235"
+                >L235</a
+              >
+              <code
+                >int gemm_k_iterations = (problem_size_k - tb_offset_A.column() +
+                Mma::Shape::kK - 1) / Mma::Shape::kK;</code
+              >
+            </dt>
+            <dd>按当前分片的 K 范围除以 threadblock K tile 宽度，向上取整。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/kernel/gemm.h#L271"
+                >L271</a
+              >
+              <code>accumulators.clear();</code>
+            </dt>
+            <dd>初始化该线程所持的输出累加片段。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/kernel/gemm.h#L275"
+                >L275</a
+              >
+              <code
+                >mma(gemm_k_iterations, accumulators, iterator_A, iterator_B,
+                accumulators);</code
+              >
+            </dt>
+            <dd>用全局输入迭代器调用选定的 threadblock MMA。</dd>
+          </dl>
+          <p>
+            在纸笔形状中 ceil(8/4)=2。两个 K tile 都对同一块输出有贡献。本课跟读所选 Mma
+            是 MmaPipelined、无串行 Split-K 的路径。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>K=8，示意块宽 4</li>
+            <li><small>当前操作</small>2 个 K tile</li>
+            <li><small>输出状态</small>累加器初值 0</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> K 方向的分片和 M/N 上的输出块不同，增加 K
+            分片不会产生两个独立的最终输出矩阵。
+          </p>
+        </section>
+        <section id="cutlass-mainloop-step-2">
+          <h3>2. 先把第一块搬到共享内存</h3>
+          <code class="file">include/cutlass/gemm/threadblock/mma_pipelined.h</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L256"
+                >L256</a
+              >
+              <code>iterator_A.load(tb_frag_A);</code>
+            </dt>
+            <dd>从全局 A 迭代器加载线程负责的片段。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L262"
+                >L262</a
+              >
+              <code>iterator_B.load(tb_frag_B);</code>
+            </dt>
+            <dd>从全局 B 迭代器加载与当前 K tile 配对的片段。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L266"
+                >L266</a
+              >
+              <code>this-&gt;smem_iterator_A_.store(transform_A_(tb_frag_A));</code>
+            </dt>
+            <dd>将转换过的 A 片段写入当前共享内存 stage。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L270"
+                >L270</a
+              >
+              <code>advance_smem_write_stage();</code>
+            </dt>
+            <dd>推进下一次写入的位置，让下一块有独立的存放位置。</dd>
+          </dl>
+          <p>
+            头一个 tile 在共享内存 stage 0 就绪后，warp 可以重用 A/B
+            数据。其他线程也要读这些位置，因此生产和消费之间存在跨线程的数据依赖。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>A[0:4] 与 B[0:4]</li>
+            <li><small>当前操作</small>每线程全局片段 → shared</li>
+            <li><small>输出状态</small>stage 0 持有 tile 0</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 本例是普通 load/store
+            的经典两阶段模板；不能据此断言所有 CUTLASS kernel 都使用 cp.async 或 TMA。
+          </p>
+        </section>
+        <section id="cutlass-mainloop-step-3">
+          <h3>3. 在阶段边界建立块内同步</h3>
+          <code class="file">include/cutlass/gemm/threadblock/mma_pipelined.h</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L277"
+                >L277</a
+              >
+              <code>__syncthreads();</code>
+            </dt>
+            <dd>这个版本 gmem_wait 的函数体执行 CTA 屏障。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L419"
+                >L419</a
+              >
+              <code>prologue(iterator_A, iterator_B, gemm_k_iterations);</code>
+            </dt>
+            <dd>operator() 先调用 prologue 发起初始加载和写入。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L422"
+                >L422</a
+              >
+              <code>gmem_wait();</code>
+            </dt>
+            <dd>进入主循环前由同一 CTA 的参与线程越过同步点。</dd>
+          </dl>
+          <p>
+            函数名并不足以判断底层同步机制。这个版本需要本块线程完成第一阶段共享内存写入，后续
+            warp 读共享时才能见到正确值。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>多线程写 stage 0</li>
+            <li><small>当前操作</small>__syncthreads()</li>
+            <li><small>输出状态</small>同一 CTA 可消费 tile 0</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> CTA 屏障覆盖本块参与线程，无法建立相邻 CTA
+            之间的生产消费次序。
+          </p>
+        </section>
+        <section id="cutlass-mainloop-step-4">
+          <h3>4. 用寄存器片段推进 warp 乘加</h3>
+          <code class="file">include/cutlass/gemm/threadblock/mma_pipelined.h</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L349"
+                >L349</a
+              >
+              <code
+                >this-&gt;warp_tile_iterator_A_.load(warp_frag_A[(warp_mma_k + 1) %
+                2]);</code
+              >
+            </dt>
+            <dd>按局部 K 组索引，从共享内存加载下一个 A warp fragment。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L359"
+                >L359</a
+              >
+              <code>iterator_A.load(tb_frag_A);</code>
+            </dt>
+            <dd>指定循环位置从全局 A 迭代器预取后续 tile 的线程片段。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L372"
+                >L372</a
+              >
+              <code>warp_mma(</code>
+            </dt>
+            <dd>发出模板选定的 warp 级乘加。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L374"
+                >L374</a
+              >
+              <code>warp_frag_A[warp_mma_k % 2],</code>
+            </dt>
+            <dd>本次使用当前槽位的寄存器片段，而下一片可以预先装入另一槽。</dd>
+          </dl>
+          <p>
+            在教学标量上，tile 0 的部分和为 1+2+3+4=10；tile 1 的贡献为
+            5+6+7+8=26。寄存器中的 warp fragment 与共享内存的 threadblock stage
+            属于不同层级的缓冲。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>当前片段 + 已有 accum</li>
+            <li><small>当前操作</small>warp_mma 累加到同一输出</li>
+            <li><small>输出状态</small>第一片后 10，第二片后 36</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 生成哪条 MMA 或 SIMT 指令取决于
+            Operator、数据类型、架构和编译产物。
+          </p>
+        </section>
+        <section id="cutlass-mainloop-step-5">
+          <h3>5. 轮换共享内存的两块槽位</h3>
+          <code class="file">include/cutlass/gemm/threadblock/mma_pipelined.h</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L332"
+                >L332</a
+              >
+              <code>if (warp_mma_k == Base::kWarpGemmIterations - 1) {</code>
+            </dt>
+            <dd>在本阶段的最后一个 warp K 组执行阶段交接。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L335"
+                >L335</a
+              >
+              <code>this-&gt;smem_iterator_A_.store(transform_A_(tb_frag_A));</code>
+            </dt>
+            <dd>把预先装入线程寄存器的下一份 A 数据写到可用的 shared stage。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L340"
+                >L340</a
+              >
+              <code>gmem_wait();</code>
+            </dt>
+            <dd>同步共享阶段，让读取者获得已完成写入的数据。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/threadblock/mma_pipelined.h#L343"
+                >L343</a
+              >
+              <code>advance_smem_stages();</code>
+            </dt>
+            <dd>同步之后推进共享读写迭代器并处理回绕。</dd>
+          </dl>
+          <p>
+            按照 prologue 后的游标，写下一块使用另一份共享空间。本模板还保留当前 warp
+            片段，切换读写游标与最终完成上一片寄存器乘加并非同一个动作。先标出每个变量所在层级，才不会把读写的槽位看反。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>当前读 stage 0</li>
+            <li><small>当前操作</small>把 tile 1 写进 stage 1</li>
+            <li><small>输出状态</small>越过屏障后推进迭代器</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong>
+            双缓冲能够隐藏的时间受占用、并发指令和数据到达约束，不能把“有两个槽”换算为两倍速度。
+          </p>
+        </section>
+        <section id="cutlass-mainloop-step-6">
+          <h3>6. 把累加结果交给 epilogue</h3>
+          <code class="file">include/cutlass/gemm/kernel/gemm.h</code>
+          <dl>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/kernel/gemm.h#L332"
+                >L332</a
+              >
+              <code>Epilogue epilogue(</code>
+            </dt>
+            <dd>构造负责输出 tile 的 epilogue 对象。</dd>
+            <dt>
+              <a
+                href="https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/include/cutlass/gemm/kernel/gemm.h#L351"
+                >L351</a
+              >
+              <code>epilogue(output_op, iterator_D, accumulators, iterator_C);</code>
+            </dt>
+            <dd>将 output_op、输出迭代器、累加器和源 C 交给 epilogue。</dd>
+          </dl>
+          <p>
+            选择线性输出操作时，在汇总 K 方向全部贡献后计算
+            D[0,0]=2×36+10=82。输出转换、布局、偏置或其他融合行为由具体 output_op 决定。
+          </p>
+          <ol class="flow" aria-label="本步数据流">
+            <li><small>输入状态</small>accum=36，C=10</li>
+            <li><small>当前操作</small>α=2，β=1</li>
+            <li><small>输出状态</small>D=82</li>
+          </ol>
+          <p>
+            <strong>适用条件</strong> 真实线程只持有部分输出片段；这里选择一个坐标来解释
+            K 方向的求和与 epilogue 时机。
+          </p>
+        </section>
+        <table>
+          <caption>
+            算例全程
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">标量算例</th>
+              <th scope="col">所需输入</th>
+              <th scope="col">目标坐标的状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">初始化</th>
+              <td>D[0,0] 的累加器片段</td>
+              <td>acc=0</td>
+            </tr>
+            <tr>
+              <th scope="row">K 的前半片</th>
+              <td>A=[1,2,3,4]，B 全 1</td>
+              <td>acc=10</td>
+            </tr>
+            <tr>
+              <th scope="row">K 的后半片</th>
+              <td>A=[5,6,7,8]，B 全 1</td>
+              <td>acc=10+26=36</td>
+            </tr>
+            <tr>
+              <th scope="row">无 Split-K 的线性 epilogue</th>
+              <td>α=2，β=1，C[0,0]=10</td>
+              <td>D[0,0]=82</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3>走完这条链，再检验一次</h3>
+        <p>若第二个 K tile 完成前就执行线性 epilogue，再把两次结果累加，会得到多少？</p>
+        <details>
+          <summary>核对推导</summary>
+          <p>
+            正确值为 2×(10+26)+10=82。若对两段分别加同一份 βC 并直接相加，会得到
+            (20+10)+(52+10)=92，多计了一份 C。Split-K 需要专门的归约及 epilogue 协议。
+          </p>
+        </details>
+        <details>
+          <summary>版权与许可 · BSD-3-Clause</summary>
+          <pre>
+Upstream license: https://github.com/NVIDIA/cutlass/blob/f7b19de32c5d1f3cedfc735c2849f12b537522ee/LICENSE.txt
+
+Copyright (c) 2017 - 2024 NVIDIA CORPORATION &amp; AFFILIATES. All rights reserved.
+SPDX-License-Identifier: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot;
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+</pre>
+        </details>
+        <p><a href="#projects">回到项目目录 ↑</a></p>
+      </article>
+    </main>
+  </body>
+</html>

@@ -67,7 +67,7 @@ export const foundations: Lesson[] = [
         title: "数组边界与所有权",
         paragraphs: [
           "base + 1 以 int 为单位前进。在同一数组内，指针相减得到元素个数。长度为 n 的数组允许构造尾后位置 base + n，用来结束循环。这个位置没有可读取的元素。指针类型也不会记录 n，因此长度需要单独传递。",
-          "实验的 std::array 拥有三个元素，cursor 借用其中之一。若把 cursor 的值交还给调用者，局部数组随函数退出而结束寿命。此后通过该地址读取原数组元素会触发未定义行为。std::vector 的元素通常在动态存储中，扩容重新分配时，旧元素的地址同样会失效。RAII 让容器在析构时释放资源，借用方仍需遵守寿命约定。",
+          "实验的 std::array 拥有三个元素，cursor 借用其中之一。本例的数组由 main 持有，因此辅助函数 select_second 返回后 cursor 仍可使用。若改成由辅助函数创建自己的局部数组，再返回指向其元素的指针，数组会随辅助函数退出而结束寿命；此后通过返回的地址读取原元素会触发未定义行为。std::vector 的元素通常在动态存储中，扩容重新分配时，旧元素的地址同样会失效。RAII 让容器在析构时释放资源，借用方仍需遵守寿命约定。",
         ],
       },
       {
@@ -224,6 +224,8 @@ export const foundations: Lesson[] = [
   {
     ...revision,
     id: "cuda-model",
+    updated: "2026-11-28",
+    version: "1.1",
     module: "04",
     title: "写出第一个 CUDA Kernel",
     english: "The CUDA Execution Model",
@@ -309,10 +311,11 @@ export const foundations: Lesson[] = [
         "1、128、129、1003、1048579 个元素逐个对照 CPU 参考；每个规模成功后输出 PASS。额外运行 Compute Sanitizer 可检查设备越界。",
       benchmark:
         "每组预热后统计 50 次同流提交的平均间隔，排除主机与设备之间的复制。比较两种块大小时保持 N、代码生成目标和测试输入一致，重复启动进程采样并报告离散程度。",
-      status: gpuStatus,
+      status:
+        "TITAN Xp、nvcc 11.1.105、sm_61 已编译运行，五种长度的加法逐元素匹配 CPU；其中 n=1,003 跨八个块，n=1,048,579 包含单独的尾块。实跑记录仅用于正确性，未执行额外的 memcheck。",
     },
     simulator: "cuda-model",
-    quality: reviewed,
+    quality: { ...reviewed, code: true },
   },
   {
     ...revision,

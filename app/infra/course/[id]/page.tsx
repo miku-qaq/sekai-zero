@@ -1,3 +1,6 @@
+import { courseEvidence, courseTraces } from "@/content/infra/course-evidence";
+import { reviews, technicalReviewDate } from "@/content/infra/reviews";
+import { volumeFor, researchPath } from "@/content/infra/textbook";
 import { learningPaths } from "@/content/infra/learning-paths";
 import Image from "next/image";
 import type { Metadata } from "next";
@@ -28,7 +31,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
   const lesson = lessons.find((item) => item.id === id);
   if (!lesson) return { title: "找不到这节课" };
-  return { title: lesson.title + " · MIKU AI Infra Lab", description: lesson.summary };
+  return {
+    title: reviews[id].standardTitle + " · MIKU AI Infra Lab",
+    description: lesson.summary,
+  };
 }
 
 const depths = { L1: "直觉", L2: "机制", L3: "推导与验证" };
@@ -83,6 +89,7 @@ function ChapterContents({ lesson }: { lesson: Lesson }) {
       : []),
     ...(lesson.lab ? [{ id: "lab", title: "上机实验" }] : []),
     { id: "exercise", title: "课后自测" },
+    { id: "technical-check", title: "原理核验与边界" },
     { id: "references", title: "参考与延伸" },
   ];
   return (
@@ -302,6 +309,11 @@ function Review({ lesson }: { lesson: Lesson }) {
         </span>
       </summary>
       <dl>
+        <dt>教材原理复核</dt>
+        <dd>
+          <time dateTime={technicalReviewDate}>{technicalReviewDate}</time> ·{" "}
+          <a href="#technical-check">查看本课核验</a>
+        </dd>
         <dt>内容审阅</dt>
         <dd>{quality.reviewed ? "已审阅" : "待独立审阅"}</dd>
         <dt>资料来源</dt>
@@ -311,7 +323,13 @@ function Review({ lesson }: { lesson: Lesson }) {
           {quality.code ? "已运行检查" : lesson.lab ? "待运行检查" : "无独立实验文件"}
         </dd>
         <dt>性能数据</dt>
-        <dd>{quality.benchmark ? "已完成实测" : "暂无实测数据"}</dd>
+        <dd>
+          {quality.benchmark
+            ? "已完成实测"
+            : courseEvidence.get(lesson.id)?.link.startsWith("/infra/benchmarks/")
+              ? "配套实机对照见本页原理核验"
+              : "本课实验未采集性能数据"}
+        </dd>
       </dl>
     </details>
   );
@@ -322,6 +340,12 @@ export default async function CoursePage({ params }: Params) {
   const index = lessons.findIndex((item) => item.id === id);
   if (index < 0) notFound();
   const lesson = lessons[index];
+  const review = reviews[id];
+  const evidence = courseEvidence.get(id);
+  const trace = courseTraces[id];
+  const volume = volumeFor(id, lesson.module);
+  const pathIndex = researchPath.indexOf(id);
+  const nextCore = pathIndex >= 0 ? researchPath[pathIndex + 1] : undefined;
   const moduleInfo = modules.find((item) => item.id === lesson.module)!;
   const paths = learningPaths.filter((path) => path.courses.includes(id));
   const prev = lessons[index - 1];
@@ -345,7 +369,25 @@ export default async function CoursePage({ params }: Params) {
             <p className={styles.english} lang="en">
               {lesson.english}
             </p>
-            <h1>{lesson.title}</h1>
+            <h1>{review.standardTitle}</h1>
+            {review.standardTitle !== lesson.title && (
+              <p className={styles.chapterQuestion}>{lesson.title}</p>
+            )}
+            <div className={styles.conceptLinks}>
+              {review.concepts.map((term) => (
+                <a
+                  key={term}
+                  href={
+                    sitePath("/infra/textbook/") +
+                    "?q=" +
+                    encodeURIComponent(term) +
+                    "#knowledge-index"
+                  }
+                >
+                  {term}
+                </a>
+              ))}
+            </div>
             <p className={styles.lead}>{lesson.summary}</p>
             <div className={styles.meta}>
               <strong>{lesson.level}</strong>
@@ -400,7 +442,94 @@ export default async function CoursePage({ params }: Params) {
               <p>{lesson.exercise.answer}</p>
             </details>
           </section>
+          <section id="technical-check" className={styles.section}>
+            <h2>原理核验与边界</h2>
+            <p className={styles.paragraph}>{review.check}</p>
+            <p className={styles.paragraph}>
+              <strong>适用条件</strong> {review.boundary}
+            </p>
+            <a className={styles.sourceLink} href={review.source}>
+              对照原始资料 ↗
+            </a>
+            {evidence && (
+              <>
+                <h3>在实机上检验</h3>
+                <p className={styles.paragraph}>{evidence.observation}</p>
+                <a className={styles.sourceLink} href={sitePath(evidence.link)}>
+                  {evidence.label} →
+                </a>
+              </>
+            )}
+            {trace && (
+              <p className={styles.paragraph}>
+                <a
+                  className={styles.sourceLink}
+                  href={sitePath("/infra/source/#" + trace[0])}
+                >
+                  逐行阅读 {trace[1]} →
+                </a>
+              </p>
+            )}
+            {["pointers", "cpu-locality"].includes(id) && (
+              <>
+                <h3>编译一个带借用视图的 C++17 矩阵</h3>
+                <p className={styles.paragraph}>
+                  移动唯一所有者后，原地址仍由新所有者管理。通过转置视图写入
+                  41，再从底层存储读取同一元素。程序最后用交替写入的地址计算模型中的缓存行所有权转移次数。
+                </p>
+                <a
+                  className={styles.sourceLink}
+                  href={sitePath("/infra-textbook/storage.cpp")}
+                  download
+                >
+                  下载 storage.cpp
+                </a>
+                <pre>
+                  <code>{"c++ -std=c++17 -O2 storage.cpp -o storage\n./storage"}</code>
+                </pre>
+                <p>
+                  预期零号起算的元素位置为 5。假设行长 64
+                  字节、首地址对齐、两个核心严格交替写入，在该模型中，间距 8 和 64
+                  字节分别产生 15 次与 0 次所有权变更。
+                </p>
+              </>
+            )}
+          </section>
           <References lesson={lesson} />
+          <nav className={styles.routeGuide} aria-label="系统教材导航">
+            <h2>回到教材主线</h2>
+            <p>
+              <a href={sitePath("/infra/textbook/#volume-" + volume.id)}>
+                {volume.title}
+              </a>
+              {pathIndex >= 0 && (
+                <>
+                  {" "}
+                  · 科研主线第 {pathIndex + 1}/{researchPath.length} 课
+                </>
+              )}
+            </p>
+            {nextCore && (
+              <p>
+                <a href={sitePath(lessonPath(nextCore))}>
+                  下一章 · {reviews[nextCore].standardTitle}
+                </a>
+              </p>
+            )}
+            {[
+              "moe-routing",
+              "parallel-folding",
+              "expert-placement",
+              "megatron-dispatch",
+              "gradient-accumulation",
+            ].includes(id) && (
+              <p>
+                <a href={sitePath("/infra/textbook/moe-step/")}>
+                  把原理用于一次两进程 MoE 训练更新 →
+                </a>
+              </p>
+            )}
+          </nav>
           {paths.length > 0 && (
             <nav className={styles.routeGuide} aria-label="所在学习路线">
               <h2>沿学习路线继续</h2>

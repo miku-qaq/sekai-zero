@@ -1,0 +1,108 @@
+{
+  "environment": {
+    "gpu": "NVIDIA TITAN Xp",
+    "driver_api": 12040,
+    "runtime_api": 11010,
+    "cublas": 11300,
+    "os": "Linux",
+    "architecture": "x86_64"
+  },
+  "timing": {
+    "warmup_per_variant": 3,
+    "samples_per_variant": 9,
+    "iterations_per_sample": 5,
+    "clock": "CUDA events on common default stream",
+    "order": "alternating dense/tiled order"
+  },
+  "cases": [
+    {
+      "length": 127,
+      "batch": 1,
+      "heads": 4,
+      "head_dim": 32,
+      "dtype": "float32",
+      "tile_q": 4,
+      "tile_k": 32,
+      "explicit_score_buffer_bytes": {
+        "dense": 258064,
+        "tiled": 0
+      },
+      "shared_kv_tile_bytes_per_block": 8192,
+      "max_abs_error": {
+        "dense": 8.52948711799e-8,
+        "tiled": 9.97710688927e-8
+      },
+      "samples_ms": {
+        "dense": [
+          0.0339968, 0.0335872, 0.0329728, 0.033792, 0.0331776, 0.0335872, 0.0331776,
+          0.033792, 0.0329728
+        ],
+        "tiled": [
+          0.0268288, 0.026624, 0.0268352, 0.026624, 0.0270336, 0.026624, 0.0270336,
+          0.026624, 0.0268352
+        ]
+      }
+    },
+    {
+      "length": 512,
+      "batch": 1,
+      "heads": 4,
+      "head_dim": 32,
+      "dtype": "float32",
+      "tile_q": 4,
+      "tile_k": 32,
+      "explicit_score_buffer_bytes": {
+        "dense": 4194304,
+        "tiled": 0
+      },
+      "shared_kv_tile_bytes_per_block": 8192,
+      "max_abs_error": {
+        "dense": 8.92401929437e-8,
+        "tiled": 1.10233052616e-7
+      },
+      "samples_ms": {
+        "dense": [
+          0.1296384, 0.1312768, 0.1288, 0.1294336, 0.129024, 0.1296384, 0.1286144,
+          0.129024, 0.12840959
+        ],
+        "tiled": [
+          0.27873281, 0.278528, 0.27893761, 0.27914241, 0.27914241, 0.27893761,
+          0.27893761, 0.27873281, 0.27893761
+        ]
+      }
+    },
+    {
+      "length": 1024,
+      "batch": 1,
+      "heads": 4,
+      "head_dim": 32,
+      "dtype": "float32",
+      "tile_q": 4,
+      "tile_k": 32,
+      "explicit_score_buffer_bytes": {
+        "dense": 16777216,
+        "tiled": 0
+      },
+      "shared_kv_tile_bytes_per_block": 8192,
+      "max_abs_error": {
+        "dense": 9.50344365147e-8,
+        "tiled": 1.33150058167e-7
+      },
+      "samples_ms": {
+        "dense": [
+          0.36699519, 0.367616, 0.36679679, 0.36638719, 0.36597759, 0.367616, 0.3672128,
+          0.367616, 0.3674112
+        ],
+        "tiled": [
+          1.02645755, 1.02195191, 1.02625287, 1.02316797, 1.02440953, 1.02419841,
+          1.02359033, 1.02563834, 1.02440953
+        ]
+      }
+    }
+  ],
+  "schema": 1,
+  "experiment": "cuda-attention",
+  "utc": "2026-11-28T04:19:57.119589+00:00",
+  "source_sha256": "4778684abb3d52188975085c373338bf2376062dc45319d7b6b6535a299e3652",
+  "collector_sha256": "c1697d23d76eeec61b66947fcbe2692524d4604a9221e35452246e9be00e7976"
+}

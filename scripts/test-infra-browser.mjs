@@ -1,6 +1,10 @@
+import { checkBench } from "./infra-benchmark-browser.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { checkSource } from "./infra-source-browser.mjs";
+import { checkTextbook } from "./infra-textbook-browser.mjs";
+import { checkPractice } from "./infra-practice-browser.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -195,6 +199,10 @@ try {
       await page.locator(`a[href="${room.pathname}"]`).first().waitFor();
       assert.equal(await page.evaluate(() => window.__collectionNavigationTest), true);
     }
+    await checkTextbook(page, url);
+    await checkSource(page, url);
+    await checkPractice(page, url("practice/"));
+    await checkBench(page, url("benchmarks/"));
     assert.deepEqual(errors, []);
     await context.close();
     console.log(

@@ -10,10 +10,12 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = """
 import {lessons} from './content/infra/catalog.ts';
+import {reviews} from './content/infra/reviews.ts';
 import {papers} from './content/infra/papers.ts';
 import {simulations} from './lib/infra-simulation.ts';
 console.log(JSON.stringify([
   ...lessons.flatMap(l => l.references.map(s => s.url)),
+  ...Object.values(reviews).map(r=>r.source),
   ...papers.flatMap(p => [p.url,p.code].filter(Boolean)),
   ...Object.values(simulations).map(s => s.source[1]),
 ]));

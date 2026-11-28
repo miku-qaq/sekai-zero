@@ -1,0 +1,118 @@
+{
+  "environment": {
+    "devices": ["NVIDIA TITAN Xp", "NVIDIA TITAN Xp"],
+    "driver_api": 12040,
+    "runtime_api": 11010,
+    "nccl_version": 21403,
+    "peer_access": [1, 1],
+    "os": "Linux",
+    "architecture": "x86_64",
+    "topology": "PIX",
+    "nccl_algo": "auto",
+    "nccl_proto": "auto"
+  },
+  "timing": {
+    "warmup_per_variant": 3,
+    "samples_per_variant": 9,
+    "iterations_per_sample": 5,
+    "clock": "host steady_clock, both streams synchronized",
+    "order": "cyclic bucket-count rotation across rounds"
+  },
+  "cases": [
+    {
+      "bytes_per_rank": 65536,
+      "dtype": "float32",
+      "buckets": 1,
+      "checked_elements_per_rank": 16384,
+      "samples_ms": [
+        0.0276366, 0.026817, 0.0267568, 0.0267882, 0.0267562, 0.0270246, 0.0268392,
+        0.0268038, 0.02684
+      ]
+    },
+    {
+      "bytes_per_rank": 65536,
+      "dtype": "float32",
+      "buckets": 4,
+      "checked_elements_per_rank": 16384,
+      "samples_ms": [
+        0.040788, 0.0401234, 0.041237, 0.040149, 0.039754, 0.0400918, 0.0398992,
+        0.040044, 0.0401922
+      ]
+    },
+    {
+      "bytes_per_rank": 65536,
+      "dtype": "float32",
+      "buckets": 16,
+      "checked_elements_per_rank": 16384,
+      "samples_ms": [
+        0.1537212, 0.1373302, 0.13682, 0.1363774, 0.1381756, 0.1364526, 0.137445,
+        0.136575, 0.1362388
+      ]
+    },
+    {
+      "bytes_per_rank": 1048576,
+      "dtype": "float32",
+      "buckets": 1,
+      "checked_elements_per_rank": 262144,
+      "samples_ms": [
+        0.1117966, 0.1104838, 0.109663, 0.1110598, 0.109648, 0.1108726, 0.1092604,
+        0.1111776, 0.1113172
+      ]
+    },
+    {
+      "bytes_per_rank": 1048576,
+      "dtype": "float32",
+      "buckets": 4,
+      "checked_elements_per_rank": 262144,
+      "samples_ms": [
+        0.1761862, 0.1770174, 0.1757356, 0.176465, 0.1775216, 0.1746238, 0.1763032,
+        0.1749762, 0.1743188
+      ]
+    },
+    {
+      "bytes_per_rank": 1048576,
+      "dtype": "float32",
+      "buckets": 16,
+      "checked_elements_per_rank": 262144,
+      "samples_ms": [
+        0.4055746, 0.405748, 0.4052892, 0.4054484, 0.4057632, 0.405162, 0.405335,
+        0.4057706, 0.4057902
+      ]
+    },
+    {
+      "bytes_per_rank": 16777216,
+      "dtype": "float32",
+      "buckets": 1,
+      "checked_elements_per_rank": 4194304,
+      "samples_ms": [
+        1.444553, 1.4418036, 1.4432894, 1.4530156, 1.4377284, 1.4447546, 1.4407276,
+        1.4414478, 1.4396014
+      ]
+    },
+    {
+      "bytes_per_rank": 16777216,
+      "dtype": "float32",
+      "buckets": 4,
+      "checked_elements_per_rank": 4194304,
+      "samples_ms": [
+        1.4909628, 1.4919302, 1.7592392, 1.4907448, 1.4878734, 1.4819388, 1.4818582,
+        1.483247, 1.4819822
+      ]
+    },
+    {
+      "bytes_per_rank": 16777216,
+      "dtype": "float32",
+      "buckets": 16,
+      "checked_elements_per_rank": 4194304,
+      "samples_ms": [
+        1.7487526, 1.7481848, 1.748807, 1.7491806, 1.7446502, 1.7274268, 1.7233066,
+        1.71791, 1.7193252
+      ]
+    }
+  ],
+  "schema": 1,
+  "experiment": "nccl-buckets",
+  "utc": "2026-11-28T04:22:32.281899+00:00",
+  "source_sha256": "4c7a919d084462d2159616c6fca7734922cd7fb95c464aca6c80a4cca1030fc1",
+  "collector_sha256": "615b0336ecb30703d3c6e69c40177b314dbe32b9c3b309b90c7ca2c12254e480"
+}

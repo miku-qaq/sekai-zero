@@ -5,15 +5,14 @@ const best = toolkit + "/cuda-c-best-practices-guide/index.html";
 const guide = toolkit + "/cuda-c-programming-guide/index.html";
 const profiler = "https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html";
 const revision = { updated: "2026-11-27", version: "1.0" };
-const gpuQuality = { sources: true, code: false, benchmark: false };
+const checkedQuality = { reviewed: true, sources: true, code: true, benchmark: false };
 const gpuEnvironment =
   "目标为 Linux、CUDA Toolkit 12.4.x、兼容驱动及 nvcc 支持的 NVIDIA GPU。命令在 GPU 可见的机器运行，-arch=native 选择本机架构。";
-const gpuStatus =
-  "已核对资料与 API。尚待在 NVIDIA GPU 上编译、运行正确性检查与采集性能数据。";
+const cudaRevision = { updated: "2026-11-28", version: "1.1" };
 
 export const operators: Lesson[] = [
   {
-    ...revision,
+    ...cudaRevision,
     id: "memory-access",
     module: "04",
     title: "从一次矩阵转置看 GPU 访存",
@@ -117,13 +116,14 @@ for (int j = y; j < 32; j += 8)
         "CPU 按 B[c,r]=A[r,c] 验证每个元素。对齐和双边不齐的矩形各测三个版本，未写单元预置为 NaN。",
       benchmark:
         "先用一次正确性运行预热，每个 kernel 用 CUDA event 计七次取中位数。输出有效 GB/s。可追加 ncu --section MemoryWorkloadAnalysis ./transpose 分析请求。",
-      status: gpuStatus,
+      status:
+        "TITAN Xp、nvcc 11.1.105、sm_61 已编译运行。三种转置在 2,048×3,072 与双边有尾块的 2,051×3,075 上均逐元素匹配 CPU。此次检查没有采集 bank conflict 或 DRAM 流量计数器。",
     },
     simulator: "memory-access",
-    quality: { ...gpuQuality, reviewed: true },
+    quality: checkedQuality,
   },
   {
-    ...revision,
+    ...cudaRevision,
     id: "streams",
     module: "04",
     title: "用 Stream 和 Event 画出执行依赖",
@@ -219,10 +219,11 @@ readBuffer<<<grid, block, 0, consumer>>>(buffer);`,
         "单流与跨流版本每轮逐元素核验 2x+1，包含 37 元素的尾块。输入输出使用独立固定页缓冲区，设备端轮用三个槽。Nsight Systems 为附加诊断工具。",
       benchmark:
         "同一标准输入下先预热一次，另测七次端到端墙钟时间，输出中位数与范围。结果校验与分配在计时区间外。",
-      status: gpuStatus,
+      status:
+        "TITAN Xp、nvcc 11.1.105、sm_61 已编译运行。单流与三流均通过逐元素检查，覆盖三个缓冲槽的多次复用与最后 37 个元素。各阶段在时间线上重叠了多少，仍需另行采集 trace。",
     },
     simulator: "streams",
-    quality: { ...gpuQuality, reviewed: true },
+    quality: checkedQuality,
   },
   {
     ...revision,
@@ -339,10 +340,10 @@ readBuffer<<<grid, block, 0, consumer>>>(buffer);`,
       status: "模型计算与命令行输入检查已运行。页面上的示例数值均来自假设输入。",
     },
     simulator: "roofline",
-    quality: { ...gpuQuality, reviewed: true, code: true },
+    quality: checkedQuality,
   },
   {
-    ...revision,
+    ...cudaRevision,
     id: "reduce",
     module: "04",
     title: "从原子加法到分层归约",
@@ -432,13 +433,14 @@ if (t == 0) partial[blockIdx.x] = scratch[0];`,
         "用 1、31、256、257、1,000,003 元素覆盖单元素、尾 warp、块边界、多轮归约。每种实现每轮都与 CPU 整数和比较。",
       benchmark:
         "四种路径均预热一次，event 覆盖设备端完整求和，七次取中位数。校验 D2H 与 CUB 初始化单列在区间外。",
-      status: gpuStatus,
+      status:
+        "TITAN Xp、nvcc 11.1.105、sm_61 已编译运行。四种实现分别跑五个长度，20 组输出均与 CPU 整数和相等。本次仅验数值，尚未运行额外的同步检查器。",
     },
     simulator: "reduce",
-    quality: { ...gpuQuality, reviewed: true },
+    quality: checkedQuality,
   },
   {
-    ...revision,
+    ...cudaRevision,
     id: "gemm",
     module: "04",
     title: "GEMM 的分块、复用与库基线",
@@ -577,10 +579,11 @@ __syncthreads();`,
         "比较逐输出点积、两块共享内存与 cuBLAS 三种实现。用整块对齐与三维均有余数的矩形输入，CPU double 为逐元素参考，输出预置 NaN。",
       benchmark:
         "每种方式先预热，七次 CUDA event 采样取中位数，含本次矩阵乘，分配与主机传输在区间外。这组小矩阵用于学习边界行为，可扩展形状检验吞吐。",
-      status: gpuStatus,
+      status:
+        "TITAN Xp、nvcc 11.1.105、sm_61 已编译运行。两种矩形、三条计算路径的全部输出均与 CPU FP64 参考相等。这里采用可精确表示的小幅二进制分数，常规随机 FP32 输入需另定误差容限。",
     },
     papers: ["megablocks"],
     simulator: "gemm",
-    quality: { ...gpuQuality, reviewed: true },
+    quality: checkedQuality,
   },
 ];

@@ -1,0 +1,256 @@
+.feature,
+.volume,
+.indexGroup,
+.example,
+.filters input,
+.filters select,
+.destinations a,
+.chapterNav a,
+.stepTab {
+  border: 1px solid var(--lab-line);
+  border-radius: 10px;
+}
+.feature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(1.3rem, 3vw, 2.6rem);
+  background: var(--lab-soft);
+}
+.feature h2,
+.volume h3 {
+  margin: 0.35rem 0;
+  font-size: clamp(1.4rem, 2.8vw, 2.15rem);
+  line-height: 1.25;
+}
+.feature p,
+.volume p,
+.caseText p {
+  max-width: 75ch;
+  line-height: 1.82;
+}
+.overline {
+  font-size: 0.86rem;
+  color: var(--lab-accent);
+  font-weight: 650;
+  margin: 0;
+}
+.cta {
+  padding: 0.7rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  border-radius: 8px;
+  background: var(--lab-ink);
+  color: var(--lab-paper);
+  font-weight: 600;
+  text-decoration: none;
+}
+.chapterNav,
+.destinations,
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.chapterNav a,
+.destinations a,
+.stepTab {
+  padding: 0.55rem 0.8rem;
+  color: var(--lab-accent);
+}
+.volume {
+  padding: clamp(1.1rem, 2.6vw, 2rem);
+  margin: 1rem 0;
+  scroll-margin-top: 6rem;
+}
+.volume a,
+.indexGroup a,
+.caseText a {
+  color: var(--lab-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.question {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0.75rem 0;
+}
+.example {
+  padding: 0.65rem 1.1rem;
+  background: var(--lab-soft);
+  margin: 1.1rem 0;
+}
+.example p {
+  margin: 0.3rem 0;
+}
+.volume details summary,
+.indexGroup summary {
+  cursor: pointer;
+  color: var(--lab-accent);
+  font-weight: 600;
+  min-height: 44px;
+  align-content: center;
+}
+.outcome {
+  font-size: 0.94rem;
+  color: var(--lab-muted);
+}
+.outcome b {
+  color: var(--lab-ink);
+  margin-right: 0.4rem;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+.filters label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+  flex: 1 1 14rem;
+}
+.filters input,
+.filters select {
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  background: var(--lab-paper);
+  color: var(--lab-ink);
+}
+.indexGroup {
+  padding: 0.2rem 0.95rem;
+  margin: 0.65rem 0;
+}
+.indexGroup li {
+  padding: 0.3rem 0;
+}
+.indexGroup li span,
+.indexGroup small {
+  color: var(--lab-muted);
+  font-weight: 400;
+  font-size: 0.9rem;
+  margin-left: 0.6rem;
+}
+.destinations {
+  margin-block: 1rem;
+}
+.caseText {
+  max-width: 76ch;
+  margin: 1.2rem 0;
+}
+.caseText h2 {
+  margin-top: 1.8rem;
+}
+.stepTab {
+  background: var(--lab-paper);
+  cursor: pointer;
+  font: inherit;
+  min-height: 42px;
+}
+.stepTab[aria-pressed="true"] {
+  background: var(--lab-ink);
+  color: var(--lab-paper);
+}
+.machine {
+  margin-block: 1.3rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.machine section {
+  background: var(--lab-soft);
+  border: 1px solid var(--lab-line);
+  padding: 1rem;
+  border-radius: 10px;
+  min-width: 0;
+}
+.machine h3 {
+  margin: 0;
+  color: var(--lab-accent);
+  font-size: 1.1rem;
+}
+.machine pre,
+.caseText pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+.caseText pre {
+  padding: 1rem;
+  border-radius: 8px;
+  background: var(--lab-soft);
+}
+.stepTitle {
+  font-size: 1.25rem;
+  margin: 1.5rem 0 0.5rem;
+}
+@media (max-width: 680px) {
+  .feature {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .machine {
+    grid-template-columns: 1fr;
+  }
+  .indexGroup li span {
+    display: block;
+    margin-left: 0;
+  }
+}
+
+.routes {
+  border-collapse: collapse;
+  width: 100%;
+  margin-block: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.routes caption {
+  text-align: left;
+  color: var(--lab-muted);
+  margin-bottom: 0.65rem;
+}
+.routes th,
+.routes td {
+  padding: 0.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--lab-line);
+}
+.routes th:first-child {
+  text-align: left;
+}
+.routes thead,
+.routes tfoot {
+  background: var(--lab-soft);
+}
+
+header.caseText {
+  max-width: 52rem;
+  margin: clamp(2rem, 5vw, 4.25rem) 0;
+}
+header.caseText h1 {
+  margin: 0.55rem 0 0.85rem;
+  font-size: clamp(2rem, 4.5vw, 3.8rem);
+  line-height: 1.16;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+.caseText h2 {
+  font-size: clamp(1.35rem, 2.3vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.caseText ol,
+.volume ol,
+.indexGroup ol {
+  list-style: decimal;
+  padding-inline-start: 1.6rem;
+  line-height: 1.8;
+}
+.caseText li + li,
+.volume ol li + li {
+  margin-top: 0.45rem;
+}

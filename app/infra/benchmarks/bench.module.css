@@ -1,0 +1,197 @@
+.section {
+  border-top: 1px solid var(--lab-line);
+  padding: clamp(1.5rem, 4vw, 3.3rem) 0;
+}
+.section h2 {
+  font-size: clamp(1.5rem, 2.7vw, 2.15rem);
+  line-height: 1.3;
+}
+.section h3 {
+  margin: 1.4rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+.section p {
+  margin: 0.65rem 0;
+  max-width: 78ch;
+  line-height: 1.8;
+}
+.section a {
+  color: var(--lab-accent);
+  text-underline-offset: 0.18em;
+  text-decoration: underline;
+}
+.section details {
+  margin: 0.85rem 0;
+}
+.section summary {
+  padding: 0.4rem 0;
+  color: var(--lab-accent);
+  font-weight: 620;
+}
+.section pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--lab-soft);
+  padding: 1rem;
+  border-radius: 6px;
+  color: var(--lab-ink);
+}
+.panel {
+  padding: clamp(0.8rem, 2vw, 1.45rem);
+  margin: 1rem 0;
+  border: 1px solid var(--lab-line);
+  border-radius: 12px;
+}
+.filters,
+.actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem 1.2rem;
+  flex-wrap: wrap;
+}
+.select {
+  display: grid;
+  width: fit-content;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--lab-muted);
+}
+.select select {
+  font-weight: 600;
+}
+.timings {
+  margin-block: 1rem;
+}
+.timings table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 0.95rem;
+}
+.timings caption {
+  text-align: left;
+  color: var(--lab-muted);
+  margin: 0 0 0.4rem;
+}
+.timings :is(th, td) {
+  border-bottom: 1px solid var(--lab-line);
+  padding: 0.6rem 0.35rem;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+.timings tbody th {
+  width: 41%;
+  font-weight: 550;
+}
+.track {
+  background: var(--lab-soft);
+  width: 100%;
+  display: block;
+  margin-top: 0.3rem;
+}
+.track i {
+  height: 5px;
+  display: block;
+  min-width: 1px;
+  background: var(--lab-accent);
+  border-radius: 5px;
+}
+.timings dl > div {
+  padding: 0.5rem 0;
+}
+.timings dt {
+  font-weight: 650;
+}
+.timings dd {
+  color: var(--lab-muted);
+  margin: 0.2rem 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.7;
+}
+.note {
+  color: var(--lab-muted);
+  font-size: 0.92rem;
+}
+.protocol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+.protocol article {
+  border-inline-start: 3px solid var(--lab-line);
+  padding-inline-start: 1rem;
+}
+.protocol h3 {
+  margin-top: 0;
+}
+.equation {
+  max-width: fit-content;
+  font-variant-numeric: tabular-nums;
+  border-left: 3px solid var(--lab-accent);
+  padding: 0.5rem 1rem;
+  white-space: pre-line;
+}
+.timeline {
+  border: 1px solid var(--lab-line);
+  border-radius: 8px;
+  margin: 1rem 0;
+  padding: 0.7rem 1rem;
+  list-style: none;
+  min-width: 0;
+}
+.timeline li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 0.6fr) minmax(8rem, 2fr) minmax(5.7rem, 0.5fr);
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem;
+}
+.timeline li + li {
+  border-top: 1px solid var(--lab-line);
+}
+.timeline i {
+  display: block;
+  background: var(--lab-accent);
+  height: 0.55rem;
+  border-radius: 0.3rem;
+  min-width: 2px;
+}
+.timeline small {
+  font-variant-numeric: tabular-nums;
+  color: var(--lab-muted);
+}
+.downloads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.8rem;
+}
+.downloads h3 {
+  font-size: 1rem;
+}
+.downloads a {
+  display: block;
+  width: fit-content;
+  padding: 0.2rem 0;
+  max-width: 100%;
+}
+.scope {
+  font-size: 0.92rem;
+  color: var(--lab-muted);
+}
+@media (max-width: 570px) {
+  .timeline li {
+    grid-template-columns: 1fr 5rem;
+    padding: 0.45rem 0;
+  }
+  .timeline li div {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    order: 3;
+  }
+  .timings table {
+    font-size: 0.82rem;
+  }
+  .timings :is(th, td) {
+    padding: 0.6rem 0.15rem;
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "experiment": "nccl-bucket-trace",
+  "bytes_per_rank": 1048576,
+  "buckets": 4,
+  "source_sha256": "4c7a919d084462d2159616c6fca7734922cd7fb95c464aca6c80a4cca1030fc1",
+  "collector_sha256": "ccd430031489e8921a877e0763bfd436d4d0ceb43131314bc5635794ab2a99f2",
+  "events": [
+    {
+      "rank": 0,
+      "bucket": 0,
+      "start_us": 7.795,
+      "duration_us": 42.466,
+      "name": "ncclKernel_AllReduce_RING_LL_Sum_float(ncclDevComm*, unsigned long, ncclWork*)",
+      "grid": [2, 1, 1],
+      "block": [288, 1, 1]
+    },
+    {
+      "rank": 0,
+      "bucket": 1,
+      "start_us": 50.933,
+      "duration_us": 42.785,
+      "name": "ncclKernel_AllReduce_RING_LL_Sum_float(ncclDevComm*, unsigned long, ncclWork*)",
+      "grid": [2, 1, 1],
+      "block": [288, 1, 1]
+    },
+    {
+      "rank": 0,
+      "bucket": 2,
+      "start_us": 94.358,
+      "duration_us": 42.402,
+      "name": "ncclKernel_AllReduce_RING_LL_Sum_float(ncclDevComm*, unsigned long, ncclWork*)",
+      "grid": [2, 1, 1],
+      "block": [288, 1, 1]
+    },
+    {
+      "rank": 0,
+      "bucket": 3,
+      "start_us": 137.368,
+      "duration_us": 42.817,
+      "name": "ncclKernel_AllReduce_RING_LL_Sum_float(ncclDevComm*, unsigned long, ncclWork*)",
+      "grid": [2, 1, 1],
+      "block": [288, 1, 1]
+    },
+    {
+      "rank": 1,
+      "bucket": 0,
+      "start_us": 0.0,
+      "duration_us": 49.794,
+      "name": "ncclKernel_AllReduce_RING_LL_Sum_float(ncclDevComm*, unsigned long, ncclWork*)",
+      "grid": [2, 1, 1],
+      "block": [288, 1, 1]
+    },
+    {
+      "rank": 1,
+      "bucket": 1,
+      "start_us": 50.306,
+      "duration_us": 42.978,
+      "name": "ncclKernel_AllReduce_RING_LL_Sum_float(ncclDevComm*, unsigned long, ncclWork*)",
+      "grid": [2, 1, 1],
+      "block": [288, 1, 1]
+    },
+    {
+      "rank": 1,
+      "bucket": 2,
+      "start_us": 93.828,
+      "duration_us": 42.529,
+      "name": "ncclKernel_AllReduce_RING_LL_Sum_float(ncclDevComm*, unsigned long, ncclWork*)",
+      "grid": [2, 1, 1],
+      "block": [288, 1, 1]
+    },
+    {
+      "rank": 1,
+      "bucket": 3,
+      "start_us": 137.125,
+      "duration_us": 42.466,
+      "name": "ncclKernel_AllReduce_RING_LL_Sum_float(ncclDevComm*, unsigned long, ncclWork*)",
+      "grid": [2, 1, 1],
+      "block": [288, 1, 1]
+    }
+  ]
+}

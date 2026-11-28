@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "experiment": "cuda-course-correctness",
+  "utc": "2026-11-28T04:33:02Z",
+  "environment": {
+    "device": "NVIDIA TITAN Xp",
+    "os": "Linux",
+    "driver": "550.144.03",
+    "compiler": "nvcc 11.1.105",
+    "arch": "sm_61"
+  },
+  "scope": "每个可执行文件在同一张 GPU 上顺序运行一次，保留程序实际打印的 PASS 行前缀。原程序同时打印的计时字段已移除。本记录发布数值正确性，仅覆盖所列输入、实现与工具链。",
+  "checks": [
+    {
+      "course": "cuda-model",
+      "source": "/infra-labs/cuda-model.cu",
+      "source_sha256": "e01396eb6a469baf6d03e8b6c32893d23f8bb37df6e17ff61c8116337cf2895d",
+      "compile": "nvcc -O3 -std=c++17 -arch=sm_61 -lineinfo cuda-model.cu -o cuda-model",
+      "execute": "./cuda-model",
+      "exit_code": 0,
+      "reference": "FP32，128 线程/块。每个有效下标的输出与 a[i] + b[i] 精确相等。",
+      "pass_prefixes": [
+        "PASS n=1 blocks=1",
+        "PASS n=128 blocks=1",
+        "PASS n=129 blocks=2",
+        "PASS n=1003 blocks=8",
+        "PASS n=1048579 blocks=8193"
+      ]
+    },
+    {
+      "course": "reduce",
+      "source": "/infra-labs/reduce.cu",
+      "source_sha256": "2065239c82df6c6bc68cf4f1de88b32e5a449197db8d9631f0140c663ae862ba",
+      "compile": "nvcc -O3 -std=c++17 -arch=sm_61 -lineinfo reduce.cu -o reduce",
+      "execute": "./reduce",
+      "exit_code": 0,
+      "reference": "固定有符号 int32 输入。原子加、共享内存树、warp shuffle 和 CUB 每次计算的标量均与 CPU int64 累加精确相等。",
+      "pass_prefixes": [
+        "PASS n=1 atomic",
+        "PASS n=1 shared tree",
+        "PASS n=1 warp shuffle",
+        "PASS n=1 CUB",
+        "PASS n=31 atomic",
+        "PASS n=31 shared tree",
+        "PASS n=31 warp shuffle",
+        "PASS n=31 CUB",
+        "PASS n=256 atomic",
+        "PASS n=256 shared tree",
+        "PASS n=256 warp shuffle",
+        "PASS n=256 CUB",
+        "PASS n=257 atomic",
+        "PASS n=257 shared tree",
+        "PASS n=257 warp shuffle",
+        "PASS n=257 CUB",
+        "PASS n=1000003 atomic",
+        "PASS n=1000003 shared tree",
+        "PASS n=1000003 warp shuffle",
+        "PASS n=1000003 CUB"
+      ]
+    },
+    {
+      "course": "gemm",
+      "source": "/infra-labs/gemm.cu",
+      "source_sha256": "7b29f76fc83a4d9accf25a4475a9b12387a779c4bcd4b3b662b74dc593b2a44b",
+      "compile": "nvcc -O3 -std=c++17 -arch=sm_61 -lineinfo gemm.cu -lcublas -o gemm",
+      "execute": "./gemm",
+      "exit_code": 0,
+      "reference": "FP32 小幅二进制分数输入。逐线程、16×16 分块及 pedantic cuBLAS SGEMM 的每个结果均与 CPU FP64 精确参考相等。",
+      "pass_prefixes": [
+        "PASS M=128 N=256 K=192 dot",
+        "PASS M=128 N=256 K=192 tiled",
+        "PASS M=128 N=256 K=192 cuBLAS SGEMM pedantic",
+        "PASS M=259 N=269 K=263 dot",
+        "PASS M=259 N=269 K=263 tiled",
+        "PASS M=259 N=269 K=263 cuBLAS SGEMM pedantic"
+      ]
+    },
+    {
+      "course": "memory-access",
+      "source": "/infra-labs/memory-access.cu",
+      "source_sha256": "2a7a91a46af3a555b1bd005355728778f0d0b602e0dfcaa1e65dee05805c8a4b",
+      "compile": "nvcc -O3 -std=c++17 -arch=sm_61 -lineinfo memory-access.cu -o memory-access",
+      "execute": "./memory-access",
+      "exit_code": 0,
+      "reference": "直接转置、32×32 共享内存 tile、32×33 补齐 tile 的每个输出均与 CPU 转置核对；两个矩阵中后一组行、列均不能被 32 整除。",
+      "pass_prefixes": [
+        "PASS 2048x3072 direct",
+        "PASS 2048x3072 tile[32][32]",
+        "PASS 2048x3072 tile[32][33]",
+        "PASS 2051x3075 direct",
+        "PASS 2051x3075 tile[32][32]",
+        "PASS 2051x3075 tile[32][33]"
+      ]
+    },
+    {
+      "course": "streams",
+      "source": "/infra-labs/streams.cu",
+      "source_sha256": "5d0f192decc341c4a085a21ca275591fca34d97216343f6e34ba5baef6164217",
+      "compile": "nvcc -O3 -std=c++17 -arch=sm_61 -lineinfo streams.cu -o streams",
+      "execute": "./streams",
+      "exit_code": 0,
+      "reference": "单流和三流 event 依赖链均等待最后一次 D2H 完成，逐元素对照 2*x+1。输入为 12×262144 + 37 个 FP32 元素，三槽循环复用。",
+      "pass_prefixes": ["PASS one stream", "PASS three streams"]
+    }
+  ]
+}

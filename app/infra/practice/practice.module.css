@@ -1,0 +1,155 @@
+.downloads,
+.actions,
+.examHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem 1rem;
+}
+.downloads a,
+.exam button {
+  border: 1px solid var(--lab-accent);
+  border-radius: 6px;
+  padding: 0.55rem 0.85rem;
+  color: var(--lab-accent);
+  background: var(--lab-paper);
+  cursor: pointer;
+}
+.exam button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.tier {
+  margin-top: 1.8rem;
+}
+.tasks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 0.6rem;
+}
+.tasks article {
+  border: 1px solid var(--lab-line);
+  border-radius: 10px;
+  padding: 1.2rem;
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+}
+.tasks h4 {
+  font-size: 1.18rem;
+  margin: 0;
+}
+.tasks p,
+.exam p,
+.solutions p {
+  line-height: 1.7;
+}
+.tasks code,
+.tasks pre {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.87rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  width: fit-content;
+  margin: 0;
+}
+.tasks code,
+.tasks pre,
+.example {
+  background: var(--lab-soft);
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.3rem;
+}
+.tasks a,
+.solutions a,
+.explanation a {
+  color: var(--lab-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.tasks summary,
+.solutions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.solutions {
+  padding: 1rem;
+  border: 1px solid var(--lab-line);
+  margin-top: 1rem;
+  border-radius: 0.4rem;
+}
+.solutions p,
+.solutions a,
+.tasks details p {
+  margin-block-start: 0.55rem;
+}
+.exam {
+  margin-top: 1rem;
+  max-width: 57rem;
+}
+.examHead label {
+  font-weight: 650;
+}
+.meta,
+.examHead span {
+  color: var(--lab-muted);
+}
+.exam .meta {
+  margin: 0.65rem 0 1.4rem;
+}
+.question {
+  border: 0;
+  border-top: 1px solid var(--lab-line);
+  padding: 1rem 0 1.5rem;
+  margin: 0;
+  min-width: 0;
+}
+.question legend {
+  font-weight: 650;
+  line-height: 1.8;
+  padding: 0;
+}
+.question legend span {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--lab-muted);
+}
+.options {
+  display: grid;
+  gap: 0.3rem;
+}
+.options label,
+.numeric {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.options input[type="radio"] {
+  min-height: 0;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  accent-color: var(--lab-accent);
+}
+.options label {
+  min-height: 2.65rem;
+  cursor: pointer;
+}
+.numeric input {
+  width: 8rem;
+}
+.explanation {
+  border-left: 3px solid var(--lab-accent);
+  padding: 0.65rem 0.9rem;
+  margin-top: 0.7rem;
+  background: var(--lab-soft);
+}
+.score {
+  margin: 0.4rem 0 1rem;
+}
+@media (max-width: 720px) {
+  .tasks {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "experiment": "ddp-buckets",
+  "utc": "2026-11-28T04:21:32.687085+00:00",
+  "source_sha256": "81abf263f2de95e5c29fd99b1ba59bb0d20728bcdb53103c01459320b51b4c0e",
+  "environment": {
+    "os": "Darwin",
+    "architecture": "arm64",
+    "hardware": "Apple M5",
+    "torch": "2.9.0",
+    "backend": "gloo",
+    "ranks": 2,
+    "threads_per_rank": 1
+  },
+  "timing": {
+    "warmup_per_variant": 4,
+    "samples_per_variant": 9,
+    "clock": "maximum of rank-local synchronized-entry backward wall times",
+    "scope": "forward excluded; native DDP timed; hook trace recorded separately",
+    "order": "alternating caps each round"
+  },
+  "model": {
+    "layers": 8,
+    "width": 256,
+    "batch_per_rank": 32,
+    "dtype": "float32",
+    "gradient_bytes_per_rank": 2097152
+  },
+  "cases": [
+    {
+      "bucket_cap_mb": 0.25,
+      "samples_ms": [
+        1.848292, 2.316792, 2.280834, 1.854375, 2.131375, 2.597833, 1.477417, 1.822292,
+        1.380584
+      ],
+      "max_abs_error": 6.821210263296962e-13,
+      "trace_by_rank": [
+        [
+          {
+            "bucket": 0,
+            "bytes": 262144,
+            "ready_ms": 0.053458,
+            "done_ms": 0.664458
+          },
+          {
+            "bucket": 1,
+            "bytes": 262144,
+            "ready_ms": 0.08975,
+            "done_ms": 0.817417
+          },
+          {
+            "bucket": 2,
+            "bytes": 262144,
+            "ready_ms": 0.122917,
+            "done_ms": 1.239042
+          },
+          {
+            "bucket": 3,
+            "bytes": 262144,
+            "ready_ms": 0.153375,
+            "done_ms": 1.415625
+          },
+          {
+            "bucket": 4,
+            "bytes": 262144,
+            "ready_ms": 0.18525,
+            "done_ms": 1.788583
+          },
+          {
+            "bucket": 5,
+            "bytes": 262144,
+            "ready_ms": 0.216583,
+            "done_ms": 1.950958
+          },
+          {
+            "bucket": 6,
+            "bytes": 262144,
+            "ready_ms": 0.24775,
+            "done_ms": 2.498125
+          },
+          {
+            "bucket": 7,
+            "bytes": 262144,
+            "ready_ms": 0.2695,
+            "done_ms": 2.593708
+          }
+        ],
+        [
+          {
+            "bucket": 0,
+            "bytes": 262144,
+            "ready_ms": 0.054958,
+            "done_ms": 0.622416
+          },
+          {
+            "bucket": 1,
+            "bytes": 262144,
+            "ready_ms": 0.097791,
+            "done_ms": 0.740541
+          },
+          {
+            "bucket": 2,
+            "bytes": 262144,
+            "ready_ms": 0.130666,
+            "done_ms": 1.201
+          },
+          {
+            "bucket": 3,
+            "bytes": 262144,
+            "ready_ms": 0.160708,
+            "done_ms": 1.384125
+          },
+          {
+            "bucket": 4,
+            "bytes": 262144,
+            "ready_ms": 0.190083,
+            "done_ms": 1.772625
+          },
+          {
+            "bucket": 5,
+            "bytes": 262144,
+            "ready_ms": 0.221541,
+            "done_ms": 2.04775
+          },
+          {
+            "bucket": 6,
+            "bytes": 262144,
+            "ready_ms": 0.2545,
+            "done_ms": 2.451541
+          },
+          {
+            "bucket": 7,
+            "bytes": 262144,
+            "ready_ms": 0.280541,
+            "done_ms": 2.6905
+          }
+        ]
+      ]
+    },
+    {
+      "bucket_cap_mb": 8.0,
+      "samples_ms": [
+        1.366, 1.431542, 1.352625, 1.36625, 1.624125, 0.913, 1.455125, 1.528625,
+        0.966125
+      ],
+      "max_abs_error": 6.821210263296962e-13,
+      "trace_by_rank": [
+        [
+          {
+            "bucket": 0,
+            "bytes": 2097152,
+            "ready_ms": 0.211917,
+            "done_ms": 1.293167
+          }
+        ],
+        [
+          {
+            "bucket": 0,
+            "bytes": 2097152,
+            "ready_ms": 0.215667,
+            "done_ms": 1.510584
+          }
+        ]
+      ]
+    }
+  ]
+}

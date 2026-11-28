@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "experiment": "cuda-attention-trace",
+  "length": 1024,
+  "source_sha256": "4778684abb3d52188975085c373338bf2376062dc45319d7b6b6535a299e3652",
+  "collector_sha256": "44fc8a62c0b7a24d98c077531995aa4732a6d8809112a1328abe64cd70b91513",
+  "events": [
+    {
+      "stage": "QK",
+      "name": "maxwell_sgemm_128x64_tn",
+      "start_us": 0.0,
+      "duration_us": 70.914,
+      "grid": [8, 16, 4],
+      "block": [128, 1, 1],
+      "registers_per_thread": 120
+    },
+    {
+      "stage": "softmax",
+      "name": "normalize(float*, int)",
+      "start_us": 71.714,
+      "duration_us": 125.317,
+      "grid": [4096, 1, 1],
+      "block": [128, 1, 1],
+      "registers_per_thread": 17
+    },
+    {
+      "stage": "PV",
+      "name": "maxwell_sgemm_128x64_nn",
+      "start_us": 197.767,
+      "duration_us": 159.173,
+      "grid": [1, 16, 4],
+      "block": [128, 1, 1],
+      "registers_per_thread": 120
+    },
+    {
+      "stage": "tiled",
+      "name": "tiled(float const *, float const *, float const *, float*, int)",
+      "start_us": 357.708,
+      "duration_us": 929.314,
+      "grid": [256, 4, 1],
+      "block": [128, 1, 1],
+      "registers_per_thread": 31
+    }
+  ]
+}

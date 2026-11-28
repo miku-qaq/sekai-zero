@@ -92,7 +92,7 @@ export const kernelStudio: Lesson[] = [
       ),
       section("L3", "测试后备路径是否真的可用", [
         "在兼容 GPU 与驱动上，分别正常运行，再单次以 CUDA_FORCE_PTX_JIT=1 ./portable 运行，以检验强制走 PTX 时是否还能完成数值自检。记录驱动、设备和两份文件的段列表。若库依赖也含设备代码，强制 JIT 的结果可能同时受依赖影响。",
-        "换代时没有可用机器码且包内也缺少兼容 PTX，启动阶段可能报告 no kernel image。应补齐目标重新构建。PTX JIT 首次运行还可能含编译耗时，比较稳态前先预热。本课列出复现步骤，本次没有 NVIDIA 工具链或 GPU 实测。",
+        "换代时没有可用机器码且包内也缺少兼容 PTX，启动阶段可能报告 no kernel image。应补齐目标重新构建。PTX JIT 首次运行还可能含编译耗时，比较稳态前先预热。本课给出 compute_80 的构建与检查步骤。本站在 sm_61 上运行的 CUDA 正确性实验覆盖另一种目标架构，此处跨架构兼容性与 JIT 时间仍需在各自设备上验证。",
       ]),
     ],
     mentor:
@@ -298,14 +298,14 @@ export const kernelStudio: Lesson[] = [
     goals: ["区分原子性、顺序、作用域和进度", "写出共享 payload 的发布与接收条件"],
     sections: [
       section("L1", "一个原子操作只直接保护它操作的位置", [
-        "令两个线程同时给计数器加一。非原子的读、加、写可能都读到旧值 0，最后只有 1。原子 fetch_add 能让每次更新获得确定的顺序，最终为 2。若任务只是统计数量，并在整个 kernel 完成后由主机读取，就可以在匹配的作用域内采用 relaxed 计数。",
+        "两个线程同时更新一个普通计数器且未同步，会在 CUDA C++ 内存模型中形成数据竞争，程序行为未定义。在纸上把读、加、写拆开，两条路径都读到旧值 0 的交错可以说明一次更新怎样丢失，但这张图无法枚举真实程序的输出。若初值为 0，每个线程都在匹配作用域内执行一次原子 fetch_add(1)，两个更新按这个对象的修改次序生效，完成后得到 2。哪个线程先更新由具体执行决定。若任务只是统计数量，并在整个 kernel 完成后由主机读取，就可以在匹配的作用域内采用 relaxed 计数。",
         "现在换成生产者先写 payload=42，再用 ready 通知消费者。ready 的值和 payload 是不同位置。只证明 ready 的写入是原子的，尚未证明读取 ready 的线程能按预期读到新 payload。",
       ]),
       section(
         "L2",
         "沿着一对 release 与 acquire 画出先后关系",
         [
-          "假设 ready 用 cuda::atomic<int, cuda::thread_scope_device> 表示，初值 0，生产者与消费者在同一设备且共享数据。生产者写 payload 后做 release store 1；消费者 acquire load 读到这个发布的 1 之后才读 payload。生产者先前的写入通过这对操作建立 happens-before 关系。",
+          "假设 ready 用 cuda::atomic<int, cuda::thread_scope_device> 表示，初值 0，生产者与消费者在同一设备、同一内存同步域且共享数据。生产者写 payload 后做 release store 1；消费者 acquire load 读到这个发布的 1 之后才读 payload。生产者先前的写入通过这对操作建立 happens-before 关系。",
           "若消费者读到旧值 0，它应返回或另行重试，不能先读 payload 再事后检查标记。若作用域只覆盖 block 而参与者分属两个 block，作用域也不匹配。重复复用同一缓冲槽还需保证旧消费者未读完之前不被新一轮覆写。",
         ],
         {

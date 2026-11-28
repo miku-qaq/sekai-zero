@@ -51,6 +51,17 @@ function PaperCard({ paper }: { paper: Paper }) {
         <a className={styles.primaryLink} href={paper.url}>
           论文原文 <span aria-hidden="true">↗</span>
         </a>
+        {["ddp", "flashattention"].includes(paper.id) && (
+          <a
+            className={styles.inlineLink}
+            href={sitePath(
+              "/infra/benchmarks/#" +
+                (paper.id === "ddp" ? "ddp-backward" : "attention"),
+            )}
+          >
+            复现论文机制 · 原始数据与复跑代码
+          </a>
+        )}
         {paper.code && (
           <a className={styles.inlineLink} href={paper.code}>
             项目源码 <span aria-hidden="true">↗</span>

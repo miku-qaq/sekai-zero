@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "experiment": "attention-tiles",
+  "utc": "2026-11-28T04:14:26.085263+00:00",
+  "source_sha256": "aca6dfbcdf43a195fbc6cee704fce3cbe6f6de2f5f57f666fdace94c700d7f50",
+  "environment": {
+    "python": "3.12.15",
+    "torch": "2.9.0",
+    "os": "Darwin",
+    "os_version": "27.3",
+    "architecture": "arm64",
+    "cpu_threads": 1
+  },
+  "timing": {
+    "warmup_per_variant": 3,
+    "samples_per_variant": 9,
+    "clock": "synchronized host perf_counter_ns",
+    "order": "alternating dense/tiled order",
+    "seed": 41
+  },
+  "cases": [
+    {
+      "device": "mps",
+      "hardware": "Apple M5",
+      "length": 512,
+      "heads": 4,
+      "head_dim": 32,
+      "batch": 1,
+      "dtype": "float32",
+      "tile_q": 128,
+      "tile_k": 128,
+      "max_abs_error": {
+        "dense": 4.6689373611741303e-7,
+        "tiled": 2.7246774847444755e-7
+      },
+      "largest_score_tensor_bytes": {
+        "dense": 4194304,
+        "tiled": 262144
+      },
+      "samples_ms": {
+        "dense": [
+          0.915666, 0.52675, 0.504959, 0.507833, 0.481333, 0.385292, 0.396458, 0.419958,
+          0.396417
+        ],
+        "tiled": [
+          2.67025, 3.0275, 2.683917, 2.725375, 2.742417, 2.372416, 2.408208, 2.479583,
+          2.365375
+        ]
+      }
+    },
+    {
+      "device": "mps",
+      "hardware": "Apple M5",
+      "length": 1024,
+      "heads": 4,
+      "head_dim": 32,
+      "batch": 1,
+      "dtype": "float32",
+      "tile_q": 128,
+      "tile_k": 128,
+      "max_abs_error": {
+        "dense": 5.232246081399161e-7,
+        "tiled": 1.5033222053317807e-7
+      },
+      "largest_score_tensor_bytes": {
+        "dense": 16777216,
+        "tiled": 262144
+      },
+      "samples_ms": {
+        "dense": [
+          1.289375, 1.65825, 1.429542, 1.587, 1.0655, 1.644708, 1.18125, 1.640625,
+          1.671875
+        ],
+        "tiled": [
+          8.955584, 8.985584, 9.056792, 9.969792, 9.002958, 9.350875, 9.134417,
+          8.948667, 8.974709
+        ]
+      }
+    },
+    {
+      "device": "cpu",
+      "hardware": "Apple M5",
+      "length": 128,
+      "heads": 4,
+      "head_dim": 32,
+      "batch": 1,
+      "dtype": "float32",
+      "tile_q": 128,
+      "tile_k": 128,
+      "max_abs_error": {
+        "dense": 3.8670629959325353e-7,
+        "tiled": 4.800354743705881e-7
+      },
+      "largest_score_tensor_bytes": {
+        "dense": 262144,
+        "tiled": 262144
+      },
+      "samples_ms": {
+        "dense": [
+          0.092833, 0.080792, 0.08275, 0.080208, 0.082709, 0.080209, 0.08275, 0.080083,
+          0.082167
+        ],
+        "tiled": [
+          0.0905, 0.100167, 0.091375, 0.099583, 0.091125, 0.099292, 0.090833, 0.099458,
+          0.090792
+        ]
+      }
+    },
+    {
+      "device": "cpu",
+      "hardware": "Apple M5",
+      "length": 512,
+      "heads": 4,
+      "head_dim": 32,
+      "batch": 1,
+      "dtype": "float32",
+      "tile_q": 128,
+      "tile_k": 128,
+      "max_abs_error": {
+        "dense": 4.966960585051083e-7,
+        "tiled": 2.4266542608675223e-7
+      },
+      "largest_score_tensor_bytes": {
+        "dense": 4194304,
+        "tiled": 262144
+      },
+      "samples_ms": {
+        "dense": [
+          1.09475, 1.079417, 1.088584, 1.132875, 1.093083, 1.080333, 1.09425, 1.077708,
+          1.091959
+        ],
+        "tiled": [
+          1.404041, 1.363042, 1.353708, 1.360916, 1.381292, 1.425166, 1.359791, 1.368,
+          1.365417
+        ]
+      }
+    },
+    {
+      "device": "cpu",
+      "hardware": "Apple M5",
+      "length": 1024,
+      "heads": 4,
+      "head_dim": 32,
+      "batch": 1,
+      "dtype": "float32",
+      "tile_q": 128,
+      "tile_k": 128,
+      "max_abs_error": {
+        "dense": 4.636199633645255e-7,
+        "tiled": 1.4773526144096216e-7
+      },
+      "largest_score_tensor_bytes": {
+        "dense": 16777216,
+        "tiled": 262144
+      },
+      "samples_ms": {
+        "dense": [
+          4.59, 4.530667, 4.46525, 4.527542, 4.478042, 4.528167, 4.432042, 4.507083,
+          4.476667
+        ],
+        "tiled": [
+          5.499, 5.456333, 5.474417, 5.541459, 5.45325, 5.45275, 5.561, 5.545375,
+          5.483542
+        ]
+      }
+    },
+    {
+      "device": "mps",
+      "hardware": "Apple M5",
+      "length": 128,
+      "heads": 4,
+      "head_dim": 32,
+      "batch": 1,
+      "dtype": "float32",
+      "tile_q": 128,
+      "tile_k": 128,
+      "max_abs_error": {
+        "dense": 3.8670629959325353e-7,
+        "tiled": 5.396401191459788e-7
+      },
+      "largest_score_tensor_bytes": {
+        "dense": 262144,
+        "tiled": 262144
+      },
+      "samples_ms": {
+        "dense": [
+          0.874375, 0.492458, 0.535333, 0.451208, 0.465833, 0.524833, 0.4925, 0.448,
+          0.48575
+        ],
+        "tiled": [
+          0.758125, 0.672333, 0.71375, 0.621708, 0.558667, 0.616042, 0.635, 0.625917,
+          0.6385
+        ]
+      }
+    }
+  ]
+}
