@@ -44,6 +44,7 @@ class Model:
     def __init__(self):
         self.groups = defaultdict(lambda: defaultdict(Primitive))
         self.transforms = {}
+        self.variants = {}
         self.materials = {}
 
     def material(self, name, color, metal=0.0, roughness=0.45, texture=None,
@@ -63,11 +64,13 @@ class Model:
         self.materials[name] = data, texture
         return name
 
-    def write(self, output):
+    def write(self, output, *, title="ROG Astral RTX 5080 Hatsune Miku Edition",
+              credit="Product design & gallery imagery: ASUS ROG. Printed artwork: Art by Hanasa © CFM. Fan-made exhibit geometry: SEKAI / 00.",
+              metres_per_unit=0.1):
         blob = bytearray()
-        doc = {"asset": {"version": "2.0", "generator": "SEKAI / 00 Astral exhibit",
-                         "copyright": "Product design & gallery imagery: ASUS ROG. Printed artwork: Art by Hanasa © CFM. Fan-made exhibit geometry: SEKAI / 00."},
-               "scene": 0, "scenes": [{"name": "ROG Astral RTX 5080 Hatsune Miku Edition", "nodes": []}],
+        doc = {"asset": {"version": "2.0", "generator": "SEKAI / 00 hardware collection",
+                         "copyright": credit},
+               "scene": 0, "scenes": [{"name": title, "nodes": []}],
                "nodes": [], "meshes": [], "accessors": [], "bufferViews": [], "materials": []}
 
         def view(data, target=None):
@@ -109,6 +112,11 @@ class Model:
         if texture_ids:
             doc["samplers"] = [{"minFilter": 9987, "magFilter": 9729, "wrapS": 33071, "wrapT": 33071}]
 
+        if self.variants:
+            variant_names = list(dict.fromkeys(n for choices in self.variants.values() for n in choices))
+            doc["extensionsUsed"] = ["KHR_materials_variants"]
+            doc["extensions"] = {"KHR_materials_variants": {"variants": [{"name": n} for n in variant_names]}}
+
         for name, primitives in self.groups.items():
             mesh = {"name": name, "primitives": []}
             for material, primitive in primitives.items():
@@ -122,12 +130,16 @@ class Model:
                 component = 5123 if len(verts) < 65536 else 5125
                 mesh["primitives"].append({"attributes": attributes, "material": mat_ids[material],
                                            "indices": accessor(primitive.indices, component, "SCALAR", 34963)})
+                if material in self.variants:
+                    mappings = [{"material": mat_ids[target], "variants": [variant_names.index(choice)]}
+                                for choice, target in self.variants[material].items()]
+                    mesh["primitives"][-1]["extensions"] = {"KHR_materials_variants": {"mappings": mappings}}
             node = {"name": name, "mesh": len(doc["meshes"]), **self.transforms.get(name, {})}
             doc["scenes"][0]["nodes"].append(len(doc["nodes"]))
             doc["nodes"].append(node)
             doc["meshes"].append(mesh)
         # Work in decimetres while authoring; glTF exports real-world metres.
-        root = {"name": "Astral RTX 5080 · 1 unit = 1 metre", "scale": [.1, .1, .1],
+        root = {"name": title, "scale": [metres_per_unit] * 3,
                 "children": doc["scenes"][0]["nodes"]}
         doc["scenes"][0]["nodes"] = [len(doc["nodes"])]
         doc["nodes"].append(root)

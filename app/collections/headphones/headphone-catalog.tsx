@@ -1,5 +1,7 @@
 "use client";
 
+import { CollectionLink } from "../collection-link";
+
 import Image from "next/image";
 import { useState } from "react";
 import { headphoneCollection } from "@/content/headphones";
@@ -120,6 +122,10 @@ export function HeadphoneCatalog() {
                 {entry.edition ? (
                   <p className={styles.edition}>{entry.edition}</p>
                 ) : null}
+                <CollectionLink href={`/collections/models/${entry.id}/`}>
+                  查看 3D 模型
+                </CollectionLink>
+                {" · "}
                 <a href={entry.sourceUrl} target="_blank" rel="noopener noreferrer">
                   {entry.brand} 官方
                   <span className="sr-only">（将在新标签页打开）</span>

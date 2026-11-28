@@ -10,7 +10,7 @@ import styles from "./exhibit.module.css";
 export const dynamic = "force-static";
 const title = exhibit.name + " " + exhibit.edition + " · 3D 展柜";
 const description =
-  "旋转与放大 ROG 夜神 RTX 5080 初音未来联名显卡，近看三枚正面风扇、第四枚背扇和金属背板上的角色印刷。";
+  "旋转与放大 ROG 夜神 RTX 5080 国行联名显卡，近看金属背板上的 RO姬与初音未来、正面三枚风扇和第四枚背扇。";
 export const metadata: Metadata = {
   title,
   description,
@@ -26,7 +26,9 @@ export default function AstralExhibitPage() {
         <nav className={styles.crumb} aria-label="展品位置">
           <CollectionLink href="/collections/">奇妙收藏馆</CollectionLink>
           <span aria-hidden="true">/</span>
-          <CollectionLink href="/collections/devices/">设备收藏</CollectionLink>
+          <CollectionLink href="/collections/models/#rog">
+            RO姬 × 初音未来
+          </CollectionLink>
           <span aria-hidden="true">/</span>
           <span aria-current="page">3D 展柜</span>
         </nav>
@@ -40,7 +42,8 @@ export default function AstralExhibitPage() {
           <div className={styles.about}>
             <h2 id="astral-details">展品档案</h2>
             <p>
-              从两枚黑色风扇沿着青绿色金属外框看向卡尾，第三枚风扇换成了初音绿。翻到背面，同色的第四枚风扇与初音未来的双马尾立绘并排，侧边的一道粉色灯带把两面连起来。
+              这块国行背板的左边是红黑配色的 RO姬，右边是青发初音。黑色 X
+              形压架把两人隔开，第四枚风扇露在卡尾。切到「风扇面」可以看见另外三枚轴流风扇，点「风扇演示」让四枚转子一起转动。
             </p>
           </div>
           <dl className={styles.specs}>
@@ -63,17 +66,22 @@ export default function AstralExhibitPage() {
         </section>
         <footer className={styles.credit}>
           <p>
-            收藏馆依据公开产品图制作的外观模型。外观与标识归相应权利人，卡面插画署名为
-            Art by Hanasa © CFM。
+            收藏馆依据 ROG
+            中国大陆产品介绍图重建双人背板。结构细节按图估算，产品与角色版权归 ASUS ROG
+            与 Crypton Future Media 等相应权利人。
           </p>
           <p>
             <a href={sitePath("/models/astral-miku.glb")} download="astral-miku.glb">
               下载 3D 模型（GLB）
             </a>
             <span aria-hidden="true"> · </span>
-            <a href={exhibit.gallery}>ROG 官方图库</a>
+            <a href={exhibit.backplate}>国行双人背板参考图</a>
             <span aria-hidden="true"> · </span>
             <a href={exhibit.specs}>产品规格</a>
+            <span aria-hidden="true"> · </span>
+            <CollectionLink href="/collections/models/miku-x870e/">
+              下一件 · ROG Strix X870E-H →
+            </CollectionLink>
           </p>
         </footer>
       </article>

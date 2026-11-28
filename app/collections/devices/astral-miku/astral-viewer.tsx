@@ -3,25 +3,48 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { sitePath } from "@/lib/site-path";
-import type { AstralControls, AstralView } from "./astral-scene";
+import type { AstralControls, AstralSelection, AstralView } from "./astral-scene";
 import styles from "./astral-viewer.module.css";
 
-const views: { id: AstralView; label: string }[] = [
+const cardViews: { id: AstralView; label: string }[] = [
   { id: "studio", label: "斜前方" },
   { id: "front", label: "风扇面" },
-  { id: "back", label: "背板" },
+  { id: "back", label: "双人背板" },
   { id: "rail", label: "灯带侧" },
   { id: "ports", label: "接口" },
 ];
 
-export function AstralViewer() {
+const modelViews: typeof cardViews = [
+  { id: "studio", label: "展台视角" },
+  { id: "front", label: "正面" },
+  { id: "back", label: "背面" },
+  { id: "rail", label: "顶部" },
+  { id: "ports", label: "侧面" },
+];
+
+type Props = {
+  slug?: string;
+  name?: string;
+  angles?: readonly [number, number, number];
+};
+
+export function AstralViewer({
+  slug = "astral-miku",
+  name = "ROG 夜神 RTX 5080",
+  angles,
+}: Props) {
+  const isCard = slug === "astral-miku";
+  const views = isCard ? cardViews : modelViews;
+  const initialView = isCard ? "back" : "studio";
   const canvas = useRef<HTMLCanvasElement>(null);
   const shadow = useRef<HTMLDivElement>(null);
   const controls = useRef<AstralControls | null>(null);
   const helpId = useId();
   const [state, setState] = useState<"loading" | "ready" | "fallback">("loading");
-  const [view, setView] = useState<AstralView | "free">("studio");
+  const [view, setView] = useState<AstralSelection>(initialView);
   const [spinning, setSpinning] = useState(false);
+  const [artworkModel, setArtworkModel] = useState<string | null>(null);
+  const [roji, setRoji] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -37,14 +60,18 @@ export function AstralViewer() {
         mounted = mountAstralScene(
           surface,
           shade,
-          sitePath("/models/astral-miku.glb"),
-          () => {
-            if (alive) setState("ready");
+          sitePath(`/models/${slug}.glb`),
+          (hasArtwork) => {
+            if (!alive) return;
+            setArtworkModel(hasArtwork ? slug : null);
+            setState("ready");
           },
           () => {
             if (alive) setState("fallback");
           },
           setView,
+          isCard,
+          angles,
         );
         controls.current = mounted;
       } catch {
@@ -67,13 +94,13 @@ export function AstralViewer() {
       mounted?.dispose();
       controls.current = null;
     };
-  }, [attempt]);
+  }, [attempt, slug, isCard, angles]);
 
   const ready = state === "ready";
   return (
     <section
       className={styles.viewer}
-      aria-label="显卡三维展柜"
+      aria-label={name + "三维展柜"}
       data-astral-state={state}
       data-astral-view={view}
     >
@@ -81,8 +108,8 @@ export function AstralViewer() {
         <div className={styles.shadow} aria-hidden="true" ref={shadow} />
         <Image
           className={styles.poster}
-          src={sitePath("/models/astral-miku-poster.webp")}
-          alt="ROG 夜神 RTX 5080 初音未来版三维模型的斜前方视图"
+          src={sitePath(`/models/${slug}-poster.webp`)}
+          alt={name + (isCard ? "模型的 RO姬与初音未来双人背板" : "的三维展品预览")}
           fetchPriority="high"
           fill
           unoptimized
@@ -93,7 +120,7 @@ export function AstralViewer() {
           className={styles.canvas}
           ref={canvas}
           tabIndex={ready ? 0 : -1}
-          aria-label="旋转与缩放显卡模型"
+          aria-label={"旋转与缩放" + name + "模型"}
           aria-describedby={helpId}
         />
       </div>
@@ -112,22 +139,50 @@ export function AstralViewer() {
           ))}
         </div>
         <div className={styles.adjust} role="group" aria-label="展柜控制">
-          <button
-            type="button"
-            className={styles.fan}
-            aria-pressed={spinning}
-            disabled={!ready}
-            onClick={() => {
-              const next = !spinning;
-              setSpinning(next);
-              controls.current?.fans(next);
-            }}
-          >
-            <span className={styles.play} aria-hidden="true">
-              {spinning ? "Ⅱ" : "▷"}
-            </span>
-            风扇演示
-          </button>
+          {artworkModel === slug && (
+            <button
+              type="button"
+              className={styles.fan}
+              disabled={!ready}
+              aria-pressed={view === "artwork"}
+              onClick={() => controls.current?.showArtwork()}
+            >
+              近看联名图案
+            </button>
+          )}
+          {isCard && (
+            <button
+              type="button"
+              className={styles.fan}
+              aria-pressed={spinning}
+              disabled={!ready}
+              onClick={() => {
+                const next = !spinning;
+                setSpinning(next);
+                controls.current?.fans(next);
+              }}
+            >
+              <span className={styles.play} aria-hidden="true">
+                {spinning ? "Ⅱ" : "▷"}
+              </span>
+              风扇演示
+            </button>
+          )}
+          {slug === "miku-gs7" && (
+            <button
+              type="button"
+              className={styles.fan}
+              disabled={!ready}
+              aria-pressed={roji}
+              onClick={() => {
+                const next = !roji;
+                setRoji(next);
+                controls.current?.lenticular(next);
+              }}
+            >
+              RO姬光栅画
+            </button>
+          )}
           <span className={styles.zoom}>
             <button
               type="button"
@@ -167,7 +222,8 @@ export function AstralViewer() {
               type="button"
               onClick={() => {
                 setState("loading");
-                setView("studio");
+                setView(initialView);
+                setRoji(false);
                 setSpinning(false);
                 setAttempt((value) => value + 1);
               }}

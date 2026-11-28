@@ -892,3 +892,44 @@ test("the collection and device room lead to a self-contained 3D exhibit with a 
   assert.ok(scene.images.every((image) => Number.isInteger(image.bufferView)));
   assert.ok(scene.buffers.every((buffer) => !buffer.uri));
 });
+
+test("the hardware museum exports a working exhibit and embedded model for every listed item", async () => {
+  const base = normalizedBasePath();
+  const index = await readExportedPage("collections/models/index.html");
+  const posters = Array.from(
+    new Set(
+      Array.from(
+        index.matchAll(/src="[^"]*\/models\/([\w-]+)-poster\.webp"/g),
+        (match) => match[1],
+      ),
+    ),
+  );
+  assert.equal(posters.length, 20);
+  for (const id of posters) {
+    const route =
+      id === "astral-miku"
+        ? "collections/devices/astral-miku/"
+        : `collections/models/${id}/`;
+    assert.ok(index.includes(`href="${base}/${route}"`), id);
+    const page = await readExportedPage(route + "index.html");
+    assert.ok(page.includes(`href="${base}/models/${id}.glb"`), id);
+    assert.ok(page.includes(`/models/${id}-poster.webp`), id);
+    const asset = await readFile(
+      new URL(`../dist/pages/models/${id}.glb`, import.meta.url),
+    );
+    assert.equal(asset.toString("ascii", 0, 4), "glTF", id);
+    assert.equal(asset.readUInt32LE(8), asset.length, id);
+    const scene = JSON.parse(asset.toString("utf8", 20, 20 + asset.readUInt32LE(12)));
+    assert.ok(scene.meshes.length > 1, id);
+    assert.ok(
+      scene.buffers.every((b) => !b.uri),
+      id,
+    );
+    if (id === "miku-gs7")
+      assert.equal(scene.extensions.KHR_materials_variants.variants.length, 2);
+    const preview = await readFile(
+      new URL(`../dist/pages/models/${id}-poster.webp`, import.meta.url),
+    );
+    assert.equal(preview.toString("ascii", 8, 12), "WEBP", id);
+  }
+});

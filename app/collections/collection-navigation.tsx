@@ -30,6 +30,7 @@ export function CollectionNavigation({ current }: { current?: CollectionRoomId }
           >
             画册模式
           </CollectionLink>
+          <CollectionLink href="/collections/models/">三维展厅</CollectionLink>
           <CollectionLink href="/collections/">馆内导览</CollectionLink>
         </div>
       </div>

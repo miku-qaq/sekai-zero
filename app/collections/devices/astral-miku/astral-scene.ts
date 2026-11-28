@@ -20,17 +20,86 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 export type AstralView = "studio" | "front" | "back" | "rail" | "ports";
-type ViewChange = (view: AstralView | "free") => void;
+export type AstralSelection = AstralView | "artwork" | "free";
+type ViewChange = (view: AstralSelection) => void;
+
+type Coordinates = [number, number, number];
+type ArtworkTarget = {
+  node: string;
+  angles: Coordinates;
+  // Fractions of the named part's local exhibition bounds occupied by the print.
+  from?: Coordinates;
+  to?: Coordinates;
+};
+
+const artworkTargets: ArtworkTarget[] = [
+  {
+    node: "Raised_RO_Ji_and_Miku_IO_shroud",
+    angles: [0.035, 0.07, 0],
+    from: [0, 0.45, 1],
+    to: [1, 1, 1],
+  },
+  {
+    node: "Duo_power_bay_screen_print",
+    angles: [0, Math.PI / 2, 0],
+    from: [0, 0, 0.46],
+  },
+  {
+    node: "RO_Ji_and_Hatsune_Miku_pixel_display",
+    angles: [0, 0, 0],
+    from: [0.23, 0, 0],
+    to: [0.77, 1, 1],
+  },
+  {
+    node: "Curved_667-inch_AMOLED",
+    angles: [0.025, -0.18, 0],
+    from: [0, 0, 0.62],
+  },
+  {
+    node: "China-edition_RO-Ji_and_Miku_pixel_portraits",
+    angles: [0, 0, Math.PI / 2],
+  },
+];
+
+function boxCorners(bounds: Box3): Vector3[] {
+  const result = [];
+  for (const x of [bounds.min.x, bounds.max.x])
+    for (const y of [bounds.min.y, bounds.max.y])
+      for (const z of [bounds.min.z, bounds.max.z]) result.push(new Vector3(x, y, z));
+  return result;
+}
+
+function findArtwork(root: Group) {
+  for (const target of artworkTargets) {
+    const part = root.getObjectByName(target.node);
+    if (!part) continue;
+    const bounds = new Box3().setFromObject(part);
+    const size = bounds.getSize(new Vector3());
+    const corner = (fraction: Coordinates) =>
+      new Vector3(...fraction).multiply(size).add(bounds.min);
+    const print = new Box3(
+      corner(target.from ?? [0, 0, 0]),
+      corner(target.to ?? [1, 1, 1]),
+    );
+    return {
+      center: print.getCenter(new Vector3()),
+      corners: boxCorners(print),
+      pose: new Quaternion().setFromEuler(new Euler(...target.angles)),
+    };
+  }
+}
 
 export interface AstralControls {
   preset(view: AstralView): void;
+  showArtwork(): void;
   zoom(factor: number): void;
   fans(active: boolean): void;
+  lenticular(roji: boolean): void;
   dispose(): void;
 }
 
 // The artwork is upright when the card is turned over its long horizontal edge.
-const poses: Record<AstralView, Quaternion> = {
+const cardPoses: Record<AstralView, Quaternion> = {
   studio: new Quaternion().setFromEuler(new Euler(0.53, -0.52, 0.31, "XYZ")),
   front: new Quaternion(),
   back: new Quaternion().setFromEuler(new Euler(Math.PI, 0, 0)),
@@ -43,7 +112,6 @@ const axisY = new Vector3(0, 1, 0);
 function disposeModel(root: Group) {
   const geometrySet = new Set<Mesh["geometry"]>();
   const materialSet = new Set<Material>();
-  const textureSet = new Set<Texture>();
   root.traverse((part) => {
     if (!(part instanceof Mesh)) return;
     geometrySet.add(part.geometry);
@@ -53,6 +121,12 @@ function disposeModel(root: Group) {
       materialSet.add(material);
     }
   });
+  disposeMaterials(materialSet);
+  for (const geometry of geometrySet) geometry.dispose();
+}
+
+function disposeMaterials(materialSet: Set<Material>) {
+  const textureSet = new Set<Texture>();
   for (const material of materialSet) {
     for (const value of Object.values(material)) {
       if (value instanceof Texture) textureSet.add(value);
@@ -68,16 +142,17 @@ function disposeModel(root: Group) {
       texture.source.data.close();
     }
   }
-  for (const geometry of geometrySet) geometry.dispose();
 }
 
 export function mountAstralScene(
   canvas: HTMLCanvasElement,
   shadow: HTMLElement,
   modelUrl: string,
-  onReady: () => void,
+  onReady: (hasArtwork: boolean) => void,
   onFail: () => void,
   onViewChange: ViewChange,
+  isCard: boolean,
+  angles?: readonly [number, number, number],
 ): AstralControls {
   const renderer = new WebGLRenderer({
     canvas,
@@ -90,8 +165,20 @@ export function mountAstralScene(
   renderer.toneMappingExposure = 0.84;
   const scene = new Scene();
   const camera = new PerspectiveCamera(24, 1, 0.1, 64);
+  const poses = isCard
+    ? cardPoses
+    : {
+        studio: new Quaternion().setFromEuler(
+          new Euler(...(angles ?? ([0.14, -0.37, 0] as const))),
+        ),
+        front: new Quaternion(),
+        back: new Quaternion().setFromEuler(new Euler(0, Math.PI, 0)),
+        rail: new Quaternion().setFromEuler(new Euler(Math.PI / 2, 0, 0)),
+        ports: new Quaternion().setFromEuler(new Euler(0, -Math.PI / 2, 0)),
+      };
+  const initialView = isCard ? "back" : "studio";
   const pivot = new Group();
-  pivot.quaternion.copy(poses.studio);
+  pivot.quaternion.copy(poses[initialView]);
   scene.add(pivot);
   const pmrem = new PMREMGenerator(renderer);
   const room = new RoomEnvironment();
@@ -114,9 +201,15 @@ export function mountAstralScene(
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const goal = pivot.quaternion.clone();
   const temp = new Quaternion();
-  const corners: Vector3[] = [];
+  let corners: Vector3[] = [];
+  let artwork: ReturnType<typeof findArtwork>;
+  let viewingArtwork = false;
+  const aim = new Vector3();
+  const orbitCenter = new Vector3();
   const projected = new Vector3();
   let root: Group | null = null;
+  let optical:
+    { mesh: Mesh; base: Material | Material[]; alternate: Material } | undefined;
   let rotors: { node: Group["children"][number]; direction: number }[] = [];
   let targetZoom = 1,
     fitDistance = 5.5;
@@ -142,6 +235,8 @@ export function mountAstralScene(
       reducedMotion.matches || document.documentElement.dataset.motion === "off";
     const blend = staticMotion ? 1 : 1 - Math.exp(-dt * 15);
     pivot.quaternion.slerp(goal, blend);
+    orbitCenter.lerp(aim, blend);
+    pivot.position.copy(orbitCenter).applyQuaternion(pivot.quaternion).negate();
     const targetDistance = fitDistance / targetZoom;
     camera.position.z += (targetDistance - camera.position.z) * blend;
     camera.updateMatrixWorld();
@@ -153,7 +248,11 @@ export function mountAstralScene(
       right = -Infinity,
       bottom = Infinity;
     for (const corner of corners) {
-      projected.copy(corner).applyQuaternion(pivot.quaternion).project(camera);
+      projected
+        .copy(corner)
+        .sub(orbitCenter)
+        .applyQuaternion(pivot.quaternion)
+        .project(camera);
       left = Math.min(left, projected.x);
       right = Math.max(right, projected.x);
       bottom = Math.min(bottom, projected.y);
@@ -165,6 +264,7 @@ export function mountAstralScene(
     if (
       spinning ||
       pivot.quaternion.angleTo(goal) > 0.0003 ||
+      orbitCenter.distanceToSquared(aim) > 0.00000009 ||
       Math.abs(targetDistance - camera.position.z) > 0.0003
     ) {
       invalidate();
@@ -176,8 +276,8 @@ export function mountAstralScene(
     // For each corner, solve the perspective projection for a comfortable margin.
     // Narrow end views need to allow for the full length towards the camera.
     fitDistance = 0;
-    for (const corner of corners) {
-      projected.copy(corner).applyQuaternion(goal);
+    for (const corner of viewingArtwork && artwork ? artwork.corners : corners) {
+      projected.copy(corner).sub(aim).applyQuaternion(goal);
       const horizontal = Math.abs(projected.x) / (tangent * camera.aspect * 0.89);
       const vertical = Math.abs(projected.y) / (tangent * 0.87);
       fitDistance = Math.max(fitDistance, projected.z + Math.max(horizontal, vertical));
@@ -202,10 +302,25 @@ export function mountAstralScene(
   }
 
   function preset(view: AstralView) {
+    viewingArtwork = false;
+    shadow.style.opacity = "";
+    aim.set(0, 0, 0);
     goal.copy(poses[view]);
     fitView();
     targetZoom = 1;
     onViewChange(view);
+    invalidate();
+  }
+
+  function showArtwork() {
+    if (!artwork) return;
+    viewingArtwork = true;
+    shadow.style.opacity = "0";
+    aim.copy(artwork.center);
+    goal.copy(artwork.pose);
+    fitView();
+    targetZoom = 1;
+    onViewChange("artwork");
     invalidate();
   }
 
@@ -292,7 +407,7 @@ export function mountAstralScene(
           setZoom(1 / 1.2);
           break;
         case "Home":
-          preset("studio");
+          preset(initialView);
           break;
         default:
           return;
@@ -323,7 +438,7 @@ export function mountAstralScene(
 
   async function load() {
     const response = await fetch(modelUrl, { signal: events.signal });
-    if (!response.ok) throw new Error("GPU model unavailable");
+    if (!response.ok) throw new Error("Hardware model unavailable");
     const gltf = await new GLTFLoader().parseAsync(
       await response.arrayBuffer(),
       modelUrl.slice(0, modelUrl.lastIndexOf("/") + 1),
@@ -332,20 +447,36 @@ export function mountAstralScene(
       disposeModel(gltf.scene);
       return;
     }
+    const lens = gltf.scene.getObjectByName("Optical_side_window");
+    if (lens instanceof Mesh) {
+      const mappings = lens.userData.gltfExtensions?.KHR_materials_variants?.mappings;
+      if (mappings?.length) {
+        const alternate = (await gltf.parser.getDependency(
+          "material",
+          mappings[0].material,
+        )) as Material;
+        if (!active) {
+          disposeModel(gltf.scene);
+          disposeMaterials(new Set([alternate]));
+          return;
+        }
+        optical = { mesh: lens, base: lens.material, alternate };
+      }
+    }
     root = gltf.scene;
     const bounds = new Box3().setFromObject(root);
-    const width = bounds.max.x - bounds.min.x;
-    if (!Number.isFinite(width) || width <= 0) throw new Error("Empty GPU model");
-    root.scale.multiplyScalar(3.576 / width);
+    const size = bounds.getSize(new Vector3());
+    const longest = Math.max(size.x, size.y, size.z);
+    if (!Number.isFinite(longest) || longest <= 0)
+      throw new Error("Empty hardware model");
+    root.scale.multiplyScalar(3.576 / longest);
     bounds.setFromObject(root);
     const center = bounds.getCenter(new Vector3());
     root.position.sub(center);
+    root.updateMatrixWorld(true);
+    artwork = findArtwork(root);
+    corners = boxCorners(bounds.translate(center.negate()));
     pivot.add(root);
-    for (const x of [bounds.min.x, bounds.max.x])
-      for (const y of [bounds.min.y, bounds.max.y])
-        for (const z of [bounds.min.z, bounds.max.z]) {
-          corners.push(new Vector3(x, y, z).sub(center));
-        }
     rotors = [
       "rotor-front-left",
       "rotor-front-center",
@@ -359,7 +490,7 @@ export function mountAstralScene(
     fitView();
     camera.position.z = fitDistance;
     draw(performance.now());
-    onReady();
+    onReady(Boolean(artwork));
   }
   function dispose() {
     if (!active) return;
@@ -368,6 +499,10 @@ export function mountAstralScene(
     cancelAnimationFrame(frame);
     sizing.disconnect();
     visibility.disconnect();
+    if (optical) {
+      optical.mesh.material = optical.base;
+      disposeMaterials(new Set([optical.alternate]));
+    }
     if (root) disposeModel(root);
     environment.dispose();
     renderer.dispose();
@@ -381,7 +516,12 @@ export function mountAstralScene(
   });
   return {
     preset,
+    showArtwork,
     zoom: setZoom,
+    lenticular(roji) {
+      if (optical) optical.mesh.material = roji ? optical.alternate : optical.base;
+      invalidate();
+    },
     fans(value) {
       spinning = value;
       invalidate();

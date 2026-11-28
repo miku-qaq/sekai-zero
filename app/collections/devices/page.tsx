@@ -14,7 +14,7 @@ import styles from "./devices.module.css";
 export const dynamic = "force-static";
 
 const description =
-  "Mikureina 的设备收藏：Apple 的手机与平板、Nintendo 的游戏主机，以及可以旋转查看的初音未来联名显卡数字展品。";
+  "浏览 Mikureina 收藏的 Apple 手机与平板、Nintendo 游戏主机，在三维展厅旋转设备与 RO姬 × 初音未来联名硬件。";
 
 export const metadata: Metadata = {
   title: "设备收藏 · 奇妙收藏馆",

@@ -1,0 +1,114 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import {
+  exhibitPath,
+  hardwareExhibits,
+  posterPath,
+  rooms,
+} from "@/content/hardware-exhibits";
+import { absoluteSiteUrl } from "@/lib/site-url";
+import { sitePath } from "@/lib/site-path";
+import { SiteFooter } from "../../../components/site-footer";
+import { CollectionLink } from "../../collection-link";
+import { AstralViewer } from "../../devices/astral-miku/astral-viewer";
+import styles from "../../devices/astral-miku/exhibit.module.css";
+
+type Props = { params: Promise<{ slug: string }> };
+export const dynamic = "force-static";
+const exhibits = hardwareExhibits.filter((e) => e.id !== "astral-miku");
+export function generateStaticParams() {
+  return exhibits.map((e) => ({ slug: e.id }));
+}
+async function getExhibit({ params }: Props) {
+  const { slug } = await params;
+  const exhibit = exhibits.find((e) => e.id === slug);
+  if (!exhibit) notFound();
+  return exhibit;
+}
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const e = await getExhibit(props);
+  const title = e.name + " · 3D 展柜";
+  return {
+    title,
+    description: e.detail,
+    alternates: { canonical: absoluteSiteUrl(exhibitPath(e.id)) },
+    openGraph: {
+      title,
+      description: e.detail,
+      images: [absoluteSiteUrl(posterPath(e.id))],
+    },
+  };
+}
+export default async function ModelPage(props: Props) {
+  const e = await getExhibit(props);
+  const room = rooms.find((r) => r.id === e.group)!;
+  const siblings = hardwareExhibits.filter((x) => x.group === e.group);
+  const next =
+    siblings[(siblings.findIndex((x) => e.id === x.id) + 1) % siblings.length];
+  return (
+    <main id="main-content" className={styles.exhibit}>
+      <article className="section-shell">
+        <nav className={styles.crumb} aria-label="展品位置">
+          <CollectionLink href="/collections/">奇妙收藏馆</CollectionLink>
+          <span>/</span>
+          <CollectionLink href={"/collections/models/#" + room.id}>
+            {room.name}
+          </CollectionLink>
+          <span>/</span>
+          <span aria-current="page">{e.kind}</span>
+        </nav>
+        <header className={styles.heading}>
+          <h1>
+            {e.name} <span>{e.edition}</span>
+          </h1>
+        </header>
+        <AstralViewer key={e.id} slug={e.id} name={e.name} angles={e.angles} />
+        <section className={styles.label}>
+          <div className={styles.about}>
+            <h2>近看这件展品</h2>
+            <p>{e.detail}</p>
+          </div>
+          <dl className={styles.specs}>
+            <div>
+              <dt>所属展柜</dt>
+              <dd>
+                <CollectionLink href={"/collections/models/#" + room.id}>
+                  {room.name}
+                </CollectionLink>
+              </dd>
+            </div>
+            <div>
+              <dt>下一件</dt>
+              <dd>
+                <CollectionLink href={exhibitPath(next.id)}>
+                  {next.name} →
+                </CollectionLink>
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <footer className={styles.credit}>
+          <p>
+            收藏馆依据公开产品图制作的外观模型，局部结构与比例按图估算。产品设计、角色与图案版权归各自权利人。
+          </p>
+          <p>
+            <a href={sitePath("/models/" + e.id + ".glb")} download={e.id + ".glb"}>
+              下载 3D 模型（GLB）
+            </a>{" "}
+            ·{" "}
+            {e.artSource && (
+              <>
+                <a href={e.artSource}>联名图案原厂参考图</a>
+                {" · "}
+              </>
+            )}
+            <a href={e.source}>
+              {e.group === "rog" ? "ROG 中国产品资料" : "产品参考资料"}
+            </a>
+          </p>
+        </footer>
+      </article>
+      <SiteFooter />
+    </main>
+  );
+}

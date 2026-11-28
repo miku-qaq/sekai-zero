@@ -6,15 +6,21 @@ import styles from "./astral-exhibit.module.css";
 
 export function AstralExhibitCard() {
   return (
-    <CollectionLink href={exhibit.path} className={styles.card}>
+    <div className={styles.card}>
       <div className={styles.copy}>
-        <p className={styles.kind}>数字展品</p>
+        <p className={styles.kind}>硬件 3D 收藏馆</p>
         <h2>
-          {exhibit.name} <span>{exhibit.edition}</span>
+          RO姬 × 初音未来 <span>八件联名硬件与十二件日常收藏</span>
         </h2>
-        <span className={styles.enter}>打开 3D 展柜</span>
+        <CollectionLink className={styles.enter} href="/collections/models/">
+          进入三维展厅 →
+        </CollectionLink>
       </div>
-      <div className={styles.picture}>
+      <CollectionLink
+        href={exhibit.path}
+        className={styles.picture}
+        aria-label="打开夜神 RTX 5080 双人背板 3D 展柜"
+      >
         <Image
           src={sitePath(exhibit.poster)}
           alt=""
@@ -24,7 +30,7 @@ export function AstralExhibitCard() {
           loading="lazy"
           unoptimized
         />
-      </div>
-    </CollectionLink>
+      </CollectionLink>
+    </div>
   );
 }

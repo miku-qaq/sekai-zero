@@ -298,7 +298,7 @@ def build_back():
     plate(part(rear,mint),panel,-.348,-.296)
     # Anodized plate supports an independent illustrated layer, with the rear fan open.
     coords=[(-1.61,-.65,-.352),(-1.61,.65,-.352),(1.75,.65,-.352),(1.75,-.65,-.352)]
-    artwork=textured("Matte printed Miku backplate","backplate.png",.02,.78)
+    artwork=textured("RO Ji and Hatsune Miku printed backplate","backplate-cn.png",.02,.78)
     if artwork:
         decal(part("Backplate character and model marks",artwork),coords)
     def back(x,y,z):
@@ -401,7 +401,8 @@ def main():
     build_back()
     build_io()
     dest=ROOT / ("work/astral-model/draft.glb" if "--draft" in sys.argv else "public/models/astral-miku.glb")
-    model.write(dest)
+    model.write(dest, title="ROG Astral RTX 5080 · RO姬 × 初音未来",
+                credit="Geometry: SEKAI ZERO. Mainland print references: ASUS ROG China. ROG and RO Ji: ASUS. Hatsune Miku: Crypton Future Media.")
     print(f"{dest.name}: {dest.stat().st_size:,} bytes; "
           f"{sum(len(p.indices)//3 for g in model.groups.values() for p in g.values()):,} triangles")
 

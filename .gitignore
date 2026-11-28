@@ -42,4 +42,4 @@ yarn-error.log*
 /.wrangler/
 /outputs/
 /work/
-/scripts/model/__pycache__/
+/scripts/model/**/__pycache__/

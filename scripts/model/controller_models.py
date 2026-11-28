@@ -1,0 +1,979 @@
+"""Build four separately sculpted controllers. Authoring uses NumPy, Shapely, SciPy and scikit-image."""
+
+import math
+from pathlib import Path
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.ndimage import map_coordinates
+from shapely import contains_xy, distance, points, union_all
+from shapely.affinity import rotate, translate, scale
+from shapely.geometry import LineString, Point, Polygon, box as rect
+from skimage.measure import marching_cubes
+
+from gltf_mesh import Model, decal, lathe, plate, xy, xz_top
+from power_cooler import hose, rounded, screw, panel, graphic
+
+
+ART = Path(__file__).with_name("controller_art")
+OUT = Path(__file__).resolve().parents[2] / "public/models"
+GLYPHS = (
+    "A",
+    "B",
+    "X",
+    "Y",
+    "+",
+    "−",
+    "⌂",
+    "○",
+    "C",
+    "☰",
+    "▣",
+    "↑",
+    "L",
+    "R",
+    "ZL",
+    "ZR",
+    "LB",
+    "RB",
+    "LT",
+    "RT",
+    "GL",
+    "GR",
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "START",
+    "BACK",
+    "⎙",
+    "●",
+    "SYNC",
+    "USB",
+)
+TAU = 2 * math.pi
+
+
+@dataclass
+class Variant:
+    key: str
+    title: str
+    max_width: float
+    max_height: float
+    outline: list
+    grip_name: str
+    upper: str
+    lower: str
+    key_colour: str
+    stick_l: tuple
+    stick_r: tuple
+    dpad: tuple
+    abxy: tuple
+
+
+VARIANTS = [
+    Variant(
+        "xbox-carbon-black",
+        "Xbox Wireless Controller · Carbon Black",
+        153,
+        103,
+        [
+            (0, 48),
+            (43, 48),
+            (54, 45),
+            (59, 40),
+            (64, 27),
+            (71, 4),
+            (76, -22),
+            (76, -38),
+            (73, -46),
+            (67, -50),
+            (60, -50),
+            (52, -43),
+            (39, -27),
+            (31, -22),
+            (17, -21),
+            (0, -21),
+        ],
+        "carbon",
+        "35373a",
+        "26282a",
+        "222429",
+        (-39.8, 24.1),
+        (19.7, 1.0),
+        (-19.8, -0.5),
+        (39.5, 23),
+    ),
+    Variant(
+        "switch-pro",
+        "Nintendo Switch Pro Controller · HAC-013",
+        152,
+        106,
+        [
+            (0, 47),
+            (34, 47),
+            (47, 46),
+            (56, 42),
+            (62, 36),
+            (66, 21),
+            (70, 2),
+            (75, -26),
+            (74, -41),
+            (70, -49),
+            (61, -53),
+            (52, -51),
+            (45, -44),
+            (35, -26),
+            (28, -22),
+            (15, -22),
+            (0, -22),
+        ],
+        "ns1",
+        "363940",
+        "24272b",
+        "292b2e",
+        (-41, 21.8),
+        (20.8, -0.5),
+        (-22.2, -1.8),
+        (40.9, 22.2),
+    ),
+    Variant(
+        "switch2-pro",
+        "Nintendo Switch 2 Pro Controller · BEE-008",
+        148,
+        105,
+        [
+            (0, 48),
+            (35, 47.8),
+            (48, 45),
+            (56.5, 40),
+            (61.5, 32),
+            (65, 16),
+            (69, -6),
+            (73.4, -29),
+            (73.5, -41),
+            (69, -49),
+            (62, -52),
+            (55, -51),
+            (49, -45),
+            (41, -29),
+            (36, -22),
+            (30, -21),
+            (0, -21),
+        ],
+        "ns2",
+        "3c3e42",
+        "25272b",
+        "36383d",
+        (-39.5, 20.2),
+        (17.8, -1.5),
+        (-21.1, -0.4),
+        (38.6, 20.1),
+    ),
+    Variant(
+        "apex4-yae-miko",
+        "Flydigi Apex 4 · Yae Miko: Astute Amusement",
+        156,
+        107,
+        [
+            (0, 52),
+            (31, 52),
+            (45, 50),
+            (53, 47),
+            (60, 40),
+            (66, 26),
+            (73, 1),
+            (77.3, -19),
+            (77.7, -35),
+            (75.5, -45),
+            (68, -50),
+            (60, -52),
+            (54, -48),
+            (42, -31),
+            (33, -22.5),
+            (24, -21.5),
+            (0, -21.5),
+        ],
+        "pink",
+        "e0a9b4",
+        "d59cab",
+        "f6e5e2",
+        (-40.5, 27.8),
+        (21.5, 5.7),
+        (-21.2, 4.1),
+        (41.1, 26.7),
+    ),
+]
+
+
+def spline(keys, sub=5):
+    a = np.array(keys, dtype=float)
+    curve = []
+    for i in range(len(a)):
+        p0, p1, p2, p3 = [a[j % len(a)] for j in range(i - 1, i + 3)]
+        for t in np.linspace(0, 1, sub, endpoint=False):
+            curve.append(
+                0.5
+                * (
+                    (2 * p1)
+                    + (-p0 + p2) * t
+                    + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                    + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t
+                )
+            )
+    return Polygon(curve).buffer(0)
+
+
+class Controller:
+    def __init__(self, v):
+        self.v = v
+        self.m = Model()
+        self.xbox = v.key.startswith("xbox")
+        self.nin = "switch" in v.key
+        self.two = "switch2" in v.key
+        self.fly = "apex" in v.key
+        self.outline = spline(
+            v.outline + [(-x, y) for x, y in reversed(v.outline[1:-1])]
+        )
+        grip = ART / f"{v.grip_name}-grip.jpg"
+        for name, col, metal, rough in [
+            ("Upper casting", v.upper, 0.12, 0.40),
+            ("Lower casting", v.lower, 0.10, 0.47),
+            ("ABS button", v.key_colour, 0.17, 0.31),
+            ("Rim", "a16891" if self.fly else "545960", 0.25, 0.32),
+            ("Seam", "a16d7b" if self.fly else "16191d", 0.08, 0.45),
+            ("Elastomer", "e8adb7" if self.fly else "2a2c30", 0.03, 0.69),
+            ("Glossy well", "74509c" if self.fly else "16191d", 0.24, 0.18),
+            ("Secondary plastic", "efd1d4" if self.fly else "34363a", 0.14, 0.34),
+            (
+                "Trigger",
+                "e4a8b9" if self.fly else "dbdddf" if self.two else "292c30",
+                0.20,
+                0.32,
+            ),
+            ("Steel", "986e86" if self.fly else "61646b", 0.66, 0.31),
+            ("Recess", "694957" if self.fly else "090d11", 0.08, 0.48),
+            ("Contact", "be9a62", 0.75, 0.3),
+        ]:
+            self.m.material(name, col, metal, rough)
+        self.m.material("Pebble mould grip", "ffffff", 0.055, 0.59, grip)
+        if self.fly:
+            self.m.material(
+                "Yae Miko transfer", "ffffff", 0.12, 0.34, ART / "yae-front.jpg"
+            )
+            self.m.material("Violet LED", "edb6ff", 0.06, 0.24, glow=(0.16, 0.06, 0.20))
+        if self.nin:
+            file = "switch2-mark.png" if self.two else "switch-mark.png"
+            self.m.material(
+                "Nintendo Switch logo",
+                "141619" if self.two else "acadac",
+                0.09,
+                0.41,
+                ART / file,
+                alpha=True,
+            )
+        if self.xbox:
+            self.m.material(
+                "Xbox guide lens", "ffffff", 0.08, 0.32, ART / "xbox-guide.jpg"
+            )
+        for name, col in [
+            ("Pad ink", "8d6372" if self.fly else "929598" if self.nin else "bcc0c4"),
+            ("Black ink", "32333a"),
+            ("Red ink", "e55755"),
+            ("Yellow ink", "eed451"),
+            ("Blue ink", "54b7e1"),
+            ("Green ink", "a3cb54"),
+        ]:
+            self.m.material(name, col, 0.07, 0.36, ART / "legends.png", alpha=True)
+        self.body()
+
+    def front(self, x, y):
+        horn = np.exp(-(((abs(x) - 62) / 18.0) ** 2) - ((y + 29) / 23.0) ** 2)
+        return (
+            16.6
+            + 2.3 * (1 - (x / 81.0) ** 2)
+            + 0.041 * y
+            - 0.00105 * (y - 7) ** 2
+            - 3.2 * (x / 78.0) ** 2
+            - 3.9 * horn
+        )
+
+    def rear(self, x, y):
+        grip = np.exp(-(((abs(x) - 54) / 23.0) ** 2) - ((y + 16) / 46.0) ** 2)
+        return -10.2 - 17.2 * grip - 0.048 * np.maximum(y, 0)
+
+    def body(self):
+        # A signed-distance solid rolls the independently traced outline over into the palm grips.
+        step = 2.05
+        xa = np.arange(-84, 84.1, step)
+        ya = np.arange(-58, 58.1, step)
+        za = np.arange(-32, 25, step)
+        xx, yy = np.meshgrid(xa, ya, indexing="ij")
+        dist = distance(points(xx, yy), self.outline.boundary)
+        dist = np.where(contains_xy(self.outline, xx, yy), dist, -dist)
+        a = (-dist + 8.2)[:, :, None]
+        b = (
+            np.maximum(
+                za[None, None, :] - self.front(xx, yy)[:, :, None],
+                self.rear(xx, yy)[:, :, None] - za[None, None, :],
+            )
+            + 8.2
+        )
+        field = (
+            np.hypot(np.maximum(a, 0), np.maximum(b, 0))
+            + np.minimum(np.maximum(a, b), 0)
+            - 8.2
+        )
+        v, faces, _, _ = marching_cubes(field, 0, allow_degenerate=False)
+        gr = np.gradient(field, step)
+        norm = np.array([map_coordinates(axis, v.T, order=1) for axis in gr]).T
+        norm /= np.maximum(np.linalg.norm(norm, axis=1)[:, None], 1.0e-7)
+        pos = v * step + np.array([xa[0], ya[0], za[0]])
+        for ids in faces:
+            pts = pos[ids]
+            ns = norm[ids]
+            x, y, z = pts.mean(axis=0)
+            nx, ny, nz = ns.mean(axis=0)
+            if np.dot(np.cross(pts[1] - pts[0], pts[2] - pts[0]), ns[0]) < 0:
+                pts = pts[::-1]
+                ns = ns[::-1]
+            skin = "Upper casting" if nz > 0.38 else "Lower casting"
+            uv = None
+            if self.fly and nz > 0.55:
+                skin = "Yae Miko transfer"
+                uv = [((ax + 78) / 156, (53 - ay) / 107) for ax, ay, az in pts]
+            elif nz < -0.38 and (not self.fly or z < 0):
+                skin = "Pebble mould grip"
+                uv = [((ax + 83) / 166, (56 - ay) / 112) for ax, ay, az in pts]
+            self.m.groups["Sculpted housing and grip shells"][skin].triangle(
+                pts, ns, uv
+            )
+        # Injection mould join around both horns and the shoulder bridge.
+        a = list(self.outline.exterior.coords)[:-1]
+        z = 1.4 if self.nin else 0.35
+        hose(
+            self.m,
+            "Housing seam",
+            "Seam",
+            [(x, y, z + 1.8 * (1 - abs(x) / 82)) for x, y in [*a, a[0]]],
+            0.25,
+            6,
+        )
+
+    def surface(self, label, mat, shape, d0, d1, back=False):
+        def axes(x, y, d):
+            return (x, y, self.rear(x, y) - d if back else self.front(x, y) + d)
+
+        if back:
+            # Mirror local U to keep the reverse face outward and the labels readable from behind.
+            mirrored = scale(shape, xfact=-1, yfact=1, origin=(0, 0))
+            panel(self.m, label, mat, mirrored, d0, d1, lambda x, y, d: axes(-x, y, d))
+        else:
+            panel(self.m, label, mat, shape, d0, d1, axes)
+
+    def lens(self, node, art, x, y, z, w, h, atlas=None, axes=xy):
+        pts = [
+            axes(x - w / 2, y + h / 2, z),
+            axes(x - w / 2, y - h / 2, z),
+            axes(x + w / 2, y - h / 2, z),
+            axes(x + w / 2, y + h / 2, z),
+        ]
+        if atlas is None:
+            decal(self.m.groups[node][art], pts)
+        else:
+            i = GLYPHS.index(atlas)
+            u = i % 8 / 8
+            v = i // 8 / 4
+            decal(
+                self.m.groups[node][art],
+                pts,
+                [(u, v), (u, v + 0.25), (u + 0.125, v + 0.25), (u + 0.125, v)],
+            )
+
+    def stick(self, center):
+        x, y = center
+        z = self.front(x, y)
+        n = "Offset analogue sticks"
+        sizes = [
+            (0, z - 0.2),
+            (12.5, z - 0.2),
+            (13, z + 0.55),
+            (11.1, z + 2),
+            (10, z + 2.1),
+            (8, z + 0.65),
+            (0, z + 0.65),
+        ]
+        lathe(self.m.groups[n]["Rim" if self.fly else "Upper casting"], x, y, sizes, 56)
+        lathe(
+            self.m.groups[n]["Glossy well"],
+            x,
+            y,
+            [
+                (0, z + 0.65),
+                (10.3, z + 0.65),
+                (10.4, z + 1.8),
+                (8.4, z + 3.5),
+                (6.0, z + 3.8),
+                (0, z + 3.75),
+            ],
+            56,
+        )
+        lathe(
+            self.m.groups[n]["Secondary plastic"],
+            x,
+            y,
+            [(0, z + 2), (5.5, z + 2), (4.8, z + 7), (6.5, z + 8), (0, z + 8)],
+            48,
+        )
+        r = 9.55 if self.fly else 8.9
+        lathe(
+            self.m.groups[n]["Elastomer"],
+            x,
+            y,
+            [
+                (0, z + 7.3),
+                (r - 0.8, z + 7.3),
+                (r, z + 8.7),
+                (r, z + 10.2),
+                (r - 0.9, z + 10.95),
+                (r - 2.1, z + 11.15),
+                (r - 3.0, z + 10.6),
+                (r - 5, z + 10.37),
+                (0, z + 10.22),
+            ],
+            64,
+        )
+        # The rubber ring's short ridges catch grazing light.
+        for i in range(52):
+            t = i * TAU / 52
+            u = t + 0.018
+            hose(
+                self.m,
+                n,
+                "Elastomer",
+                [
+                    (
+                        x + (r - 0.08) * math.cos(t),
+                        y + (r - 0.08) * math.sin(t),
+                        z + 8.72,
+                    ),
+                    (
+                        x + (r - 0.20) * math.cos(u),
+                        y + (r - 0.20) * math.sin(u),
+                        z + 10.24,
+                    ),
+                ],
+                0.17,
+                4,
+            )
+
+    def round_key(
+        self, node, x, y, r, legend=None, ink="Pad ink", h=2.2, style="ABS button"
+    ):
+        z = self.front(x, y)
+        lathe(
+            self.m.groups[node]["Seam"],
+            x,
+            y,
+            [
+                (0, z - 0.1),
+                (r + 0.45, z - 0.1),
+                (r + 0.76, z + 0.5),
+                (r + 0.16, z + 1.06),
+                (0, z + 0.98),
+            ],
+            36,
+        )
+        lathe(
+            self.m.groups[node][style],
+            x,
+            y,
+            [
+                (0, z + 0.54),
+                (r, z + 0.54),
+                (r, z + h),
+                (r - 0.35, z + h + 0.65),
+                (r - 1, z + h + 0.85),
+                (0, z + h + 0.88),
+            ],
+            40,
+        )
+        if legend:
+            self.lens(node, ink, x, y, z + h + 0.93, r * 1.67, r * 1.67, legend)
+
+    def keys(self):
+        if self.nin:
+            # Fine inset outline separates the Pro control deck from the integral handle mouldings.
+            deck = spline(
+                [
+                    (-56, 38),
+                    (-49, 44),
+                    (-32, 45.3),
+                    (0, 45.5),
+                    (32, 45.3),
+                    (49, 44),
+                    (56, 38),
+                    (59.8, 31),
+                    (59.7, 19),
+                    (56, 7),
+                    (49, -4),
+                    (42, -12),
+                    (35, -16),
+                    (26, -16.8),
+                    (0, -16.8),
+                    (-26, -16.8),
+                    (-35, -16),
+                    (-42, -12),
+                    (-49, -4),
+                    (-56, 7),
+                    (-59.7, 19),
+                    (-59.8, 31),
+                ],
+                4,
+            )
+            self.surface(
+                "Inset upper control deck",
+                "Seam",
+                deck.difference(deck.buffer(-0.28)),
+                0.18,
+                0.26,
+            )
+        for stick in [self.v.stick_l, self.v.stick_r]:
+            self.stick(stick)
+        x, y = self.v.abxy
+        s = 11.65 if self.nin else 10.4
+        for (dx, dy), leg in zip(
+            [(0, s), (s, 0), (0, -s), (-s, 0)], "XABY" if self.nin else "YBAX"
+        ):
+            ink = (
+                {"A": "Green ink", "B": "Red ink", "X": "Blue ink", "Y": "Yellow ink"}[
+                    leg
+                ]
+                if self.xbox
+                else "Pad ink"
+            )
+            self.round_key(
+                "Four action keys",
+                x + dx,
+                y + dy,
+                5.5 if self.nin else 5.1,
+                leg,
+                ink,
+                h=2.55,
+            )
+        x, y = self.v.dpad
+        z = self.front(x, y)
+        name = "Directional control"
+        if self.xbox or self.fly:
+            r = 12.8 if self.xbox else 13.3
+            lathe(
+                self.m.groups[name]["Seam"],
+                x,
+                y,
+                [
+                    (0, z),
+                    (r, z),
+                    (r + 0.4, z + 0.9),
+                    (r - 0.46, z + 1.42),
+                    (0, z + 1.42),
+                ],
+                40,
+            )
+            # Individual angled facets form Xbox's hybrid bowl and Flydigi's pale segmented pad.
+            for a in range(8):
+                verts = []
+                for t in np.linspace((a - 0.5) * TAU / 8, (a + 0.5) * TAU / 8, 5):
+                    verts.append(
+                        (
+                            x + math.cos(t) * (r - 0.9),
+                            y + math.sin(t) * (r - 0.9),
+                            z + 2.9 + (a % 2) * 0.7,
+                        )
+                    )
+                center = (x, y, z + 2.3)
+                mesh = self.m.groups[name]["ABS button" if a % 2 or self.fly else "Rim"]
+                for p, q in zip(verts, verts[1:]):
+                    mesh.triangle([center, p, q])
+        arm = 3.35 if self.nin else 3.95
+        length = 11.35 if self.nin else 12.6
+        cross = union_all(
+            [
+                rounded(x - arm, y - length, x + arm, y + length, 0.56),
+                rounded(x - length, y - arm, x + length, y + arm, 0.56),
+            ]
+        )
+        if self.nin:
+            self.surface(name, "Seam", cross.buffer(0.73), 0.0, 1.18)
+        self.surface(name, "ABS button", cross, 1.12, 3.65 if self.nin else 3.85)
+        if self.nin:
+            mesh = self.m.groups[name]["Rim"]
+            for j in range(4):
+                triangle = rotate(
+                    Polygon([(x - 1, y + 7.5), (x + 1, y + 7.5), (x, y + 9.1)]),
+                    j * 90,
+                    origin=(x, y),
+                )
+                self.surface(name, "Rim", triangle, 3.72, 3.72)
+        if self.xbox:
+            self.round_key("Guide and system keys", 0, 37, 5.9)
+            graphic(
+                self.m,
+                "Guide and system keys",
+                "Xbox guide lens",
+                Point(0, 37).buffer(5.30, quad_segs=14),
+                self.front(0, 37) + 3.14,
+                (-5.5, 31.5, 5.5, 42.5),
+            )
+            for x, key in [(-11.1, "▣"), (11.1, "☰")]:
+                self.round_key("Guide and system keys", x, 23.5, 3.51, key)
+            self.surface(
+                "Guide and system keys",
+                "Secondary plastic",
+                rounded(-4.4, 12.5, 4.4, 17.6, 2),
+                0.55,
+                2.2,
+            )
+            self.lens(
+                "Guide and system keys",
+                "Pad ink",
+                0,
+                15.05,
+                self.front(0, 15.05) + 2.24,
+                5.05,
+                5.05,
+                "⎙",
+            )
+        if self.nin:
+            node = "System and capture keys"
+            for a, key in [(-18, "−"), (18, "+")]:
+                self.round_key(
+                    node,
+                    a,
+                    30.6,
+                    3.45,
+                    key,
+                    "Black ink" if self.two else "Pad ink",
+                    1.6,
+                )
+            self.round_key(node, 8.9, 19.3, 3.45, "⌂", "Black ink", 1.5)
+            for x, y, key in [(-9.1, 19.3, "○")] + (
+                [(0, -11.4, "C")] if self.two else []
+            ):
+                self.surface(
+                    node,
+                    "Seam",
+                    rounded(x - 3.35, y - 3.35, x + 3.35, y + 3.35, 0.87),
+                    0,
+                    1.05,
+                )
+                self.surface(
+                    node,
+                    "Secondary plastic",
+                    rounded(x - 3.0, y - 3.0, x + 3.0, y + 3.0, 0.67),
+                    1.0,
+                    1.7,
+                )
+                self.lens(
+                    node, "Black ink", x, y, self.front(x, y) + 1.78, 4.8, 4.8, key
+                )
+            axes = lambda x, y, d: (x, y, self.front(x, y) + d)
+            self.lens(node, "Nintendo Switch logo", 0, 34.9, 0.2, 20.8, 15.7, axes=axes)
+        if self.fly:
+            self.fly_face()
+
+    def fly_face(self):
+        name = "Yae Miko rose, display and detachable faceplate"
+        # The warm grey centre separates the two pink outer wings.
+        self.m.material("Smoke rose pearl", "c7a4a7", 0.21, 0.4)
+        center = spline(
+            [
+                (-45, -18),
+                (-40, -10),
+                (-31, 2),
+                (-22, 12),
+                (-12, 22),
+                (12, 22),
+                (22, 12),
+                (31, 2),
+                (40, -10),
+                (45, -18),
+                (31, -17.3),
+                (0, -17.9),
+                (-31, -17.3),
+            ],
+            5,
+        )
+        self.surface(name, "Smoke rose pearl", center, 0.12, 0.3)
+        # Top plated insert carrying a cherry blossom, START and BACK.
+        p = spline(
+            [
+                (-31, 49),
+                (0, 50),
+                (31, 49),
+                (32, 45),
+                (13, 22),
+                (8, 18),
+                (-8, 18),
+                (-13, 22),
+                (-31, 44),
+            ],
+            6,
+        )
+        self.surface(name, "Rim", p.buffer(0.5), 0.02, 0.5)
+        self.surface(name, "Secondary plastic", p, 0.46, 0.89)
+        for x, a, key in [(-20, 39, "BACK"), (20, -39, "START")]:
+            shape = rotate(
+                rounded(x - 2.1, 38.5, x + 2.1, 48.1, 1.95), a, origin=(x, 43.3)
+            )
+            self.surface(name, "ABS button", shape, 0.84, 2.65)
+        mesh = self.m.groups[name]["Rim"]
+        for i in range(5):
+            petal = rotate(
+                scale(
+                    Point(0, 42.1).buffer(1.37),
+                    xfact=0.83,
+                    yfact=1.50,
+                    origin=(0, 42.1),
+                ),
+                i * 72,
+                origin=(0, 39.8),
+            )
+            self.surface(name, "Rim", petal, 0.92, 0.95)
+        for x, key in [(-5.8, "○"), (5.8, "⌂")]:
+            self.surface(
+                name,
+                "ABS button",
+                rounded(x - 4.5, -15.2, x + 4.5, -12, 1.45),
+                0.15,
+                1.45,
+            )
+            self.lens(
+                name, "Pad ink", x, -13.6, self.front(x, -13.6) + 1.49, 3.1, 3.1, key
+            )
+        for x, sgn in [(-67, 1), (67, -1)]:
+            out = LineString(
+                [(x - 8, -24.7 + sgn * 2.5), (x + 8, -24.7 - sgn * 2.5)]
+            ).buffer(0.69)
+            self.surface(name, "Violet LED", out, 0.3, 0.42)
+
+    def shoulder(self):
+        v = self.v
+        n = "Shoulder bumpers and independent triggers"
+        for s in (-1, 1):
+            # Two rounded shoulder moulds taper outboard, following the sweep of the case.
+            for bumper in (True, False):
+                x0 = s * 43.6
+                y0 = 43.7 if bumper else 44.8
+                zc = 7.4 if bumper else -5.5
+                length = 17.2 if bumper else 15.5
+                wr = 4.9 if bumper else 5.45
+                ht = 4.75 if bumper else 8.4
+                col = "Trigger" if self.two or not bumper else "Secondary plastic"
+                mesh = self.m.groups[n][col]
+                rings = []
+                for i in range(23):
+                    u = -math.pi / 2 + math.pi * i / 22
+                    l = math.sin(u)
+                    k = max(0.0, math.cos(u)) ** 0.65
+                    ring = []
+                    for j in range(33):
+                        t = TAU * j / 32
+                        x = x0 + s * l * length
+                        y = y0 - l * 5.1 - 1.8 * l * l + k * wr * math.cos(t)
+                        z = zc - 1.1 * l + k * ht * math.sin(t)
+                        ring.append((x, y, z))
+                    rings.append(ring)
+                for i in range(22):
+                    for j in range(32):
+                        pts = [
+                            rings[i][j],
+                            rings[i + 1][j],
+                            rings[i + 1][j + 1],
+                            rings[i][j + 1],
+                        ]
+                        # Tangent (length) × tangent (cross section) points inward on the right side.
+                        mesh.quad(*(pts[::-1] if s > 0 else pts))
+            local = lambda u, v, d: (u, d, -v)
+            letters = (
+                ("LB", "RB", "LT", "RT")
+                if self.xbox or self.fly
+                else ("L", "R", "ZL", "ZR")
+            )
+            for idx, z, y in [(0, 7.4, 48.7), (2, -5.5, 50.32)]:
+                self.lens(
+                    n,
+                    "Pad ink" if not self.two else "Black ink",
+                    s * 43.6,
+                    -z,
+                    y,
+                    5.6,
+                    4.0,
+                    letters[idx + (s > 0)],
+                    axes=local,
+                )
+        # USB-C receptacle and pairing switch worked into the upper edge.
+        socket = "Upper edge controls and receptacle"
+        yp = 50.8 if self.fly else 47.8
+        for part, w, h, d0, d1, c in [
+            ("frame", 9.2, 4.4, yp - 0.9, yp + 0.55, "Rim"),
+            ("mouth", 7.7, 3.12, yp + 0.56, yp + 0.6, "Recess"),
+            ("tongue", 5.65, 0.72, yp + 0.61, yp + 0.84, "Steel"),
+        ]:
+            panel(
+                self.m,
+                socket,
+                c,
+                rounded(-w / 2, 1 - h / 2, w / 2, 1 + h / 2, min(h * 0.40, 1.5)),
+                d0,
+                d1,
+                xz_top,
+            )
+        panel(
+            self.m,
+            socket,
+            "ABS button",
+            rounded(7, -0.5, 11.5, 2.2, 0.95),
+            yp - 0.3,
+            yp + 0.7,
+            xz_top,
+        )
+        if self.two:
+            for i in range(4):
+                panel(
+                    self.m,
+                    socket,
+                    "Rim",
+                    rounded(-20 + i * 2.3, 0.1, -19 + i * 2.3, 1.25, 0.25),
+                    yp - 0.3,
+                    yp + 0.67,
+                    xz_top,
+                )
+
+    def underside(self):
+        n = "Rear service and grip details"
+        if self.xbox:
+            battery = spline(
+                [
+                    (-30, 32),
+                    (0, 33.8),
+                    (30, 32),
+                    (31, 27),
+                    (25.7, 1.3),
+                    (21, -0.4),
+                    (-21, -0.4),
+                    (-26, 1.3),
+                    (-31, 27),
+                ]
+            )
+            self.surface(n, "Seam", battery.buffer(0.43), 0.05, 0.56, True)
+            self.surface(n, "Lower casting", battery, 0.54, 1.04, True)
+            for i in range(3):
+                self.surface(
+                    n,
+                    "Secondary plastic",
+                    rounded(-4.1, 24.3 + i * 1.06, 4.1, 24.7 + i * 1.06, 0.16),
+                    1.06,
+                    1.26,
+                    True,
+                )
+        if self.nin or self.fly:
+            if self.two or self.fly:
+                for s in (-1, 1):
+                    locs = (
+                        [(s * 42, -5, 3.7, 9.3)]
+                        if self.two
+                        else [(s * 42, -8.0, 2.9, 5.3), (s * 17, -9.4, 4.6, 4.25)]
+                    )
+                    for idx, (x, y, w, h) in enumerate(locs):
+                        shape = rotate(
+                            rounded(x - w, y - h, x + w, y + h, min(2.6, w - 0.2)),
+                            s * (23 if idx == 0 else 3.5),
+                            origin=(x, y),
+                        )
+                        self.surface(n, "Seam", shape.buffer(0.5), 0.05, 0.71, True)
+                        self.surface(n, "Secondary plastic", shape, 0.7, 1.47, True)
+                        if self.two:
+                            frame = lambda u, v, d: (-u, v, self.rear(-u, v) - d)
+                            self.lens(
+                                n,
+                                "Pad ink",
+                                -x,
+                                y,
+                                1.51,
+                                5,
+                                4,
+                                "GL" if s < 0 else "GR",
+                                axes=frame,
+                            )
+            else:
+                # Rear grip fasteners and battery service panel, characteristic of the original Pro.
+                self.surface(n, "Seam", rounded(-19, 3, 19, 23, 2), 0.03, 0.48, True)
+                self.surface(
+                    n,
+                    "Lower casting",
+                    rounded(-18.7, 3.35, 18.7, 22.65, 1.8),
+                    0.46,
+                    0.60,
+                    True,
+                )
+        if self.fly:
+            self.surface(n, "Seam", rounded(-20, -1.6, 20, 22, 0.85), 0.04, 0.4, True)
+            self.surface(
+                n,
+                "Lower casting",
+                rounded(-19.7, -1.35, 19.7, 21.65, 0.67),
+                0.38,
+                0.66,
+                True,
+            )
+            self.surface(n, "Recess", Point(0, -9).buffer(2), 0.1, 0.48, True)
+        for x, y in [(-48, 29), (48, 29), (-60, -36), (60, -36)]:
+            axes = lambda u, v, d: (-u, v, self.rear(-u, v) - d)
+            screw(self.m, n, -x, y, 0.33, 1.42, axes, "Rim")
+        # At the lower bridge the jack faces toward the two grips. First-gen Nintendo has no jack.
+        if self.xbox or self.two:
+            low = lambda u, v, d: (u, -d, v)
+            y = 21.3
+            for radius, d, mat in [(2.9, y + 0.08, "Rim"), (2.04, y + 0.22, "Recess")]:
+                panel(
+                    self.m,
+                    n,
+                    mat,
+                    Point(0, 1.8).buffer(radius, quad_segs=8),
+                    y - 0.4,
+                    d,
+                    low,
+                )
+            if self.xbox:
+                panel(
+                    self.m,
+                    n,
+                    "Recess",
+                    rounded(7, -0.6, 16, 3.8, 0.86),
+                    y - 0.2,
+                    y + 0.27,
+                    low,
+                )
+
+    def save(self):
+        self.keys()
+        self.shoulder()
+        self.underside()
+        credit = (
+            "Hardware and branding by Microsoft."
+            if self.xbox
+            else "Hardware and branding by Nintendo."
+            if self.nin
+            else "Hardware by Flydigi. Yae Miko and Genshin Impact artwork © HoYoverse. Applied print excerpt from the collection product photograph."
+        )
+        self.m.write(
+            OUT / ("controller-" + self.v.key + ".glb"),
+            title=self.v.title,
+            credit="SEKAI / 00 fan-made exhibit geometry. " + credit,
+            metres_per_unit=0.001,
+        )
+
+
+if __name__ == "__main__":
+    for variant in VARIANTS:
+        Controller(variant).save()

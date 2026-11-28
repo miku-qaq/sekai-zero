@@ -1,5 +1,7 @@
 "use client";
 
+import { CollectionLink } from "../collection-link";
+
 import Image from "next/image";
 import { useState } from "react";
 import { controllerCollection } from "@/content/controllers";
@@ -64,6 +66,10 @@ export function ControllerCatalog() {
                 <h3 id={`${entry.id}-title`}>{entry.title}</h3>
                 <p className={styles.edition}>{entry.edition}</p>
                 <p className={styles.note}>{entry.note}</p>
+                <CollectionLink href={`/collections/models/${entry.id}/`}>
+                  查看 3D 模型
+                </CollectionLink>
+                {" · "}
                 <a href={entry.sourceUrl} target="_blank" rel="noreferrer">
                   商品资料
                   <span className="sr-only">（将在新标签页打开）</span>
