@@ -143,30 +143,6 @@ export function StudyNotebook() {
 
   return (
     <div className={styles.notebook}>
-      <nav className={styles.topic} aria-labelledby="system-topic-title">
-        <div className={styles.topicHeading}>
-          <div>
-            <p className="section-index">CURRENT / LEARNING ATLAS</p>
-            <h3 id="system-topic-title">大模型分布式训练系统</h3>
-            <p>从 Transformer 计算出发，串起并行、通信与工程实验。</p>
-          </div>
-          <span>{systemNotes.length} 个主题 · 持续整理</span>
-        </div>
-        <ol className={styles.topicLinks}>
-          {systemNotes.map((note, index) => (
-            <li key={note.id}>
-              <a
-                href={sitePath(`/study/#${note.id}`)}
-                onClick={() => openTopic(note.id)}
-              >
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <strong>{note.title}</strong>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-      <ResearchPrompt onOpen={openTopic} />
       <form
         className={styles.toolbar}
         role="search"
@@ -189,6 +165,7 @@ export function StudyNotebook() {
           <span aria-hidden="true">⌕</span>
           <span className="sr-only">搜索计算机学习笔记</span>
           <input
+            id="note-search"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -196,6 +173,33 @@ export function StudyNotebook() {
           />
         </label>
       </form>
+
+      <div hidden={filter !== "all" || Boolean(query.trim())}>
+        <nav className={styles.topic} aria-labelledby="system-topic-title">
+          <div className={styles.topicHeading}>
+            <div>
+              <p className="section-index">CURRENT / LEARNING ATLAS</p>
+              <h3 id="system-topic-title">大模型分布式训练系统</h3>
+              <p>从 Transformer 计算出发，串起并行、通信与工程实验。</p>
+            </div>
+            <span>{systemNotes.length} 个主题 · 持续整理</span>
+          </div>
+          <ol className={styles.topicLinks}>
+            {systemNotes.map((note, index) => (
+              <li key={note.id}>
+                <a
+                  href={sitePath(`/study/#${note.id}`)}
+                  onClick={() => openTopic(note.id)}
+                >
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <strong>{note.title}</strong>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <ResearchPrompt onOpen={openTopic} />
+      </div>
 
       <div className={styles.resultLine}>
         <span role="status" aria-live="polite" aria-atomic="true">

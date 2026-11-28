@@ -26,15 +26,12 @@ export function CurrentBroadcast() {
           <div className={styles.episodeTopline}>
             <span>{currentBroadcast.panel.eyebrow}</span>
             <span>
-              <i aria-hidden="true" /> 记录于{" "}
+              记录于{" "}
               <time dateTime={currentBroadcast.updatedAt.replaceAll(".", "-")}>
                 {currentBroadcast.updatedAt}
               </time>
             </span>
           </div>
-          <span className={styles.episodeNumber} aria-hidden="true">
-            {currentBroadcast.panel.mark}
-          </span>
           <div className={styles.episodeCopy}>
             <strong>{currentBroadcast.panel.title}</strong>
             <p>{currentBroadcast.panel.copy}</p>
@@ -49,7 +46,6 @@ export function CurrentBroadcast() {
               key={signal.code}
             >
               <div className={styles.signalMeta}>
-                <span>{signal.code}</span>
                 <span>{signal.status}</span>
               </div>
               <h3>{signal.title}</h3>

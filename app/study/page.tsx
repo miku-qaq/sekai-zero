@@ -35,14 +35,26 @@ export default function StudyPage() {
         currentHref="/study/"
         title="把所学，记成自己的理解。"
         lead="最近在学大模型分布式训练系统。从计算原理到并行策略，再到源码与性能实验。"
-        meta={[
-          {
-            label: "当前笔记",
-            value: `${String(studyNotes.length).padStart(2, "0")} ENTRIES`,
-          },
-          { label: "当前主线", value: "大模型分布式训练系统" },
-        ]}
       />
+      <nav
+        className={`section-shell ${styles.studyEntrances}`}
+        aria-label="选择学习入口"
+      >
+        <a href="#note-search">
+          <span>
+            <strong>查找学习笔记</strong>
+            <small>{studyNotes.length} 篇笔记 · 按标题、概念或标签检索</small>
+          </span>
+          <span aria-hidden="true">↓</span>
+        </a>
+        <a href={sitePath("/infra/")}>
+          <span>
+            <strong>进入 MIKU AI Infra Lab</strong>
+            <small>沿课程路线学习 CUDA 与分布式训练</small>
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </nav>
 
       <section className={styles.archive} aria-labelledby="archive-title">
         <div className="section-shell section-pad">
@@ -52,10 +64,6 @@ export default function StudyPage() {
               <h2 id="archive-title">学习笔记</h2>
             </div>
           </div>
-          <p className={styles.labLink}>
-            想按课程路线学习 CUDA 和分布式训练？
-            <a href={sitePath("/infra/")}>进入 MIKU AI Infra Lab</a>
-          </p>
           <StudyNotebook />
         </div>
       </section>

@@ -915,8 +915,8 @@
   .note > summary {
     min-height: 0;
     grid-template-columns: 1fr 42px;
-    gap: 18px;
-    padding: 24px 18px 28px;
+    gap: 0.7rem;
+    padding: 1rem 18px;
   }
 
   .noteIndex {
@@ -933,7 +933,10 @@
   }
 
   .noteIntro h3 {
-    font-size: clamp(27px, 9vw, 38px);
+    font-size: clamp(1.4rem, 6.2vw, 1.75rem);
+    line-height: 1.3;
+    letter-spacing: -0.035em;
+    margin-block: 0.6rem;
   }
 
   .expandIcon {
@@ -995,12 +998,67 @@
   }
 }
 
-.labLink {
-  margin: 0 0 1.5rem;
-  color: var(--muted);
+.studyPage :global(.subpage-hero)[data-character-visual] {
+  grid-template-rows: auto auto;
 }
-.labLink a {
-  color: var(--accent-deep);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+@media (max-width: 900px) {
+  .studyPage :global(.subpage-hero)[data-character-visual] {
+    grid-template-rows: repeat(3, auto);
+  }
+}
+.studyEntrances {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding-block-end: clamp(1.6rem, 3vw, 2.6rem);
+}
+.studyEntrances a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--foreground);
+  text-decoration: none;
+}
+.studyEntrances a:first-child {
+  background: color-mix(in srgb, var(--study-blue) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--study-blue) 48%, var(--border));
+}
+.studyEntrances a:hover,
+.studyEntrances a:focus-visible {
+  border-color: var(--study-blue);
+}
+.studyEntrances strong,
+.studyEntrances small {
+  display: block;
+}
+.studyEntrances small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.studyEntrances a > span:last-child {
+  font-size: 1.25rem;
+}
+.search input {
+  scroll-margin-block-start: 0.5rem;
+}
+.archive > :global(.section-pad) {
+  padding-block-start: clamp(2rem, 4vw, 4rem);
+}
+@media (max-width: 760px) {
+  .studyPage :global(.subpage-hero)[data-character-visual] {
+    padding-bottom: 1rem;
+  }
+  .studyEntrances {
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
+  }
+  .studyEntrances a {
+    padding: 0.55rem 0.85rem;
+  }
 }

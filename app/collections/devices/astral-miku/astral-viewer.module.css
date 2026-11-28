@@ -51,10 +51,25 @@
   object-fit: contain;
 }
 .hdLink {
-  display: inline-block;
-  margin-inline-end: 0.8rem;
-  color: #215e61;
-  text-underline-offset: 0.2em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 41px;
+  padding: 0 0.85rem;
+  border: 1px solid #b6ceca;
+  border-radius: 0.55rem;
+  color: #215b54;
+  background: #eef6f3;
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hdLink:hover {
+  background: #deeee8;
+}
+.hdLink:focus-visible {
+  outline: 2px solid #177b70;
+  outline-offset: 2px;
 }
 .canvas {
   opacity: 0;
@@ -340,5 +355,19 @@
   }
   .toolbar button[aria-pressed="true"] {
     border: 2px solid Highlight;
+  }
+}
+
+@media (max-width: 700px) {
+  .adjust {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .hdLink,
+  .fanPicker select {
+    min-height: 44px;
+  }
+  .help {
+    margin-block: 0.65rem;
   }
 }

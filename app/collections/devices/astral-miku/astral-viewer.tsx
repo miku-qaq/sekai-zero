@@ -203,6 +203,12 @@ export function AstralViewer({
               ＋
             </button>
           </span>
+          <a
+            className={styles.hdLink}
+            href={sitePath(`/models/${slug}-poster-hd.webp`)}
+          >
+            查看高清整机图
+          </a>
         </div>
       </div>
       {ready && fanCount > 0 && (
@@ -262,9 +268,6 @@ export function AstralViewer({
         </div>
       )}
       <div className={styles.help} id={helpId}>
-        <a className={styles.hdLink} href={sitePath(`/models/${slug}-poster-hd.webp`)}>
-          查看高清整机图
-        </a>
         {state === "ready" && (
           <span>拖动旋转，滚轮或双指缩放。用键盘时，方向键旋转，Home 复位。</span>
         )}

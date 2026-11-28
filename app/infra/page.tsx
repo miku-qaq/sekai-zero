@@ -45,10 +45,10 @@ export default function InfraHome() {
             算子、分布式训练与推理服务中的计算和通信。
           </p>
           <div className={styles.actions}>
-            <a className={styles.primary} href={sitePath("/infra/textbook/")}>
-              进入系统教材
+            <a className={styles.primary} href="#learning-paths">
+              选择学习路线 ↓
             </a>
-            <a href={sitePath("/infra/projects/")}>进入工程项目</a>
+            <a href="#learning-progress">我的学习进度</a>
           </div>
         </div>
         <figure className={styles.cover}>
@@ -65,6 +65,39 @@ export default function InfraHome() {
             <strong>先画出地址，再写第一行 kernel。</strong>
           </figcaption>
         </figure>
+      </section>
+      <section
+        id="learning-paths"
+        className={styles.section}
+        aria-labelledby="paths-title"
+      >
+        <div className={styles.sectionHead}>
+          <div>
+            <p className={styles.kicker}>LEARNING PATHS</p>
+            <h2 id="paths-title">从哪里开始学？</h2>
+          </div>
+          <a href={sitePath("/infra/atlas/")}>查看知识依赖</a>
+        </div>
+        <div className={styles.paths}>
+          {learningPaths.map((r) => (
+            <article id={"path-" + r.id} key={r.id}>
+              <h3>{r.name}</h3>
+              <p>{r.summary}</p>
+              <details>
+                <summary>查看 {r.courses.length} 课路线</summary>
+                <ol>
+                  {r.courses.map((id) => (
+                    <li key={id}>
+                      <a href={sitePath(lessonPath(id))}>
+                        {catalog.find((c) => c.id === id)?.title}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </article>
+          ))}
+        </div>
       </section>
       <nav className={styles.studyTools} aria-label="学习与研究工具">
         {[
@@ -95,35 +128,6 @@ export default function InfraHome() {
           </span>
         ))}
       </div>
-      <section className={styles.section} aria-labelledby="paths-title">
-        <div className={styles.sectionHead}>
-          <div>
-            <p className={styles.kicker}>LEARNING PATHS</p>
-            <h2 id="paths-title">从哪里开始学？</h2>
-          </div>
-          <a href={sitePath("/infra/atlas/")}>查看知识依赖</a>
-        </div>
-        <div className={styles.paths}>
-          {learningPaths.map((r) => (
-            <article id={"path-" + r.id} key={r.id}>
-              <h3>{r.name}</h3>
-              <p>{r.summary}</p>
-              <details>
-                <summary>查看 {r.courses.length} 课路线</summary>
-                <ol>
-                  {r.courses.map((id) => (
-                    <li key={id}>
-                      <a href={sitePath(lessonPath(id))}>
-                        {catalog.find((c) => c.id === id)?.title}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            </article>
-          ))}
-        </div>
-      </section>
       <PredictionLab />
       <section className={styles.section} id="curriculum">
         <div className={styles.sectionHead}>

@@ -1,43 +1,3 @@
-.digitalFeature {
-  margin-top: clamp(18px, 3vw, 34px);
-}
-
-.index {
-  position: relative;
-}
-
-.quickLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 14px;
-}
-
-.quickLinks a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  background: var(--surface);
-  font-size: 12px;
-  font-weight: 720;
-}
-
-.quickLinks a:first-child {
-  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
-}
-
-.quickLinks a:hover {
-  border-color: var(--border-strong);
-}
-.quickLinks span {
-  color: color-mix(in srgb, var(--accent) 40%, var(--foreground));
-}
-
 .collectionPage {
   --collection-pink: var(--pink);
   --collection-violet: var(--secondary);
@@ -446,18 +406,11 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   padding: 20px 24px 0;
   color: var(--muted);
   font-size: 11px;
-}
-
-.exhibitChapter {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.12em;
 }
 
 .exhibitHeading > span:last-child {
@@ -476,21 +429,6 @@
   min-height: 258px;
   align-items: center;
   padding: 28px 24px 22px;
-}
-
-.exhibitArtwork::before {
-  position: absolute;
-  z-index: -2;
-  top: -4px;
-  right: 18px;
-  color: color-mix(in srgb, var(--room-color) 12%, transparent);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: clamp(130px, 15vw, 200px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.09em;
-  content: attr(data-number);
-  pointer-events: none;
 }
 
 .exhibitArtwork::after {
@@ -722,18 +660,9 @@
   grid-column: 2;
   grid-row: 1;
   align-self: center;
-  display: inline-flex;
-  min-height: 38px;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 13px;
-  border: 1px solid color-mix(in srgb, var(--room-color) 42%, var(--border));
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--room-color) 12%, var(--surface));
-  color: var(--foreground);
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 600;
+  color: var(--accent-deep);
+  font-size: 1.25rem;
+  line-height: 1;
 }
 
 .collectionNote {
@@ -794,10 +723,8 @@
   }
 
   .exhibit[data-room="headphones"] .exhibitAction {
-    grid-column: 1;
-    grid-row: 3;
-    justify-self: start;
-    margin-top: 6px;
+    align-self: start;
+    justify-self: end;
   }
 }
 
@@ -892,16 +819,9 @@
   .exhibitHeading {
     padding: 17px 18px 0;
   }
-  .exhibitChapter {
-    font-size: 9px;
-  }
   .exhibitArtwork {
     min-height: 220px;
     padding: 26px 18px 20px;
-  }
-  .exhibitArtwork::before {
-    font-size: 150px;
-    top: 4px;
   }
   .exhibitCopy {
     padding: 20px;
@@ -912,11 +832,6 @@
   }
   .exhibitCopy p {
     font-size: 11px;
-  }
-  .exhibitAction {
-    min-height: 34px;
-    padding-inline: 11px;
-    font-size: 10px;
   }
   .figureShelf > span,
   .controllerShelf > span,
@@ -973,55 +888,103 @@
   .exhibitCopy {
     padding-inline: 17px;
   }
-  .exhibitAction {
-    padding-inline: 9px;
-    font-size: 9px;
-  }
 }
 
-/* 收藏导览仍然紧贴首屏，不重复放置大幅角色画。 */
-.collectionPage :global(.subpage-hero) {
-  min-height: auto;
-  grid-template-columns: minmax(0, 1fr) 180px;
-  gap: 24px 48px;
-  padding-top: 108px;
-  padding-bottom: 24px;
+/* The room directory and the 3D collection share the opening spread. */
+.opening {
+  padding-top: clamp(6rem, 8.3vw, 7.8rem);
+  padding-bottom: clamp(2rem, 4vw, 4rem);
+  border-bottom: 1px solid var(--border);
 }
-.collectionPage :global(.subpage-copy h1) {
-  max-width: 800px;
-  font-size: clamp(34px, 4.3vw, 54px);
-  text-wrap: balance;
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.openingGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.15fr);
+  gap: clamp(2rem, 5vw, 5.25rem);
+  align-items: center;
+  margin-top: clamp(1rem, 2.3vw, 2rem);
+}
+.introduction h1 {
+  max-width: 11em;
+  margin: 0;
+  font-size: clamp(2.45rem, 4.7vw, 4.7rem);
+  letter-spacing: -0.07em;
   line-height: 1.12;
+  text-wrap: balance;
 }
-.collectionPage :global(.subpage-lead) {
-  margin-top: 18px;
-  font-size: 16px;
+.introduction p {
+  color: var(--muted);
+  margin: 1.1rem 0 0;
+  line-height: 1.75;
+  text-wrap: pretty;
 }
-.collectionPage :global(.subpage-visual) {
-  width: 180px;
+.introduction .totals {
+  margin: 1.25rem 0;
+  color: var(--foreground);
+  font-weight: 650;
+  font-size: 0.88rem;
 }
-.collectionPage :global(.subpage-visual strong) {
-  font-size: 64px;
+.totals span {
+  padding-inline: 0.4rem;
+  color: var(--muted);
 }
-.collectionPage :global(.subpage-meta) {
-  margin-top: 0;
+.quickLinks {
+  display: flex;
+  gap: 0.3rem 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.quickLinks a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: 0.87rem;
+  font-weight: 620;
+  text-underline-offset: 0.3em;
+}
+.quickLinks a:first-child {
+  color: var(--accent-deep);
+}
+.quickLinks a:hover,
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+.quickLinks a:focus-visible,
+.breadcrumb a:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 3px;
 }
 .collectionPage .index {
-  padding-top: 32px;
+  padding-top: clamp(2.15rem, 4.5vw, 4.25rem);
 }
 .collectionPage .index h2 {
-  font-size: clamp(28px, 3.5vw, 42px);
+  font-size: clamp(1.8rem, 3.5vw, 2.8rem);
   text-wrap: balance;
+  scroll-margin-top: 6rem;
 }
-@media (max-width: 900px) {
-  .collectionPage :global(.subpage-hero) {
+@media (max-width: 840px) {
+  .openingGrid {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 1.3rem;
   }
-  .collectionPage :global(.subpage-visual) {
-    display: none;
+  .introduction h1 {
+    max-width: 14em;
+    font-size: clamp(2rem, 7vw, 3.5rem);
   }
-  .collectionPage :global(.subpage-meta) {
-    grid-row: 3;
+  .introduction .totals {
+    margin: 0.6rem 0 0.15rem;
+  }
+  .introduction p {
+    margin-top: 0.65rem;
+  }
+  .opening {
+    padding-top: 5.7rem;
+    padding-bottom: 1.6rem;
   }
 }

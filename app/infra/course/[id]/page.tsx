@@ -393,9 +393,9 @@ export default async function CoursePage({ params }: Params) {
             </div>
             <p className={styles.lead}>{lesson.summary}</p>
             {reading.length > 0 && (
-              <p>
-                先读教材 ·{" "}
-                <a href={sitePath(reading[0].path)}>{reading[0].chapter.title}</a>
+              <p className={styles.bookPrelude}>
+                <span>先读教材</span>
+                <a href={sitePath(reading[0].path)}>{reading[0].chapter.title} →</a>
               </p>
             )}
             <div className={styles.meta}>

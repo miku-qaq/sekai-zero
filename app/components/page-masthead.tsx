@@ -45,17 +45,19 @@ export function PageMasthead({
       data-artwork={artwork ? true : undefined}
       data-character-visual={showPostcard ? true : undefined}
     >
-      <div className={`subpage-crumb${reveal("reveal-one")}`}>
+      <nav className={`subpage-crumb${reveal("reveal-one")}`} aria-label="当前位置">
         <a href={sitePath("/")}>首页</a>
         <span aria-hidden="true">/</span>
-        <span>{route.navLabel}</span>
         {subpageLabel ? (
           <>
+            <a href={sitePath(route.href)}>{route.navLabel}</a>
             <span aria-hidden="true">/</span>
-            <span>{subpageLabel}</span>
+            <span aria-current="page">{subpageLabel}</span>
           </>
-        ) : null}
-      </div>
+        ) : (
+          <span aria-current="page">{route.navLabel}</span>
+        )}
+      </nav>
       <div className="subpage-copy">
         <p className={`eyebrow${reveal("reveal-one")}`}>
           <span className="status-dot" aria-hidden="true" />

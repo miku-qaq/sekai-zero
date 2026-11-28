@@ -38,7 +38,9 @@ export default function HardwareMuseum() {
           <h1>
             硬件 <span>3D</span> 收藏馆
           </h1>
-          <p>从双人联名背板到掌心里的摇杆，挑一件，转过来看看。</p>
+          <p>
+            {hardwareExhibits.length} 件展品均可旋转、放大，也可打开高清整机图细看。
+          </p>
         </header>
         <nav className={styles.index} aria-label="展柜目录">
           {rooms.map((r) => (
@@ -58,15 +60,14 @@ export default function HardwareMuseum() {
                   {entries.length} 件{r.id === "rog" ? "联名硬件" : "馆藏"}
                 </span>
               </header>
-              {r.id === "rog" && (
-                <p className={styles.lead}>
-                  国行硬件上的两人有不同的模样，从彩绘、剪影和像素头像，到会换画面的光栅。
-                </p>
-              )}
               <div className={styles.grid}>
                 {entries.map((e) => (
                   <CollectionLink
-                    className={styles.tile}
+                    className={
+                      e.id === "astral-miku"
+                        ? `${styles.tile} ${styles.featured}`
+                        : styles.tile
+                    }
                     href={exhibitPath(e.id)}
                     key={e.id}
                   >
@@ -76,15 +77,30 @@ export default function HardwareMuseum() {
                         alt={
                           e.id === "astral-miku" ? "RO姬与初音未来同框的夜神背板" : ""
                         }
-                        sizes="(max-width: 570px) calc(100vw - 40px), (max-width: 980px) 46vw, (max-width: 1330px) 30vw, 388px"
+                        sizes={
+                          e.id === "astral-miku"
+                            ? "(max-width: 680px) calc(100vw - 40px), (max-width: 1330px) 62vw, 800px"
+                            : "(max-width: 980px) 46vw, (max-width: 1330px) 30vw, 388px"
+                        }
                         loading={e.id === "astral-miku" ? "eager" : "lazy"}
                       />
                     </div>
                     <div className={styles.info}>
                       <span>{e.kind}</span>
                       <strong>{e.name}</strong>
-                      <small>{e.edition}</small>
-                      <b aria-hidden="true">↗</b>
+                      {e.edition && <small>{e.edition}</small>}
+                      {e.id === "astral-miku" ? (
+                        <>
+                          <p>
+                            转过显卡看双人背板，或切到风扇视角，近看四枚独立转动的叶轮。
+                          </p>
+                          <b>
+                            打开显卡展柜 <span aria-hidden="true">→</span>
+                          </b>
+                        </>
+                      ) : (
+                        <b aria-hidden="true">→</b>
+                      )}
                     </div>
                   </CollectionLink>
                 ))}

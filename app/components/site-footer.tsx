@@ -23,6 +23,8 @@ export function SiteFooter() {
             {item.label}
           </a>
         ))}
+        <a href={sitePath("/collections/models/")}>3D 展厅</a>
+        <a href={sitePath("/infra/")}>AI Infra Lab</a>
       </nav>
       <div className="footer-settings">
         <p>

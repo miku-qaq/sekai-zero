@@ -192,7 +192,11 @@ export function ProgressDashboard({
     }
   }
   return (
-    <section className={styles.dashboard} aria-labelledby="progress-title">
+    <section
+      id="learning-progress"
+      className={styles.dashboard}
+      aria-labelledby="progress-title"
+    >
       <div>
         <h2 id="progress-title">我的学习进度</h2>
         <p>进度保存在此浏览器。导出备份后，可在其他设备导入并合并记录。</p>

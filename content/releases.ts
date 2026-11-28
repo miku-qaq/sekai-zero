@@ -17,6 +17,23 @@ export type Release = {
  */
 export const releaseHistory = [
   {
+    episode: "EP.029",
+    number: "029",
+    date: "2026.11.28",
+    title: "从首页走进展厅和课堂",
+    summary: "首页把硬件展厅和 AI Infra Lab 放在一起，手机上也能直接选一个开始逛。",
+    body: [
+      "收藏馆收录了 7 件 RO姬 × 初音未来联名硬件和 12 件日常设备。打开夜神显卡可以旋转双人背板、查看背扇，也可以单独打开高清整机图和 4K 散热特写。",
+      "学习笔记把归档入口放到页首，课程阅读页可以就近打开目录。全站顶栏增加了 3D 展厅入口，页脚也能回到展厅或 AI Infra Lab。",
+    ],
+    decisions: [
+      "首页保留三位角色的插画",
+      "展品数量随实际馆藏更新",
+      "手机菜单支持触摸和键盘操作",
+    ],
+    evidence: "HARDWARE MUSEUM / AI INFRA LAB",
+  },
+  {
     episode: "EP.028",
     number: "028",
     date: "2026.11.11",

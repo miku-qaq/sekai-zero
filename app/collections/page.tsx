@@ -11,7 +11,6 @@ import { headphoneCollection } from "@/content/headphones";
 import { sitePath } from "@/lib/site-path";
 import { absoluteSiteUrl } from "@/lib/site-url";
 import { JourneyNavigation } from "../components/journey-navigation";
-import { PageMasthead } from "../components/page-masthead";
 import { SiteFooter } from "../components/site-footer";
 import { CollectionLink } from "./collection-link";
 import { CollectionExhibitions } from "./collection-exhibitions";
@@ -22,7 +21,7 @@ import styles from "./collections.module.css";
 export const dynamic = "force-static";
 
 const description =
-  "Mikureina 的奇妙收藏馆：动画、游戏、手办、初音未来 Fufu、手柄、设备与耳机收藏。";
+  "Mikureina 的奇妙收藏馆，收录动画、游戏、手办、初音未来 Fufu、手柄、设备与耳机，也能逐件旋转硬件 3D 模型。";
 
 export const metadata: Metadata = {
   title: "奇妙收藏馆",
@@ -65,30 +64,31 @@ const fufuTimeline =
 export default function CollectionsPage() {
   return (
     <main id="main-content" className={`subpage-main ${styles.collectionPage}`}>
-      <PageMasthead
-        currentHref="/collections/"
-        animate={false}
-        title="把喜欢的世界，收进同一座馆。"
-        lead="看过的动画、玩过的游戏，和陪在身边的小小收藏。"
-        meta={[
-          {
-            label: "独立展柜",
-            value: `${String(collectionRooms.length).padStart(2, "0")} 间`,
-          },
-          { label: "收藏记录", value: `${collectionRecordCount} 条` },
-          { label: "主题小展", value: "03 组" },
-        ]}
-      />
-
-      <nav className={`section-shell ${styles.quickLinks}`} aria-label="收藏馆浏览方式">
-        <CollectionLink href="/collections/gallery/">画册模式</CollectionLink>
-        <a href="#exhibitions-title">主题小展</a>
-        <a href="#collection-discovery">随机逛一件</a>
-      </nav>
-
-      <div className={`section-shell ${styles.digitalFeature}`}>
-        <AstralExhibitCard />
-      </div>
+      <header className={`section-shell ${styles.opening}`} id="top">
+        <nav aria-label="收藏馆位置" className={styles.breadcrumb}>
+          <CollectionLink href="/">首页</CollectionLink>
+          <span aria-hidden="true">/</span>
+          <span>奇妙收藏馆</span>
+        </nav>
+        <div className={styles.openingGrid}>
+          <div className={styles.introduction}>
+            <h1>把喜欢的世界，收进同一座馆。</h1>
+            <p>看过的动画、玩过的游戏，和陪在身边的小小收藏。</p>
+            <p className={styles.totals}>
+              {String(collectionRooms.length).padStart(2, "0") + " 间独立展柜"}
+              <span aria-hidden="true"> / </span>
+              {collectionRecordCount + " 条收藏记录"}
+            </p>
+            <nav className={styles.quickLinks} aria-label="收藏馆浏览方式">
+              <a href="#collection-directory-title">展柜目录 ↓</a>
+              <CollectionLink href="/collections/gallery/">画册模式</CollectionLink>
+              <a href="#exhibitions-title">主题小展</a>
+              <a href="#collection-discovery">随机逛一件</a>
+            </nav>
+          </div>
+          <AstralExhibitCard inOpening />
+        </div>
+      </header>
 
       <section
         className={`${styles.index} section-shell section-pad`}
@@ -96,7 +96,6 @@ export default function CollectionsPage() {
       >
         <div className="section-heading horizontal-heading">
           <div>
-            <p className="section-index">00 / COLLECTION DIRECTORY</p>
             <h2 id="collection-directory-title">今天，想逛哪一间？</h2>
           </div>
         </div>
@@ -112,16 +111,11 @@ export default function CollectionsPage() {
               data-scene-reveal
             >
               <div className={styles.exhibitHeading}>
-                <span className={styles.exhibitChapter}>COLLECTION {room.index}</span>
                 <span>
                   {room.count} {room.unit}
                 </span>
               </div>
-              <div
-                className={styles.exhibitArtwork}
-                data-number={room.index}
-                aria-hidden="true"
-              >
+              <div className={styles.exhibitArtwork} aria-hidden="true">
                 {room.id === "anime" || room.id === "games" ? (
                   <div className={styles.coverShelf}>
                     {(room.id === "anime" ? animePreview : gamePreview).map((entry) => (
@@ -251,7 +245,9 @@ export default function CollectionsPage() {
                               ? "Sony 与 Apple，喜欢的声音常在耳边。"
                               : `Xbox、两代 Switch Pro，还有八重神子联名款。`}
                 </p>
-                <span className={styles.exhibitAction}>打开这一柜</span>
+                <span className={styles.exhibitAction} aria-hidden="true">
+                  →
+                </span>
               </div>
             </CollectionLink>
           ))}

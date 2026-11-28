@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { siteConfig } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
 
@@ -33,22 +34,22 @@ function subscribeToTheme(onStoreChange: () => void) {
   };
 }
 
-function subscribeToPath() {
-  // Navigation uses normal document requests, so the path cannot change during
-  // one mounted page. The empty subscriber gives hydration a stable snapshot.
-  return () => undefined;
-}
-
-function clientPathSnapshot() {
-  return window.location.pathname.replace(/\/+$/, "") || "/";
-}
-
-function serverPathSnapshot() {
-  return "";
+function navigationPath(pathname: string) {
+  const base = sitePath("/").replace(/\/$/, "");
+  const path =
+    base && (pathname === base || pathname.startsWith(base + "/"))
+      ? pathname.slice(base.length)
+      : pathname;
+  return (
+    path
+      .replace(/\/index\.html$/, "/")
+      .replace(/\.html$/, "")
+      .replace(/\/+$/, "") || "/"
+  );
 }
 
 function isCurrentNavigationPath(currentPath: string, href: string) {
-  const targetPath = sitePath(href).replace(/\/+$/, "") || "/";
+  const targetPath = href.replace(/\/+$/, "") || "/";
   if (currentPath === targetPath) return true;
   if (href === "/") return false;
 
@@ -67,26 +68,23 @@ function isCurrentNavigationPath(currentPath: string, href: string) {
  * Theme preference is deliberately device-local and never requires an account.
  */
 export function SiteHeader() {
-  const [menuOpen, setMenuOpen] = useState(false);
   const theme = useSyncExternalStore(
     subscribeToTheme,
     clientThemeSnapshot,
     serverThemeSnapshot,
   );
-  const currentPath = useSyncExternalStore(
-    subscribeToPath,
-    clientPathSnapshot,
-    serverPathSnapshot,
-  );
+  const currentPath = navigationPath(usePathname() ?? "/");
+  const inMuseum =
+    isCurrentNavigationPath(currentPath, "/collections/models/") ||
+    currentPath === "/collections/devices/astral-miku";
   const headerRef = useRef<HTMLElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const menuButtonRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!menuOpen) return;
-
     function closeWithEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
+      if (event.key === "Escape" && menuRef.current?.open) {
+        closeMenu();
         menuButtonRef.current?.focus();
       }
     }
@@ -95,13 +93,13 @@ export function SiteHeader() {
     // without trapping focus or interrupting the visitor's next action.
     function closeOutsideHeader(event: Event) {
       if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
-        setMenuOpen(false);
+        closeMenu();
       }
     }
 
     const mobileViewport = window.matchMedia("(max-width: 1040px)");
     function closeOnDesktop(event: MediaQueryListEvent) {
-      if (!event.matches) setMenuOpen(false);
+      if (!event.matches) closeMenu();
     }
 
     window.addEventListener("keydown", closeWithEscape);
@@ -114,7 +112,7 @@ export function SiteHeader() {
       document.removeEventListener("focusin", closeOutsideHeader);
       mobileViewport.removeEventListener("change", closeOnDesktop);
     };
-  }, [menuOpen]);
+  }, []);
 
   function toggleTheme() {
     const nextTheme: Theme = theme === "dark" ? "light" : "dark";
@@ -129,7 +127,7 @@ export function SiteHeader() {
   }
 
   function closeMenu() {
-    setMenuOpen(false);
+    if (menuRef.current?.open) menuRef.current.open = false;
   }
 
   return (
@@ -170,6 +168,14 @@ export function SiteHeader() {
         </nav>
 
         <div className="header-actions">
+          <a
+            className="header-cta"
+            href={sitePath("/collections/models/")}
+            aria-current={inMuseum ? "location" : undefined}
+            onClick={closeMenu}
+          >
+            3D 展厅
+          </a>
           <button
             className="theme-toggle"
             type="button"
@@ -187,58 +193,52 @@ export function SiteHeader() {
               <path d="M20.9 13.1A9 9 0 0 1 10.9 3.1a9 9 0 1 0 10 10Z" />
             </svg>
           </button>
-          <a
-            className="header-cta"
-            href={sitePath("/study/#distributed-training-transformer-tp")}
-          >
-            大模型系统
-          </a>
-          <button
-            ref={menuButtonRef}
-            className="menu-toggle"
-            type="button"
-            aria-controls="mobile-navigation"
-            aria-expanded={menuOpen}
-            aria-label={menuOpen ? "关闭导航菜单" : "打开导航菜单"}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={menuOpen ? "M6 6l12 12M6 18 18 6" : "M4 7h16M4 12h16M4 17h16"} />
-            </svg>
-          </button>
+          <details className="mobile-menu" ref={menuRef} suppressHydrationWarning>
+            <summary
+              ref={menuButtonRef}
+              className="menu-toggle"
+              role="button"
+              aria-controls="mobile-navigation"
+            >
+              <span className="sr-only menu-open-label">打开导航菜单</span>
+              <span className="sr-only menu-close-label">关闭导航菜单</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path className="menu-open-label" d="M4 7h16M4 12h16M4 17h16" />
+                <path className="menu-close-label" d="M6 6l12 12M6 18 18 6" />
+              </svg>
+            </summary>
+            <nav
+              id="mobile-navigation"
+              className="mobile-navigation"
+              aria-label="移动端导航"
+            >
+              {siteConfig.navigation.map((item) => (
+                <a
+                  key={item.href}
+                  href={sitePath(item.href)}
+                  onClick={closeMenu}
+                  aria-current={
+                    isCurrentNavigationPath(currentPath, item.href) ? "page" : undefined
+                  }
+                >
+                  {item.label}
+                </a>
+              ))}
+              <a
+                className="mobile-lab-link"
+                href={sitePath("/infra/")}
+                onClick={closeMenu}
+                aria-current={
+                  isCurrentNavigationPath(currentPath, "/infra/") ? "page" : undefined
+                }
+              >
+                <strong>MIKU AI Infra Lab</strong>
+                <span>AI 系统课程与实验</span>
+              </a>
+            </nav>
+          </details>
         </div>
       </div>
-
-      <nav
-        id="mobile-navigation"
-        className="mobile-navigation"
-        aria-label="移动端导航"
-        data-open={menuOpen}
-        hidden={!menuOpen}
-      >
-        {siteConfig.navigation.map((item) => (
-          <a
-            key={item.href}
-            href={sitePath(item.href)}
-            onClick={closeMenu}
-            aria-current={
-              isCurrentNavigationPath(currentPath, item.href) ? "page" : undefined
-            }
-          >
-            <span>{item.index}</span>
-            {item.label}
-          </a>
-        ))}
-        <a
-          href={sitePath("/infra/")}
-          onClick={closeMenu}
-          aria-current={
-            isCurrentNavigationPath(currentPath, "/infra/") ? "page" : undefined
-          }
-        >
-          MIKU AI Infra Lab
-        </a>
-      </nav>
     </header>
   );
 }
