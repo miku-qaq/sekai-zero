@@ -150,7 +150,7 @@
   font: inherit;
   min-height: 42px;
 }
-.stepTab[aria-pressed="true"] {
+.stepChoice:checked + .stepTab {
   background: var(--lab-ink);
   color: var(--lab-paper);
 }
@@ -160,14 +160,14 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
-.machine section {
+.rankState {
   background: var(--lab-soft);
   border: 1px solid var(--lab-line);
   padding: 1rem;
   border-radius: 10px;
   min-width: 0;
 }
-.machine h3 {
+.rankState h4 {
   margin: 0;
   color: var(--lab-accent);
   font-size: 1.1rem;
@@ -253,4 +253,42 @@ header.caseText h1 {
 .caseText li + li,
 .volume ol li + li {
   margin-top: 0.45rem;
+}
+
+.walkthrough {
+  min-width: 0;
+  margin: 1rem 0;
+  border: 0;
+  padding: 0;
+}
+.walkthrough legend {
+  margin: 0 0 0.65rem;
+  font-weight: 600;
+}
+.steps .stepChoice {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+}
+.stepChoice:focus-visible + label {
+  outline: 2px solid var(--lab-accent);
+  outline-offset: 3px;
+}
+.steps .stepTab {
+  display: inline-flex;
+  align-items: center;
+}
+.stepPanel {
+  display: none;
+  order: 1;
+  flex: 0 0 100%;
+  min-width: 0;
+}
+.stepChoice:checked + label + .stepPanel {
+  display: block;
 }

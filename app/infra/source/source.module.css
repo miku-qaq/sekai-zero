@@ -45,6 +45,17 @@
   max-width: 44rem;
   margin: 0.65rem 0;
 }
+.editions {
+  display: flex;
+  gap: 0.4rem 0.8rem;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 23rem;
+}
+.editions > small {
+  flex-basis: 100%;
+  color: var(--lab-muted);
+}
 .download {
   border: 1px solid var(--lab-line);
   padding: 0.4rem 0.8rem;

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import prettier from "prettier";
@@ -97,6 +98,14 @@ export async function renderSourceBook() {
     parser: "html",
   });
 }
+export function sourceBookArchive(operation, input) {
+  const script = fileURLToPath(new URL("./infra-source-archive.py", import.meta.url));
+  return execFileSync("python3", [script, operation], { input, maxBuffer: Infinity });
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await writeFile(book, await renderSourceBook());
+  const html = await renderSourceBook();
+  const zip = sourceBookArchive("pack", html);
+  await writeFile(book, html);
+  await writeFile(new URL("reader.zip", book), zip);
 }

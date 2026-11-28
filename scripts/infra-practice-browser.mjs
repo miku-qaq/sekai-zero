@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 
 export async function checkPractice(page, url) {
@@ -6,10 +7,13 @@ export async function checkPractice(page, url) {
   const downloads = page.locator("#coding a[download]");
   assert.equal(await downloads.count(), 3);
   for (const a of await downloads.all()) {
-    const href = await a.getAttribute("href");
-    const response = await page.request.get(new URL(href, url).href);
-    assert.equal(response.status(), 200, href);
-    assert.match(await response.text(), /def /);
+    const [download] = await Promise.all([page.waitForEvent("download"), a.click()]);
+    const name = download.suggestedFilename();
+    assert.ok(["training_tasks.py", "grade.py", "solutions.py"].includes(name));
+    assert.deepEqual(
+      await readFile(await download.path()),
+      await readFile(new URL("../public/infra-practice/" + name, import.meta.url)),
+    );
   }
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

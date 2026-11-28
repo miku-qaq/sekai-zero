@@ -29,13 +29,17 @@ export default function SourcePage() {
             token 的去向。
           </p>
         </div>
-        <a
-          className={styles.download}
-          href={sitePath("/infra-source/reader.html")}
-          download
-        >
-          下载离线阅读本 <small>HTML</small>
-        </a>
+        <div className={styles.editions}>
+          <a
+            className={styles.download}
+            href={sitePath("/infra-source/reader.zip")}
+            download
+          >
+            下载离线阅读本 <small>ZIP</small>
+          </a>
+          <a href={sitePath("/infra-source/reader.html")}>在线阅读单页版</a>
+          <small>解压后打开 reader.html 即可离线阅读。</small>
+        </div>
       </header>
       <SourceReader trails={sourceTrails} courseTitles={courseTitles} />
     </main>

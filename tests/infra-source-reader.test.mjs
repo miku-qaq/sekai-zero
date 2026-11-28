@@ -4,7 +4,7 @@ import test from "node:test";
 import { lessons } from "../content/infra/catalog.ts";
 import { sourceAudit } from "../content/infra/audit-source.ts";
 import { sourceTrails } from "../content/infra/source-trails.ts";
-import { renderSourceBook } from "../scripts/infra-source-book.mjs";
+import { renderSourceBook, sourceBookArchive } from "../scripts/infra-source-book.mjs";
 
 test("source trails have fixed file identities, ordered annotations and valid curriculum edges", () => {
   assert.deepEqual(
@@ -79,6 +79,16 @@ test("offline reader reproduces from shared trail data and includes its local li
         assert.ok(book.includes(t.commit + "/" + s.file + "#L" + row.number));
     }
   }
+});
+
+test("the downloadable ZIP is deterministic and contains only the original HTML bytes", async () => {
+  const textPath = new URL("../public/infra-source/reader.html", import.meta.url);
+  const [html, zip] = await Promise.all([
+    readFile(textPath),
+    readFile(new URL("reader.zip", textPath)),
+  ]);
+  assert.deepEqual(sourceBookArchive("pack", html), zip);
+  assert.deepEqual(sourceBookArchive("unpack", zip), html);
 });
 
 test("the worked examples reconcile gradient order, ring bytes, MoE ownership and GEMM epilogue", () => {

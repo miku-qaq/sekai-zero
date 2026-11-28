@@ -17,9 +17,17 @@ export async function checkTextbook(page, url) {
   await page.getByRole("combobox", { name: "教材分册" }).selectOption("experts");
   await page.locator("#knowledge-index details[open] li a").first().waitFor();
   await page.getByRole("link", { name: "进入分步案例", exact: false }).click();
-  await page.getByRole("button", { name: "5 · 反向交换" }).click();
+  await page.locator('label[for="moe-stage-5"]').click();
   await page.getByRole("heading", { name: "第 5 步 · 反向交换" }).waitFor();
-  assert.match(await page.locator('[aria-live="polite"]').innerText(), /dW₂=5.125/);
+  assert.match(
+    await page.getByRole("region", { name: "第 5 步 · 反向交换" }).innerText(),
+    /dW₂=5.125/,
+  );
+  const selected = page.getByRole("radio", { name: "5 · 反向交换" });
+  assert.ok(await selected.isChecked());
+  await selected.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("heading", { name: "第 6 步 · 一次更新" }).waitFor();
   assert.equal(await page.getByRole("table").getByRole("row").count(), 4);
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "下载完整实验 moe-step.py" }).click();

@@ -39,11 +39,9 @@ export async function checkBench(page, url) {
     .waitFor();
   assert.equal(await ddp.locator("ol li").count(), 1);
   const pack = page.getByRole("link", { name: /下载完整实验包/ });
-  const asset = await pack.getAttribute("href");
-  const bundle = await page.request.get(new URL(asset, page.url()).href);
-  assert.ok(bundle.ok());
+  const [bundle] = await Promise.all([page.waitForEvent("download"), pack.click()]);
   assert.deepEqual(
-    await bundle.body(),
+    await readFile(await bundle.path()),
     await readFile(
       new URL("../public/infra-bench/benchmark-pack.zip", import.meta.url),
     ),
