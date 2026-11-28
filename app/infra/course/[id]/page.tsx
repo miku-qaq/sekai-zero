@@ -328,7 +328,7 @@ function Review({ lesson }: { lesson: Lesson }) {
             ? "已完成实测"
             : courseEvidence.get(lesson.id)?.link.startsWith("/infra/benchmarks/")
               ? "配套实机对照见本页原理核验"
-              : "本课实验未采集性能数据"}
+              : "本课暂无公开性能数据"}
         </dd>
       </dl>
     </details>
