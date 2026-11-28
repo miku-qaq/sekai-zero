@@ -169,6 +169,10 @@
   grid-area: article;
   min-width: 0;
 }
+.section > pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .article section[id],
 .article header {
   scroll-margin-top: 9.5rem;
