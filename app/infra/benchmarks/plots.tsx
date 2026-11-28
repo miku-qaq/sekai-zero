@@ -161,7 +161,7 @@ export function AttentionPlot({
           {denseScore.toLocaleString("en-US")} B，融合路径需 {tileSize} B。每个融合
           block 用{" "}
           {selectedCuda!.shared_kv_tile_bytes_per_block.toLocaleString("en-US")} B
-          共享内存暂存 K/V；显存分配器峰值与 HBM 流量需通过独立测量获得。
+          共享内存暂存 K/V；显存分配器峰值与片外显存流量需通过独立测量获得。
         </p>
       ) : (
         <p>

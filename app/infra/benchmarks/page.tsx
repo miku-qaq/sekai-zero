@@ -195,8 +195,9 @@ export default function Benchmarks() {
         </details>
         <p>
           先把前三行合在一起，再与最后一行比较。profiler
-          窗口显示单次执行，重复计时在关闭 profiler 时单独采集。全局的 HBM
-          读写量尚无硬件计数器证据；源码能给出工作区的申请字节数。
+          窗口显示单次执行，重复计时在关闭 profiler 时单独采集。TITAN Xp 配备 GDDR5X
+          显存。本次只记录了 kernel
+          活动，源码可以给出工作区的申请字节数；实际经过显存接口的读写量需要独立的硬件计数器测量。
         </p>
         <p>
           同一设备另外使用 nvcc {softmax.cuda_compiler} 编译了教材的行 softmax
