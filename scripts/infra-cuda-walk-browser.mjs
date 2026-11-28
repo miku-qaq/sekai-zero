@@ -5,6 +5,7 @@ export async function checkCudaWalk(page, url) {
   const map = page
     .getByRole("list")
     .filter({ has: page.getByRole("link", { name: "逐线程检查共享面板" }) });
+  await map.waitFor({ state: "visible" });
   assert.equal(await map.locator(":scope > li").count(), 10);
   const download = page.waitForEvent("download");
   await map.getByRole("link", { name: /下载首个 kernel/ }).click();
