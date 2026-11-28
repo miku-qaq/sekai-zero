@@ -5,6 +5,7 @@ import { ModelImage } from "../../model-image";
 import { sitePath } from "@/lib/site-path";
 import { modelAsset } from "@/lib/model-asset";
 import type { AstralControls, AstralSelection, AstralView } from "./astral-scene";
+import type { TriggerLabels, TriggerSide, TriggerView } from "./controller-triggers";
 import styles from "./astral-viewer.module.css";
 
 const cardViews: { id: AstralView; label: string }[] = [
@@ -29,6 +30,63 @@ type Props = {
   angles?: readonly [number, number, number];
 };
 
+function TriggerControls({
+  labels,
+  onFocus,
+  onPress,
+}: {
+  labels: TriggerLabels;
+  onFocus: (view: TriggerView) => void;
+  onPress: (side: TriggerSide, down: boolean) => void;
+}) {
+  const [held, setHeld] = useState({ left: false, right: false });
+  const [focus, setFocus] = useState<TriggerView>("pair");
+  const hint = useId();
+  return (
+    <div className={styles.triggers} role="group" aria-label="扳机控制">
+      <label className={styles.triggerPicker}>
+        观察位置
+        <select
+          value={focus}
+          onChange={(event) => {
+            const next = event.target.value as TriggerView;
+            onFocus(next);
+            setFocus(next);
+          }}
+        >
+          <option value="pair">双侧肩键与扳机</option>
+          <option value="left">左侧近景</option>
+          <option value="right">右侧近景</option>
+        </select>
+      </label>
+      <div
+        className={styles.triggerActions}
+        aria-describedby={hint}
+        role="group"
+        aria-label="试按扳机"
+      >
+        {(["left", "right"] as const).map((side) => (
+          <button
+            key={side}
+            type="button"
+            aria-pressed={held[side]}
+            onClick={() => {
+              const down = !held[side];
+              onPress(side, down);
+              setHeld((prior) => ({ ...prior, [side]: down }));
+            }}
+          >
+            {side === "left" ? "左扳机" : "右扳机"} <b>{labels[side]}</b>
+          </button>
+        ))}
+      </div>
+      <span className={styles.triggerHint} id={hint}>
+        点一下按住，再点一下松开。
+      </span>
+    </div>
+  );
+}
+
 export function AstralViewer({
   slug = "astral-miku",
   name = "ROG 夜神 RTX 5080",
@@ -49,6 +107,8 @@ export function AstralViewer({
   const [selectedFan, setSelectedFan] = useState("");
   const [slow, setSlow] = useState(false);
   const [fanView, setFanView] = useState(false);
+  const [triggerLabels, setTriggerLabels] = useState<TriggerLabels>();
+  const [triggerView, setTriggerView] = useState(false);
   const [artworkModel, setArtworkModel] = useState<string | null>(null);
   const [roji, setRoji] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -67,11 +127,12 @@ export function AstralViewer({
           surface,
           shade,
           modelAsset(slug),
-          (hasArtwork, count, labels) => {
+          ({ hasArtwork, fanCount, fanLabels, triggerLabels }) => {
             if (!alive) return;
             setArtworkModel(hasArtwork ? slug : null);
-            setFanCount(count);
-            setFanLabels(labels);
+            setFanCount(fanCount);
+            setFanLabels(fanLabels);
+            setTriggerLabels(triggerLabels);
             setState("ready");
           },
           (value) => {
@@ -85,6 +146,7 @@ export function AstralViewer({
             setView(selection);
             if (selection !== "free") {
               setFanView(selection === "fans");
+              setTriggerView(selection === "triggers");
               if (selection !== "fans") setSelectedFan("");
             }
           },
@@ -159,6 +221,20 @@ export function AstralViewer({
           ))}
         </div>
         <div className={styles.adjust} role="group" aria-label="展柜控制">
+          {ready && triggerLabels && (
+            <button
+              type="button"
+              className={styles.triggerButton}
+              aria-pressed={triggerView}
+              onClick={() =>
+                triggerView
+                  ? controls.current?.preset(initialView)
+                  : controls.current?.showTriggers()
+              }
+            >
+              {triggerView ? "返回整机" : "查看扳机"}
+            </button>
+          )}
           {artworkModel === slug && (
             <button
               type="button"
@@ -211,6 +287,13 @@ export function AstralViewer({
           </a>
         </div>
       </div>
+      {ready && triggerView && triggerLabels && (
+        <TriggerControls
+          labels={triggerLabels}
+          onFocus={(side) => controls.current?.showTriggers(side)}
+          onPress={(side, down) => controls.current?.pressTrigger(side, down)}
+        />
+      )}
       {ready && fanCount > 0 && (
         <div className={styles.cooling} role="group" aria-label="风扇控制">
           <span className={styles.fanCount}>{fanCount} 枚风扇</span>
@@ -290,6 +373,8 @@ export function AstralViewer({
                 setRoji(false);
                 setSpinning(false);
                 setFanView(false);
+                setTriggerView(false);
+                setTriggerLabels(undefined);
                 setFanCount(0);
                 setSelectedFan("");
                 setFanLabels([]);

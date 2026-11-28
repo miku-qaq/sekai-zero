@@ -1,5 +1,6 @@
 import { FanDetail } from "../../devices/astral-miku/fan-detail";
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
   exhibitPath,
@@ -9,6 +10,7 @@ import {
 } from "@/content/hardware-exhibits";
 import { absoluteSiteUrl } from "@/lib/site-url";
 import { modelAsset } from "@/lib/model-asset";
+import { sitePath } from "@/lib/site-path";
 import { SiteFooter } from "../../../components/site-footer";
 import { CollectionLink } from "../../collection-link";
 import { AstralViewer } from "../../devices/astral-miku/astral-viewer";
@@ -42,6 +44,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 export default async function ModelPage(props: Props) {
   const e = await getExhibit(props);
+  const triggerDetail =
+    e.group === "controllers" ? sitePath(`/models/${e.id}-trigger-detail.webp`) : null;
   const room = rooms.find((r) => r.id === e.group)!;
   const siblings = hardwareExhibits.filter((x) => x.group === e.group);
   const next =
@@ -64,7 +68,24 @@ export default async function ModelPage(props: Props) {
           </h1>
         </header>
         <AstralViewer key={e.id} slug={e.id} name={e.name} angles={e.angles} />
-        <section className={styles.label}>
+        <section
+          className={
+            triggerDetail ? `${styles.label} ${styles.triggerDetail}` : styles.label
+          }
+        >
+          {triggerDetail && (
+            <a className={styles.coolingImage} href={triggerDetail}>
+              <Image
+                src={triggerDetail}
+                width={2400}
+                height={1350}
+                unoptimized
+                loading="lazy"
+                alt={`${e.name}侧后方的固定肩键与可动扳机`}
+              />
+              <span>放大扳机细节</span>
+            </a>
+          )}
           <div className={styles.about}>
             <h2>近看这件展品</h2>
             <p>{e.detail}</p>

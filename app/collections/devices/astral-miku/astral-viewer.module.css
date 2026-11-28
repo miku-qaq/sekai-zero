@@ -184,6 +184,59 @@
   background: #daeee6;
   color: #135344;
 }
+.toolbar .triggerButton,
+.toolbar .triggerButton:enabled:hover {
+  min-height: 44px;
+  background: #254741;
+  color: white;
+}
+.triggers {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 12px 17px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #edf4f1;
+}
+.triggerPicker,
+.triggerActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+.triggerPicker select,
+.triggerActions button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #b4cbc4;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.triggerActions b {
+  margin-inline-start: 0.2rem;
+}
+.triggerActions button[aria-pressed="true"] {
+  border-color: #254741;
+  background: #254741;
+  color: white;
+}
+.triggerActions button:focus-visible,
+.triggerPicker select:focus-visible {
+  outline: 2px solid #177b70;
+  outline-offset: 2px;
+}
+.triggerHint {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
 .cooling {
   display: flex;
   align-items: center;
@@ -289,6 +342,9 @@
   cursor: pointer;
 }
 @media (max-width: 700px) {
+  .triggers {
+    margin: 10px 12px 0;
+  }
   .cooling {
     margin: 10px 12px 0;
     padding: 5px 8px;

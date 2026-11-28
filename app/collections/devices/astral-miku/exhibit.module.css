@@ -136,11 +136,31 @@
   padding: clamp(1.3rem, 3vw, 2.6rem) 0;
   border-bottom: 1px solid var(--border);
 }
-.coolingPlate img {
+.coolingImage img {
   display: block;
   width: 100%;
   height: auto;
   border-radius: var(--radius-medium);
+}
+.triggerDetail {
+  row-gap: 1.3rem;
+}
+@media (min-width: 801px) {
+  .triggerDetail {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .triggerDetail > .coolingImage {
+    grid-row: span 2;
+    align-self: center;
+  }
+  .triggerDetail .about {
+    align-self: end;
+  }
+  .triggerDetail .specs {
+    align-self: start;
+    justify-content: start;
+    gap: 1.8rem;
+  }
 }
 .coolingPlate h2 {
   font-size: clamp(1.25rem, 2.3vw, 2rem);

@@ -11,6 +11,7 @@ from shapely.affinity import rotate, translate, scale
 from shapely.geometry import LineString, Point, Polygon, box as rect
 from skimage.measure import marching_cubes
 
+from controller_shoulders import ShoulderSet
 from gltf_mesh import Model, decal, lathe, plate, xy, xz_top
 from power_cooler import hose, rounded, screw, panel, graphic
 
@@ -285,6 +286,7 @@ class Controller:
             ("Green ink", "a3cb54"),
         ]:
             self.m.material(name, col, 0.07, 0.36, ART / "legends.png", alpha=True)
+        self.shoulders = ShoulderSet(v.key)
         self.body()
 
     def front(self, x, y):
@@ -304,10 +306,10 @@ class Controller:
 
     def body(self):
         # A signed-distance solid rolls the independently traced outline over into the palm grips.
-        step = 2.05
-        xa = np.arange(-84, 84.1, step)
-        ya = np.arange(-58, 58.1, step)
-        za = np.arange(-32, 25, step)
+        # Closely sample the cutouts along the top, while leaving broad primary surfaces lighter.
+        xa = np.arange(-84, 84.1, 1.18)
+        ya = np.r_[np.arange(-58, 21, 2.05), np.arange(21, 60, 0.88)]
+        za = np.arange(-32, 25, 1.18)
         xx, yy = np.meshgrid(xa, ya, indexing="ij")
         dist = distance(points(xx, yy), self.outline.boundary)
         dist = np.where(contains_xy(self.outline, xx, yy), dist, -dist)
@@ -324,45 +326,119 @@ class Controller:
             + np.minimum(np.maximum(a, b), 0)
             - 8.2
         )
+        # Cut the two shoulder assemblies into the casting before extracting the skin.
+        field = self.shoulders.blend_cradle(
+            field, xx[:, :, None], yy[:, :, None], za[None, None, :]
+        )
+        pocket = self.shoulders.pocket(
+            xx[:, :, None], yy[:, :, None], za[None, None, :]
+        )
+        field = np.maximum(field, -pocket)
         v, faces, _, _ = marching_cubes(field, 0, allow_degenerate=False)
-        gr = np.gradient(field, step)
+        gr = np.gradient(field, xa, ya, za)
         norm = np.array([map_coordinates(axis, v.T, order=1) for axis in gr]).T
         norm /= np.maximum(np.linalg.norm(norm, axis=1)[:, None], 1.0e-7)
-        pos = v * step + np.array([xa[0], ya[0], za[0]])
-        for ids in faces:
-            pts = pos[ids]
-            ns = norm[ids]
-            x, y, z = pts.mean(axis=0)
-            nx, ny, nz = ns.mean(axis=0)
-            if np.dot(np.cross(pts[1] - pts[0], pts[2] - pts[0]), ns[0]) < 0:
-                pts = pts[::-1]
-                ns = ns[::-1]
-            skin = "Upper casting" if nz > 0.38 else "Lower casting"
-            uv = None
-            if self.fly and nz > 0.55:
-                skin = "Yae Miko transfer"
-                uv = [((ax + 78) / 156, (53 - ay) / 107) for ax, ay, az in pts]
-            elif nz < -0.38 and (not self.fly or z < 0):
-                skin = "Pebble mould grip"
-                uv = [((ax + 83) / 166, (56 - ay) / 112) for ax, ay, az in pts]
-            self.m.groups["Sculpted housing and grip shells"][skin].triangle(
-                pts, ns, uv
+        pos = np.column_stack(
+            [
+                np.interp(coords, np.arange(len(axis)), axis)
+                for coords, axis in zip(v.T, (xa, ya, za))
+            ]
+        )
+        # Split triangles on paint boundaries, otherwise larger shoulder facets leave sawteeth.
+        rules = []
+        if self.two:
+            threshold = 41.3 - 0.22 * np.maximum(np.abs(pos[:, 0]) - 20, 0)
+            threshold += np.clip((pos[:, 2] - 7) * 0.80, 0, 6.8)
+            rules.append(
+                ("Trigger", np.minimum(pos[:, 1] - threshold, pos[:, 2] + 11.8))
             )
+        if self.fly:
+            rules.append(("Yae Miko transfer", norm[:, 2] - 0.55))
+        rules.extend(
+            [
+                ("Pebble mould grip", -0.38 - norm[:, 2]),
+                ("Upper casting", norm[:, 2] - 0.38),
+            ]
+        )
+        values = np.column_stack([pos, norm, *(values for _, values in rules)])
+        skins = [skin for skin, _ in rules] + ["Lower casting"]
+        group = self.m.groups["Sculpted housing and grip shells"]
+
+        def paint(polygon, rule=0):
+            while rule < len(rules):
+                signed = polygon[:, 6 + rule]
+                if signed.min() >= 0:
+                    break
+                if signed.max() <= 0:
+                    rule += 1
+                    continue
+                inside, outside = [], []
+                for i, a in enumerate(polygon):
+                    j = (i + 1) % len(polygon)
+                    (inside if signed[i] >= 0 else outside).append(a)
+                    if (signed[i] >= 0) != (signed[j] >= 0):
+                        cross = a + (polygon[j] - a) * signed[i] / (
+                            signed[i] - signed[j]
+                        )
+                        cross[6 + rule] = 0
+                        inside.append(cross)
+                        outside.append(cross)
+                paint(np.array(outside), rule + 1)
+                polygon = np.array(inside)
+                break
+            skin = skins[rule]
+            for i in range(2, len(polygon)):
+                pts = polygon[[0, i - 1, i], :3]
+                ns = polygon[[0, i - 1, i], 3:6]
+                geometric = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+                face_length = np.linalg.norm(geometric)
+                if face_length < 1e-8:
+                    continue
+                if np.dot(geometric, ns.mean(axis=0)) < 0:
+                    pts, ns = pts[::-1], ns[::-1]
+                    geometric = -geometric
+                lengths = np.linalg.norm(ns, axis=1, keepdims=True)
+                ns = np.where(
+                    lengths > 1e-7,
+                    ns / np.maximum(lengths, 1e-7),
+                    geometric / face_length,
+                )
+                uv = None
+                if skin == "Yae Miko transfer":
+                    uv = [((x + 78) / 156, (53 - y) / 107) for x, y, _ in pts]
+                elif skin == "Pebble mould grip":
+                    uv = [((x + 83) / 166, (56 - y) / 112) for x, y, _ in pts]
+                group[skin].triangle(pts, ns, uv)
+
+        for ids in faces:
+            paint(values[ids])
         # Injection mould join around both horns and the shoulder bridge.
         a = list(self.outline.exterior.coords)[:-1]
         z = 1.4 if self.nin else 0.35
-        hose(
-            self.m,
-            "Housing seam",
-            "Seam",
-            [(x, y, z + 1.8 * (1 - abs(x) / 82)) for x, y in [*a, a[0]]],
-            0.25,
-            6,
-        )
+        seam = np.array([(x, y, z + 1.8 * (1 - abs(x) / 82)) for x, y in [*a, a[0]]])
+        visible = (self.shoulders.pocket(*seam.T) > 1.05) & (seam[:, 1] < 36)
+        segment = []
+        for point, keep in zip(seam, visible):
+            if keep:
+                segment.append(point)
+            elif segment:
+                if len(segment) > 1:
+                    hose(self.m, "Housing seam", "Seam", segment, 0.25, 6)
+                segment = []
+        if len(segment) > 1:
+            hose(self.m, "Housing seam", "Seam", segment, 0.25, 6)
 
-    def surface(self, label, mat, shape, d0, d1, back=False):
+    def surface(self, label, mat, shape, d0, d1, back=False, rolled=False):
         def axes(x, y, d):
-            return (x, y, self.rear(x, y) - d if back else self.front(x, y) + d)
+            if back:
+                return x, y, self.rear(x, y) - d
+            z = self.front(x, y)
+            if rolled:
+                # The pearl transfer and moulding continue over the softly rolled
+                # nose. Their top edge previously hovered above the shoulder bridge.
+                edge = min(self.outline.exterior.distance(Point(x, y)), 8.2)
+                z -= 8.2 - math.sqrt(max(0, 8.2**2 - (8.2 - edge) ** 2))
+            return x, y, z + d
 
         if back:
             # Mirror local U to keep the reverse face outward and the labels readable from behind.
@@ -534,7 +610,9 @@ class Controller:
             self.surface(
                 "Inset upper control deck",
                 "Seam",
-                deck.difference(deck.buffer(-0.28)),
+                deck.difference(deck.buffer(-0.28)).intersection(
+                    self.outline.buffer(-8.4)
+                ),
                 0.18,
                 0.26,
             )
@@ -719,13 +797,13 @@ class Controller:
             ],
             6,
         )
-        self.surface(name, "Rim", p.buffer(0.5), 0.02, 0.5)
-        self.surface(name, "Secondary plastic", p, 0.46, 0.89)
+        self.surface(name, "Rim", p.buffer(0.5), 0.02, 0.5, rolled=True)
+        self.surface(name, "Secondary plastic", p, 0.46, 0.89, rolled=True)
         for x, a, key in [(-20, 39, "BACK"), (20, -39, "START")]:
             shape = rotate(
                 rounded(x - 2.1, 38.5, x + 2.1, 48.1, 1.95), a, origin=(x, 43.3)
             )
-            self.surface(name, "ABS button", shape, 0.84, 2.65)
+            self.surface(name, "ABS button", shape, 0.84, 2.65, rolled=True)
         mesh = self.m.groups[name]["Rim"]
         for i in range(5):
             petal = rotate(
@@ -738,7 +816,7 @@ class Controller:
                 i * 72,
                 origin=(0, 39.8),
             )
-            self.surface(name, "Rim", petal, 0.92, 0.95)
+            self.surface(name, "Rim", petal, 0.92, 0.95, rolled=True)
         for x, key in [(-5.8, "○"), (5.8, "⌂")]:
             self.surface(
                 name,
@@ -757,60 +835,7 @@ class Controller:
             self.surface(name, "Violet LED", out, 0.3, 0.42)
 
     def shoulder(self):
-        v = self.v
-        n = "Shoulder bumpers and independent triggers"
-        for s in (-1, 1):
-            # Two rounded shoulder moulds taper outboard, following the sweep of the case.
-            for bumper in (True, False):
-                x0 = s * 43.6
-                y0 = 43.7 if bumper else 44.8
-                zc = 7.4 if bumper else -5.5
-                length = 17.2 if bumper else 15.5
-                wr = 4.9 if bumper else 5.45
-                ht = 4.75 if bumper else 8.4
-                col = "Trigger" if self.two or not bumper else "Secondary plastic"
-                mesh = self.m.groups[n][col]
-                rings = []
-                for i in range(23):
-                    u = -math.pi / 2 + math.pi * i / 22
-                    l = math.sin(u)
-                    k = max(0.0, math.cos(u)) ** 0.65
-                    ring = []
-                    for j in range(33):
-                        t = TAU * j / 32
-                        x = x0 + s * l * length
-                        y = y0 - l * 5.1 - 1.8 * l * l + k * wr * math.cos(t)
-                        z = zc - 1.1 * l + k * ht * math.sin(t)
-                        ring.append((x, y, z))
-                    rings.append(ring)
-                for i in range(22):
-                    for j in range(32):
-                        pts = [
-                            rings[i][j],
-                            rings[i + 1][j],
-                            rings[i + 1][j + 1],
-                            rings[i][j + 1],
-                        ]
-                        # Tangent (length) × tangent (cross section) points inward on the right side.
-                        mesh.quad(*(pts[::-1] if s > 0 else pts))
-            local = lambda u, v, d: (u, d, -v)
-            letters = (
-                ("LB", "RB", "LT", "RT")
-                if self.xbox or self.fly
-                else ("L", "R", "ZL", "ZR")
-            )
-            for idx, z, y in [(0, 7.4, 48.7), (2, -5.5, 50.32)]:
-                self.lens(
-                    n,
-                    "Pad ink" if not self.two else "Black ink",
-                    s * 43.6,
-                    -z,
-                    y,
-                    5.6,
-                    4.0,
-                    letters[idx + (s > 0)],
-                    axes=local,
-                )
+        self.shoulders.add_keys(self.m, GLYPHS)
         # USB-C receptacle and pairing switch worked into the upper edge.
         socket = "Upper edge controls and receptacle"
         yp = 50.8 if self.fly else 47.8

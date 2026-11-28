@@ -688,9 +688,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 29);
-  assert.match(logs, /id="ep-029"/);
-  assert.ok(logs.indexOf('id="ep-029"') < logs.indexOf('id="project-overview"'));
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 30);
+  assert.match(logs, /id="ep-030"/);
+  assert.ok(logs.indexOf('id="ep-030"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);
@@ -979,6 +979,57 @@ test("the hardware museum exports a working exhibit and embedded model for every
   }
 });
 
+test("each controller exports distinct left and right triggers on their own hinges", async () => {
+  const layouts = new Map([
+    ["controller-xbox-carbon-black", ["LT", "RT"]],
+    ["controller-switch-pro", ["ZL", "ZR"]],
+    ["controller-switch2-pro", ["ZL", "ZR"]],
+    ["controller-apex4-yae-miko", ["LT", "RT"]],
+  ]);
+  for (const [slug, labels] of layouts) {
+    const page = await readExportedPage(`collections/models/${slug}/index.html`);
+    const preview = `/models/${slug}-trigger-detail.webp`;
+    assert.ok(page.includes(`href="${normalizedBasePath()}${preview}"`), slug);
+    assert.ok(page.includes(`src="${normalizedBasePath()}${preview}"`), slug);
+    const picture = await sharp(
+      await readFile(new URL("../dist/pages" + preview, import.meta.url)),
+    ).metadata();
+    assert.deepEqual(
+      [picture.format, picture.width, picture.height],
+      ["webp", 2400, 1350],
+      slug,
+    );
+    const bytes = await readFile(
+      new URL(`../dist/pages/models/${slug}.glb`, import.meta.url),
+    );
+    const scene = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+    const movingMeshes = new Set();
+    for (const [index, side] of ["left", "right"].entries()) {
+      const trigger = scene.nodes.find((node) => node.name === `trigger-${side}`);
+      const bumper = scene.nodes.find((node) => node.name === `bumper-${side}`);
+      assert.ok(
+        trigger && bumper,
+        `${slug} must have a separate ${side} bumper and trigger`,
+      );
+      assert.ok(Number.isInteger(trigger.mesh) && Number.isInteger(bumper.mesh), slug);
+      assert.notEqual(bumper.mesh, trigger.mesh, slug);
+      assert.equal(trigger.extras.buttonLabel, labels[index], slug);
+      assert.ok(
+        Number.isFinite(trigger.extras.pressDegrees) && trigger.extras.pressDegrees < 0,
+        slug,
+      );
+      assert.equal(Math.sign(trigger.translation[0]), index === 0 ? -1 : 1, slug);
+      const primitives = scene.meshes[trigger.mesh].primitives;
+      assert.ok(
+        primitives.some((p) => scene.accessors[p.attributes.POSITION].count >= 3),
+        slug,
+      );
+      movingMeshes.add(trigger.mesh);
+    }
+    assert.equal(movingMeshes.size, 2, slug);
+  }
+});
+
 test("fan exhibits export loopable shaft rotations and a matching cooling detail", async () => {
   const expected = new Map([
     ["astral-miku", 4],
@@ -1082,4 +1133,57 @@ test("fan exhibits export loopable shaft rotations and a matching cooling detail
     );
   }
   assert.equal(found, expected.size);
+});
+
+test("controller triggers rotate independently at their authored hinges and reset exactly", async () => {
+  const { Group, Mesh, BoxGeometry, Quaternion, MathUtils, Vector3 } =
+    await import("three");
+  const { loadControllerTriggers } =
+    await import("../app/collections/devices/astral-miku/controller-triggers.ts");
+  const root = new Group();
+  assert.equal(loadControllerTriggers(root), undefined);
+  const geometry = new BoxGeometry(1, 1.5, 2);
+  const parts = {};
+  for (const [side, x, degrees] of [
+    ["left", -2, -6],
+    ["right", 2, -18],
+  ]) {
+    const trigger = new Mesh(geometry);
+    trigger.name = "trigger-" + side;
+    trigger.position.set(x, 3, -1);
+    trigger.rotation.z = Math.PI / 9;
+    trigger.userData = {
+      pressDegrees: degrees,
+      buttonLabel: side === "left" ? "ZL" : "ZR",
+    };
+    const bumper = trigger.clone();
+    bumper.name = "bumper-" + side;
+    bumper.position.z += 1;
+    root.add(trigger, bumper);
+    parts[side] = { trigger, bumper, rest: trigger.quaternion.clone() };
+  }
+  const assembly = loadControllerTriggers(root);
+  assert.deepEqual(assembly.labels, { left: "ZL", right: "ZR" });
+  const fit = assembly.view("pair").bounds;
+  assert.ok(fit.containsPoint(parts.left.trigger.position));
+  assert.ok(fit.containsPoint(parts.right.trigger.position));
+  assert.ok(!assembly.view("left").bounds.containsPoint(parts.right.trigger.position));
+  const { trigger, bumper, rest } = parts.right;
+  const position = trigger.position.clone();
+  assembly.press("right", true);
+  assert.ok(assembly.update(0.5));
+  assert.ok(trigger.quaternion.angleTo(rest) > 0.01);
+  assert.equal(assembly.update(1), false);
+  const turn = new Quaternion().setFromAxisAngle(
+    new Vector3(1, 0, 0),
+    MathUtils.degToRad(-18),
+  );
+  assert.ok(trigger.quaternion.angleTo(rest.clone().multiply(turn)) < 1e-7);
+  assert.ok(trigger.position.equals(position));
+  assert.ok(parts.left.trigger.quaternion.equals(parts.left.rest));
+  assert.ok(bumper.quaternion.equals(rest));
+  assembly.reset();
+  assert.equal(assembly.update(1), false);
+  assert.ok(trigger.quaternion.equals(rest));
+  geometry.dispose();
 });

@@ -168,8 +168,8 @@ test("server-renders a visitor-first homepage with personal and playful content"
   assert.match(html, /rel="apple-touch-icon"[^>]*href="\/apple-touch-icon\.png"/);
 
   // 首页只给出最新日志入口，完整制作档案仍留在日志页。
-  assert.match(html, /href="\/logs\/#ep-029"/);
-  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.029"]);
+  assert.match(html, /href="\/logs\/#ep-030"/);
+  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.030"]);
   assert.match(html, /动效已开启/);
   assert.match(html, /陪逛已开启/);
   assert.doesNotMatch(html, /aria-label="暂时收起陪逛角色"/);
@@ -433,9 +433,9 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="ep-001"/);
 
   const episodeIds = [...logs.matchAll(/id="ep-(\d{3})"/g)].map((match) => match[1]);
-  assert.equal(episodeIds.length, 29);
-  assert.deepEqual(episodeIds.slice(0, 3), ["029", "028", "027"]);
-  assert.ok(logs.indexOf('id="ep-029"') < logs.indexOf('id="project-overview"'));
+  assert.equal(episodeIds.length, 30);
+  assert.deepEqual(episodeIds.slice(0, 3), ["030", "029", "028"]);
+  assert.ok(logs.indexOf('id="ep-030"') < logs.indexOf('id="project-overview"'));
   assert.equal(new Set(episodeIds).size, episodeIds.length);
 });
 

@@ -17,6 +17,24 @@ export type Release = {
  */
 export const releaseHistory = [
   {
+    episode: "EP.030",
+    number: "030",
+    date: "2026.11.29",
+    title: "手柄转过来，看看扳机",
+    summary:
+      "四只手柄重新刻出了肩键和扳机之间的分缝。现在可以把镜头移到一侧，单独试按左键或右键。",
+    body: [
+      "Xbox 碳黑款的扳机有细密的防滑纹。两代 Nintendo Pro 的 ZL 和 ZR 各有一副轮廓，飞智八重神子款的透粉色按面则露出里面的结构。",
+      "每个展柜都能从双侧全景切到单侧近景。把一侧扳机停在按下的位置，上方肩键和另一侧扳机仍然留在原处。下方的高清特写也能单独放大。",
+    ],
+    decisions: [
+      "分别制作四款肩部外形",
+      "左右扳机沿各自转轴活动",
+      "保留可直接打开的高清细节图",
+    ],
+    evidence: "CONTROLLER COLLECTION",
+  },
+  {
     episode: "EP.029",
     number: "029",
     date: "2026.11.28",

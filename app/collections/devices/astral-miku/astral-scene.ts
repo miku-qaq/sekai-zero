@@ -20,9 +20,11 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 import { loadFanAssembly } from "./fan-assembly";
+import { loadControllerTriggers } from "./controller-triggers";
+import type { TriggerLabels, TriggerSide, TriggerView } from "./controller-triggers";
 
 export type AstralView = "studio" | "front" | "back" | "rail" | "ports";
-export type AstralSelection = AstralView | "artwork" | "fans" | "free";
+export type AstralSelection = AstralView | "artwork" | "fans" | "triggers" | "free";
 type ViewChange = (view: AstralSelection) => void;
 
 type Coordinates = [number, number, number];
@@ -95,6 +97,8 @@ export interface AstralControls {
   preset(view: AstralView): void;
   showArtwork(): void;
   showFans(label?: string): void;
+  showTriggers(side?: TriggerView): void;
+  pressTrigger(side: TriggerSide, down: boolean): void;
   slowFans(slow: boolean): void;
   zoom(factor: number): void;
   fans(active: boolean): void;
@@ -152,7 +156,12 @@ export function mountAstralScene(
   canvas: HTMLCanvasElement,
   shadow: HTMLElement,
   modelUrl: string,
-  onReady: (hasArtwork: boolean, fanCount: number, fanLabels: string[]) => void,
+  onReady: (features: {
+    hasArtwork: boolean;
+    fanCount: number;
+    fanLabels: string[];
+    triggerLabels?: TriggerLabels;
+  }) => void,
   onPlaybackChange: (spinning: boolean) => void,
   onFail: () => void,
   onViewChange: ViewChange,
@@ -215,6 +224,7 @@ export function mountAstralScene(
   let corners: Vector3[] = [];
   let artwork: ReturnType<typeof findArtwork>;
   let fanAssembly: ReturnType<typeof loadFanAssembly>;
+  let triggers: ReturnType<typeof loadControllerTriggers>;
   let inspectingFans = false;
   let detail: ReturnType<typeof findArtwork>;
   const aim = new Vector3();
@@ -283,7 +293,8 @@ export function mountAstralScene(
     if (!active || !root || document.hidden || !inView) return;
     const dt = lastTime ? Math.min(Math.max(time - lastTime, 0), 200) / 1000 : 0;
     lastTime = time;
-    const blend = wantsStillness() ? 1 : 1 - Math.exp(-dt * 15);
+    const still = wantsStillness();
+    const blend = still ? 1 : 1 - Math.exp(-dt * 15);
     pivot.quaternion.slerp(goal, blend);
     orbitCenter.lerp(aim, blend);
     pivot.position.copy(orbitCenter).applyQuaternion(pivot.quaternion).negate();
@@ -292,6 +303,7 @@ export function mountAstralScene(
     camera.updateMatrixWorld();
     const animateFans =
       spinning && fanAssembly && (!fanAssembly.enclosed || inspectingFans);
+    const movingTriggers = triggers?.update(still ? 1 : 1 - Math.exp(-dt * 24));
     sizeDrawingBuffer(Boolean(animateFans) || points.size > 0);
     if (animateFans) fanAssembly?.mixer.update(dt);
     // Place a diffuse studio shadow under the projected, rotating object.
@@ -314,6 +326,7 @@ export function mountAstralScene(
     renderer.render(scene, camera);
     if (
       animateFans ||
+      movingTriggers ||
       pivot.quaternion.angleTo(goal) > 0.0003 ||
       orbitCenter.distanceToSquared(aim) > 0.00000009 ||
       Math.abs(targetDistance - camera.position.z) > 0.0003
@@ -353,6 +366,7 @@ export function mountAstralScene(
   function preset(view: AstralView) {
     inspectingFans = false;
     fanAssembly?.inspect(false);
+    triggers?.reset();
     detail = undefined;
     shadow.style.opacity = "";
     aim.set(0, 0, 0);
@@ -363,20 +377,12 @@ export function mountAstralScene(
     invalidate();
   }
 
-  function inspect(selection: "artwork" | "fans", label?: string) {
-    const fan = label ? fanAssembly?.parts.get(label) : fanAssembly;
-    const target =
-      selection === "artwork"
-        ? artwork
-        : fan && {
-            center: fan.bounds.getCenter(new Vector3()),
-            corners: boxCorners(fan.bounds),
-            pose: fan.pose,
-          };
+  function inspect(selection: "artwork" | "fans" | "triggers", target: typeof detail) {
     if (!target) return;
     detail = target;
     inspectingFans = selection === "fans";
     fanAssembly?.inspect(inspectingFans);
+    if (selection !== "triggers") triggers?.reset();
     shadow.style.opacity = "0";
     aim.copy(target.center);
     goal.copy(target.pose);
@@ -384,6 +390,19 @@ export function mountAstralScene(
     targetZoom = 1;
     onViewChange(selection);
     invalidate();
+  }
+
+  function inspectPart(
+    selection: "fans" | "triggers",
+    part: { bounds: Box3; pose: Quaternion } | undefined,
+  ) {
+    if (part) {
+      inspect(selection, {
+        center: part.bounds.getCenter(new Vector3()),
+        corners: boxCorners(part.bounds),
+        pose: part.pose,
+      });
+    }
   }
 
   function rotate(dx: number, dy: number) {
@@ -569,6 +588,7 @@ export function mountAstralScene(
     root.position.sub(center);
     root.updateMatrixWorld(true);
     artwork = findArtwork(root);
+    triggers = loadControllerTriggers(root);
     corners = boxCorners(bounds.translate(center.negate()));
     fanAssembly = loadFanAssembly(root, gltf.animations);
     if (fanAssembly) {
@@ -580,11 +600,12 @@ export function mountAstralScene(
     fitView();
     camera.position.z = fitDistance;
     draw(performance.now());
-    onReady(
-      Boolean(artwork),
-      fanAssembly?.count ?? 0,
-      Array.from(fanAssembly?.parts.keys() ?? []),
-    );
+    onReady({
+      hasArtwork: Boolean(artwork),
+      fanCount: fanAssembly?.count ?? 0,
+      fanLabels: Array.from(fanAssembly?.parts.keys() ?? []),
+      triggerLabels: triggers?.labels,
+    });
   }
   function dispose() {
     if (!active) return;
@@ -611,8 +632,19 @@ export function mountAstralScene(
   });
   return {
     preset,
-    showArtwork: () => inspect("artwork"),
-    showFans: (label) => inspect("fans", label),
+    showArtwork: () => inspect("artwork", artwork),
+    showFans: (label) =>
+      inspectPart("fans", label ? fanAssembly?.parts.get(label) : fanAssembly),
+    showTriggers(side = "pair") {
+      if (!triggers) return;
+      inspectPart("triggers", triggers.view(side));
+      if (side !== "pair") setZoom(1.45);
+    },
+    pressTrigger(side, down) {
+      triggers?.press(side, down);
+      lastTime = 0;
+      invalidate();
+    },
     slowFans(slow) {
       if (fanAssembly) fanAssembly.mixer.timeScale = slow ? 0.3 : 1;
     },

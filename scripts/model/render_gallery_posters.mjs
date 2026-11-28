@@ -1,6 +1,7 @@
 /**
  * Run the local exhibit site, then render all posters or the listed model IDs.
  *   node scripts/model/render_gallery_posters.mjs http://localhost:3000/ [id ...]
+ *   node scripts/model/render_gallery_posters.mjs http://localhost:3000/ --triggers [controller-id ...]
  * Uses sharp and Playwright Chromium. PLAYWRIGHT_MODULE and CHROMIUM_EXECUTABLE
  * can point to an existing Playwright install and browser. Set POSTER_OUTPUT_DIR
  * to stage the resulting pictures outside the site's public directory.
@@ -18,8 +19,15 @@ if (!base.pathname.endsWith("/")) base.pathname += "/";
 const modelDir = path.resolve(import.meta.dirname, "../../public/models");
 const outputDir = process.env.POSTER_OUTPUT_DIR || modelDir;
 const modelFiles = (await readdir(modelDir)).filter((name) => name.endsWith(".glb"));
-const slugs = process.argv.slice(3);
-if (!slugs.length) slugs.push(...modelFiles.map((name) => name.slice(0, -4)).sort());
+const triggerDetail = process.argv.includes("--triggers");
+const slugs = process.argv.slice(3).filter((arg) => arg !== "--triggers");
+if (!slugs.length)
+  slugs.push(
+    ...modelFiles
+      .filter((name) => !triggerDetail || name.startsWith("controller-"))
+      .map((name) => name.slice(0, -4))
+      .sort(),
+  );
 
 const stageWidth = 1600;
 const stageHeight = 900;
@@ -60,6 +68,14 @@ async function render(context, slug) {
       (await modelResponse.body()).equals(diskModel),
       "Render source differs from the local GLB",
     );
+    if (triggerDetail) {
+      // The capture sheet puts the WebGL stage above the controls.
+      await page.getByRole("button", { name: "查看扳机" }).dispatchEvent("click");
+      await page
+        .getByRole("group", { name: "扳机控制" })
+        .getByRole("combobox")
+        .selectOption("right", { force: true });
+    }
     const backing = await page.waitForFunction(
       ([w, h]) => {
         const canvas = document.querySelector("[data-astral-stage] canvas");
@@ -80,14 +96,30 @@ async function render(context, slug) {
         ),
     );
     const pixels = await stage.screenshot({ animations: "disabled", scale: "device" });
+    if (triggerDetail) {
+      assert.equal(
+        await page.locator("[data-astral-view]").getAttribute("data-astral-view"),
+        "triggers",
+        "The viewer changed while capturing the trigger detail",
+      );
+      assert.equal(
+        await page
+          .getByRole("group", { name: "扳机控制" })
+          .getByRole("combobox")
+          .inputValue(),
+        "right",
+      );
+    }
     const meta = await sharp(pixels).metadata();
     assert.equal(meta.width, stageWidth * pixelRatio);
     assert.equal(meta.height, stageHeight * pixelRatio);
 
-    const outputs = [
-      { suffix: "-poster.webp", width: 960, quality: 86 },
-      { suffix: "-poster-hd.webp", width: 2400, quality: 91 },
-    ];
+    const outputs = triggerDetail
+      ? [{ suffix: "-trigger-detail.webp", width: 2400, quality: 91 }]
+      : [
+          { suffix: "-poster.webp", width: 960, quality: 86 },
+          { suffix: "-poster-hd.webp", width: 2400, quality: 91 },
+        ];
     const encoded = [];
     for (const { suffix, width, quality } of outputs) {
       const bytes = await sharp(pixels)
@@ -97,7 +129,7 @@ async function render(context, slug) {
       encoded.push([slug + suffix, bytes]);
     }
     console.log(
-      `${slug}  GL ${(await backing.jsonValue()).join("×")} → ${meta.width}×${meta.height} → 960×540, 2400×1350`,
+      `${slug}  GL ${(await backing.jsonValue()).join("×")} → ${meta.width}×${meta.height} → ${outputs.map(({ width }) => width + "×" + (width * stageHeight) / stageWidth).join(", ")}`,
     );
     return encoded;
   } finally {
