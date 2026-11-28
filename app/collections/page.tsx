@@ -68,7 +68,7 @@ export default function CollectionsPage() {
         <nav aria-label="收藏馆位置" className={styles.breadcrumb}>
           <CollectionLink href="/">首页</CollectionLink>
           <span aria-hidden="true">/</span>
-          <span>奇妙收藏馆</span>
+          <span aria-current="page">奇妙收藏馆</span>
         </nav>
         <div className={styles.openingGrid}>
           <div className={styles.introduction}>

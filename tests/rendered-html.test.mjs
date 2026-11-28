@@ -197,31 +197,36 @@ test("server-renders the five canonical top-level routes with clear purposes", a
       pathname: "/about",
       title: /<title>关于我 · SEKAI<\/title>/i,
       copy: /你好，我是 Mikureina/,
-      breadcrumb: /首页<\/a><span[^>]*>\/<\/span><span>关于我<\/span>/,
+      breadcrumb:
+        /首页<\/a><span[^>]*>\/<\/span><span aria-current="page">关于我<\/span>/,
     },
     {
       pathname: "/collections",
       title: /<title>奇妙收藏馆 · SEKAI<\/title>/i,
       copy: /把喜欢的世界，收进同一座馆/,
-      breadcrumb: /首页<\/a><span[^>]*>\/<\/span><span>奇妙收藏馆<\/span>/,
+      breadcrumb:
+        /首页<\/a><span[^>]*>\/<\/span><span aria-current="page">奇妙收藏馆<\/span>/,
     },
     {
       pathname: "/study",
       title: /<title>计算机学习笔记 · SEKAI<\/title>/i,
       copy: /把所学，记成自己的理解/,
-      breadcrumb: /首页<\/a><span[^>]*>\/<\/span><span>学习笔记<\/span>/,
+      breadcrumb:
+        /首页<\/a><span[^>]*>\/<\/span><span aria-current="page">学习笔记<\/span>/,
     },
     {
       pathname: "/links",
       title: /<title>导航终端 · SEKAI<\/title>/i,
       copy: /通向外面的世界/,
-      breadcrumb: /首页<\/a><span[^>]*>\/<\/span><span>导航终端<\/span>/,
+      breadcrumb:
+        /首页<\/a><span[^>]*>\/<\/span><span aria-current="page">导航终端<\/span>/,
     },
     {
       pathname: "/logs",
       title: /<title>世界线日志 · SEKAI<\/title>/i,
       copy: /记录小世界的成长/,
-      breadcrumb: /首页<\/a><span[^>]*>\/<\/span><span>日志<\/span>/,
+      breadcrumb:
+        /首页<\/a><span[^>]*>\/<\/span><span aria-current="page">日志<\/span>/,
     },
   ];
 
@@ -315,7 +320,7 @@ test("server-renders the seven canonical rooms inside the Wonder Collection", as
     assert.match(
       html,
       new RegExp(
-        `首页<\\/a><span[^>]*>\\/<\\/span><span>奇妙收藏馆<\\/span><span[^>]*>\\/<\\/span><span>${room.subpage}<\\/span>`,
+        `首页<\\/a><span[^>]*>\\/<\\/span><a href="\\/collections\\/">奇妙收藏馆<\\/a><span[^>]*>\\/<\\/span><span aria-current="page">${room.subpage}<\\/span>`,
       ),
     );
     assert.match(html, /aria-label="奇妙收藏馆分馆导航"/);
