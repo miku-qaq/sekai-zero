@@ -1,0 +1,213 @@
+"""Small glTF 2.0 mesh writer for the Astral exhibit. Vertex positions use scene units."""
+from collections import defaultdict
+from pathlib import Path
+import json
+import math
+import struct
+
+import numpy as np
+from shapely import constrained_delaunay_triangles
+from shapely.geometry import Polygon
+from shapely.geometry.polygon import orient
+
+
+class Primitive:
+    def __init__(self):
+        self.vertices = []
+        self.indices = []
+        self.lookup = {}
+
+    def vertex(self, point, normal, uv):
+        key = tuple(round(float(v), 6) for v in (*point, *normal, *uv))
+        if key not in self.lookup:
+            self.lookup[key] = len(self.vertices)
+            self.vertices.append(key)
+        return self.lookup[key]
+
+    def triangle(self, points, normals=None, uvs=None):
+        a, b, c = points
+        if normals is None:
+            norm = np.cross(np.subtract(b, a), np.subtract(c, a))
+            length = np.linalg.norm(norm)
+            if length < 1e-12:
+                return
+            normals = [norm / length] * 3
+        uv = uvs if uvs is not None else [()] * 3
+        self.indices.extend(self.vertex(p, n, u) for p, n, u in zip(points, normals, uv))
+
+    def quad(self, a, b, c, d):
+        self.triangle((a, b, c))
+        self.triangle((a, c, d))
+
+
+class Model:
+    def __init__(self):
+        self.groups = defaultdict(lambda: defaultdict(Primitive))
+        self.transforms = {}
+        self.materials = {}
+
+    def material(self, name, color, metal=0.0, roughness=0.45, texture=None,
+                 alpha=False, glow=None, double=False):
+        def linear(channel):
+            v = int(channel, 16) / 255
+            return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+        rgb = [linear(color[i:i + 2]) for i in (0, 2, 4)]
+        pbr = {"baseColorFactor": [*rgb, 1], "metallicFactor": metal, "roughnessFactor": roughness}
+        data = {"name": name, "pbrMetallicRoughness": pbr}
+        if alpha:
+            data.update(alphaMode="MASK", alphaCutoff=0.35)
+        if glow:
+            data["emissiveFactor"] = glow
+        if double:
+            data["doubleSided"] = True
+        self.materials[name] = data, texture
+        return name
+
+    def write(self, output):
+        blob = bytearray()
+        doc = {"asset": {"version": "2.0", "generator": "SEKAI / 00 Astral exhibit",
+                         "copyright": "Product design & gallery imagery: ASUS ROG. Printed artwork: Art by Hanasa © CFM. Fan-made exhibit geometry: SEKAI / 00."},
+               "scene": 0, "scenes": [{"name": "ROG Astral RTX 5080 Hatsune Miku Edition", "nodes": []}],
+               "nodes": [], "meshes": [], "accessors": [], "bufferViews": [], "materials": []}
+
+        def view(data, target=None):
+            blob.extend(bytes((-len(blob)) % 4))
+            index = len(doc["bufferViews"])
+            entry = {"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)}
+            if target:
+                entry["target"] = target
+            doc["bufferViews"].append(entry)
+            blob.extend(data)
+            return index
+
+        def accessor(data, component, typ, target, bounds=False):
+            dtype = {5126: "<f4", 5123: "<u2", 5125: "<u4"}[component]
+            arr = np.ascontiguousarray(data, dtype=dtype)
+            acc = {"bufferView": view(arr.tobytes(), target), "componentType": component,
+                   "count": len(arr), "type": typ}
+            if bounds:
+                acc.update(min=arr.min(axis=0).tolist(), max=arr.max(axis=0).tolist())
+            doc["accessors"].append(acc)
+            return len(doc["accessors"]) - 1
+
+        texture_ids = {}
+        mat_ids = {}
+        for name, (data, path) in self.materials.items():
+            if path:
+                path = Path(path)
+                if path not in texture_ids:
+                    images = doc.setdefault("images", [])
+                    textures = doc.setdefault("textures", [])
+                    mime = "image/jpeg" if path.suffix.lower() in (".jpg", ".jpeg") else "image/png"
+                    index = len(images)
+                    images.append({"name": path.stem, "mimeType": mime, "bufferView": view(path.read_bytes())})
+                    textures.append({"source": index, "sampler": 0})
+                    texture_ids[path] = index
+                data["pbrMetallicRoughness"]["baseColorTexture"] = {"index": texture_ids[path]}
+            mat_ids[name] = len(doc["materials"])
+            doc["materials"].append(data)
+        if texture_ids:
+            doc["samplers"] = [{"minFilter": 9987, "magFilter": 9729, "wrapS": 33071, "wrapT": 33071}]
+
+        for name, primitives in self.groups.items():
+            mesh = {"name": name, "primitives": []}
+            for material, primitive in primitives.items():
+                if not primitive.indices:
+                    continue
+                verts = np.array(primitive.vertices)
+                attributes = {"POSITION": accessor(verts[:, :3], 5126, "VEC3", 34962, True),
+                              "NORMAL": accessor(verts[:, 3:6], 5126, "VEC3", 34962)}
+                if verts.shape[1] == 8:
+                    attributes["TEXCOORD_0"] = accessor(verts[:, 6:], 5126, "VEC2", 34962)
+                component = 5123 if len(verts) < 65536 else 5125
+                mesh["primitives"].append({"attributes": attributes, "material": mat_ids[material],
+                                           "indices": accessor(primitive.indices, component, "SCALAR", 34963)})
+            node = {"name": name, "mesh": len(doc["meshes"]), **self.transforms.get(name, {})}
+            doc["scenes"][0]["nodes"].append(len(doc["nodes"]))
+            doc["nodes"].append(node)
+            doc["meshes"].append(mesh)
+        # Work in decimetres while authoring; glTF exports real-world metres.
+        root = {"name": "Astral RTX 5080 · 1 unit = 1 metre", "scale": [.1, .1, .1],
+                "children": doc["scenes"][0]["nodes"]}
+        doc["scenes"][0]["nodes"] = [len(doc["nodes"])]
+        doc["nodes"].append(root)
+        blob.extend(bytes((-len(blob)) % 4))
+        doc["buffers"] = [{"byteLength": len(blob)}]
+        meta = json.dumps(doc, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
+        meta += b" " * ((-len(meta)) % 4)
+        output.write_bytes(struct.pack("<4sIIII", b"glTF", 2, 28 + len(meta) + len(blob), len(meta),
+                                       0x4E4F534A) + meta +
+                           struct.pack("<II", len(blob), 0x004E4942) + blob)
+
+
+def xy(x, y, z):
+    return x, y, z
+
+
+def xz_top(x, z, y):
+    return x, y, -z
+
+
+def yz_left(y, z, x):
+    return -x, y, -z
+
+
+def plate(mesh, shape, bottom, top, axes=xy, uv=None):
+    """Extrude a planar shape, including every hole, preserving the supplied face orientation."""
+    if shape.is_empty:
+        return
+    if shape.geom_type in ("GeometryCollection", "MultiPolygon"):
+        for child in shape.geoms:
+            if child.geom_type in ("Polygon", "MultiPolygon"):
+                plate(mesh, child, bottom, top, axes, uv)
+        return
+    shape = orient(shape, sign=1)
+    for tri in constrained_delaunay_triangles(shape).geoms:
+        coords = list(orient(tri, sign=1).exterior.coords)[:3]
+        mesh.triangle([axes(x, y, top) for x, y in coords],
+                      uvs=[uv(x, y) for x, y in coords] if uv else None)
+        if top != bottom:
+            mesh.triangle([axes(x, y, bottom) for x, y in reversed(coords)],
+                          uvs=[uv(x, y) for x, y in reversed(coords)] if uv else None)
+    if top == bottom:
+        return
+    for ring in [shape.exterior, *shape.interiors]:
+        coords = list(ring.coords)
+        for (ax, ay), (bx, by) in zip(coords, coords[1:]):
+            mesh.quad(axes(ax, ay, bottom), axes(bx, by, bottom),
+                      axes(bx, by, top), axes(ax, ay, top))
+
+
+def chamfer_box(x0, y0, x1, y1, c):
+    return Polygon([(x0+c,y0),(x1-c,y0),(x1,y0+c),(x1,y1-c),
+                    (x1-c,y1),(x0+c,y1),(x0,y1-c),(x0,y0+c)])
+
+
+def box(mesh, x0, y0, z0, x1, y1, z1):
+    a, b, c, d = (x0,y0,z0), (x1,y0,z0), (x1,y1,z0), (x0,y1,z0)
+    e, f, g, h = (x0,y0,z1), (x1,y0,z1), (x1,y1,z1), (x0,y1,z1)
+    for face in [(d,c,b,a),(e,f,g,h),(a,b,f,e),(b,c,g,f),(c,d,h,g),(d,a,e,h)]:
+        mesh.quad(*face)
+
+
+def lathe(mesh, cx, cy, profile, segments=80):
+    """Spin a radius/height cross-section. Traverse it from the bottom outward and then inward."""
+    for (r0,z0),(r1,z1) in zip(profile,profile[1:]):
+        dr, dz = r1-r0,z1-z0
+        length = math.hypot(dr,dz)
+        if not length:
+            continue
+        for i in range(segments):
+            a, b = 2*math.pi*i/segments,2*math.pi*(i+1)/segments
+            polar = [(a,r0,z0),(b,r0,z0),(b,r1,z1),(a,r1,z1)]
+            pts = [(cx+r*math.cos(t),cy+r*math.sin(t),z) for t,r,z in polar]
+            normals = [(dz*math.cos(t)/length,dz*math.sin(t)/length,-dr/length) for t,_,_ in polar]
+            for indices in [(0,1,2),(0,2,3)]:
+                if (r0 == 0 and indices == (0,1,2)) or (r1 == 0 and indices == (0,2,3)):
+                    continue
+                mesh.triangle([pts[j] for j in indices],[normals[j] for j in indices])
+
+
+def decal(mesh, points, coords=((0,0),(0,1),(1,1),(1,0))):
+    for ids in [(0,1,2),(0,2,3)]:
+        mesh.triangle([points[i] for i in ids],uvs=[coords[i] for i in ids])

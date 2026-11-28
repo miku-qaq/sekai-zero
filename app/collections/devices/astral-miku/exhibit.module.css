@@ -1,0 +1,128 @@
+.exhibit {
+  padding-top: clamp(90px, 8vw, 118px);
+  background: var(--background);
+  color: var(--foreground);
+}
+.crumb {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin-bottom: 1.35rem;
+}
+.crumb a:hover,
+.crumb a:focus-visible,
+.credit a:hover {
+  color: var(--accent-deep);
+}
+.heading {
+  margin-bottom: 1.35rem;
+}
+.heading h1 {
+  display: flex;
+  align-items: baseline;
+  column-gap: 1.05rem;
+  row-gap: 0.22rem;
+  flex-wrap: wrap;
+  margin: 0;
+  line-height: 1.16;
+  color: var(--foreground);
+  font-size: clamp(2.05rem, 4.45vw, 4.08rem);
+  letter-spacing: -0.045em;
+}
+.heading h1 span {
+  font-size: clamp(1.12rem, 2.15vw, 1.9rem);
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+.label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: clamp(1rem, 5vw, 6rem);
+  padding: clamp(1.6rem, 3.2vw, 3.2rem) 0;
+  border-bottom: 1px solid var(--border);
+}
+.about h2 {
+  font-size: clamp(1.35rem, 1.8vw, 1.7rem);
+  margin: 0 0 0.65rem;
+  letter-spacing: -0.04em;
+}
+.about p {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.85;
+  max-width: 40rem;
+  margin: 0;
+}
+.specs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  align-content: center;
+  margin: 0;
+}
+.specs div {
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+}
+.specs dt {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.specs dd {
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  font-weight: 600;
+  margin: 0;
+}
+.credit {
+  display: flex;
+  gap: 0.7rem 1.8rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 1.2rem 0 2.5rem;
+  color: var(--muted);
+  line-height: 1.7;
+  font-size: 0.82rem;
+}
+.credit p {
+  margin: 0;
+}
+.credit a {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+@media (max-width: 800px) {
+  .label {
+    grid-template-columns: 1fr;
+  }
+  .specs {
+    justify-content: start;
+    gap: 1.5rem;
+  }
+}
+@media (max-width: 600px) {
+  .heading h1 {
+    display: grid;
+  }
+  .heading {
+    margin-bottom: 1rem;
+  }
+  .crumb {
+    margin-bottom: 1rem;
+  }
+  .exhibit {
+    padding-top: 88px;
+  }
+  .specs {
+    gap: 1rem 1.5rem;
+  }
+  .credit {
+    padding-bottom: 1.5rem;
+  }
+}

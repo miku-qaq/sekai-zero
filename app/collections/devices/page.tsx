@@ -7,13 +7,14 @@ import { SiteFooter } from "../../components/site-footer";
 import { CollectionCredit } from "../collection-credit";
 import { CollectionLink } from "../collection-link";
 import { CollectionNavigation } from "../collection-navigation";
+import { AstralExhibitCard } from "../astral-exhibit-card";
 import { DeviceCatalog } from "./device-catalog";
 import styles from "./devices.module.css";
 
 export const dynamic = "force-static";
 
 const description =
-  "Mikureina 的设备收藏：Apple 的手机与平板，以及 Nintendo 的游戏主机。";
+  "Mikureina 的设备收藏：Apple 的手机与平板、Nintendo 的游戏主机，以及可以旋转查看的初音未来联名显卡数字展品。";
 
 export const metadata: Metadata = {
   title: "设备收藏 · 奇妙收藏馆",
@@ -45,6 +46,9 @@ export default function CollectionsDevicesPage() {
           <p>{deviceCollection.length} 件收藏</p>
         </div>
         <CollectionNavigation current="devices" />
+        <div className={styles.digitalExhibit}>
+          <AstralExhibitCard />
+        </div>
         <DeviceCatalog />
         <nav className={styles.related} aria-label="继续浏览相关收藏">
           <CollectionLink href="/collections/controllers/">手柄展柜</CollectionLink>

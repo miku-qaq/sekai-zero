@@ -1,3 +1,7 @@
+.digitalFeature {
+  margin-top: clamp(18px, 3vw, 34px);
+}
+
 .index {
   position: relative;
 }

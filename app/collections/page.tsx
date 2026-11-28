@@ -15,6 +15,7 @@ import { PageMasthead } from "../components/page-masthead";
 import { SiteFooter } from "../components/site-footer";
 import { CollectionLink } from "./collection-link";
 import { CollectionExhibitions } from "./collection-exhibitions";
+import { AstralExhibitCard } from "./astral-exhibit-card";
 import { CollectionDiscovery } from "./collection-discovery";
 import styles from "./collections.module.css";
 
@@ -84,6 +85,10 @@ export default function CollectionsPage() {
         <a href="#exhibitions-title">主题小展</a>
         <a href="#collection-discovery">随机逛一件</a>
       </nav>
+
+      <div className={`section-shell ${styles.digitalFeature}`}>
+        <AstralExhibitCard />
+      </div>
 
       <section
         className={`${styles.index} section-shell section-pad`}

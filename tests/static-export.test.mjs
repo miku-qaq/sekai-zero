@@ -857,3 +857,38 @@ test("rendered fragment links from every infra page resolve to exported element 
   assert.ok(infraFragments > 0, "expected rendered fragments within /infra/");
   assert.ok(studyFragments > 0, "expected rendered links into /study/ notes");
 });
+
+test("the collection and device room lead to a self-contained 3D exhibit with a poster", async () => {
+  const base = normalizedBasePath();
+  const route = "collections/devices/astral-miku/";
+  for (const entry of ["collections/index.html", "collections/devices/index.html"]) {
+    const html = await readExportedPage(entry);
+    assert.ok(html.includes('href="' + base + "/" + route + '"'), entry);
+    assert.ok(html.includes(base + "/models/astral-miku-poster.webp"), entry);
+  }
+  const page = await readExportedPage(route + "index.html");
+  assert.ok(page.includes("ROG 夜神 RTX 5080") && page.includes("3D 展柜"));
+  assert.ok(page.includes(base + "/models/astral-miku-poster.webp"));
+  await assertRouteArtifacts(route + "index.html", page);
+  const [model, poster] = await Promise.all(
+    ["astral-miku.glb", "astral-miku-poster.webp"].map((file) =>
+      readFile(new URL("../dist/pages/models/" + file, import.meta.url)),
+    ),
+  );
+  assert.equal(poster.toString("ascii", 8, 12), "WEBP");
+  assert.equal(model.toString("ascii", 0, 4), "glTF");
+  assert.equal(model.readUInt32LE(4), 2);
+  assert.equal(model.readUInt32LE(8), model.length);
+  const scene = JSON.parse(model.toString("utf8", 20, 20 + model.readUInt32LE(12)));
+  assert.ok(scene.meshes.length && scene.images.length);
+  const rotors = scene.nodes.filter((node) => node.name?.startsWith("rotor-"));
+  assert.deepEqual(rotors.map((node) => node.name).sort(), [
+    "rotor-front-center",
+    "rotor-front-left",
+    "rotor-front-right",
+    "rotor-rear",
+  ]);
+  assert.ok(rotors.every((node) => Number.isInteger(node.mesh)));
+  assert.ok(scene.images.every((image) => Number.isInteger(image.bufferView)));
+  assert.ok(scene.buffers.every((buffer) => !buffer.uri));
+});

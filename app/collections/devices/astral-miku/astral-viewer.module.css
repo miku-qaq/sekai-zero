@@ -1,0 +1,251 @@
+.viewer {
+  --ink: #182f32;
+  --muted: #486267;
+  --line: #c7d8d7;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #f7fbfa;
+  color: var(--ink);
+}
+.stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(320px, 38vw, 530px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 89%), transparent 50%),
+    radial-gradient(ellipse at 88% 76%, rgb(208 229 226 / 52%), transparent 43%),
+    linear-gradient(165deg, #f0f6f4 0%, #f3f7f5 48%, #e1ebe8 100%);
+}
+.stage::before {
+  --tick: rgb(41 81 79 / 36%);
+  position: absolute;
+  inset: 15px;
+  z-index: 4;
+  background:
+    linear-gradient(var(--tick), var(--tick)) left top / 11px 1px,
+    linear-gradient(var(--tick), var(--tick)) left top / 1px 11px,
+    linear-gradient(var(--tick), var(--tick)) right top / 11px 1px,
+    linear-gradient(var(--tick), var(--tick)) right top / 1px 11px,
+    linear-gradient(var(--tick), var(--tick)) left bottom / 11px 1px,
+    linear-gradient(var(--tick), var(--tick)) left bottom / 1px 11px,
+    linear-gradient(var(--tick), var(--tick)) right bottom / 11px 1px,
+    linear-gradient(var(--tick), var(--tick)) right bottom / 1px 11px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  content: "";
+}
+.poster,
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.poster {
+  object-fit: contain;
+}
+.canvas {
+  opacity: 0;
+  touch-action: auto;
+}
+.viewer[data-astral-state="ready"] .canvas {
+  opacity: 1;
+  touch-action: none;
+  cursor: grab;
+}
+.viewer[data-astral-state="ready"] .canvas:active {
+  cursor: grabbing;
+}
+.viewer[data-astral-state="ready"] .poster {
+  visibility: hidden;
+}
+.canvas:focus-visible {
+  outline: 2px solid #177b70;
+  outline-offset: -5px;
+}
+.shadow {
+  display: none;
+  position: absolute;
+  top: 77%;
+  left: 50%;
+  width: 67%;
+  height: 6.2%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse closest-side,
+    rgb(54 81 83 / 30%),
+    rgb(71 95 89 / 14%) 49%,
+    transparent 100%
+  );
+  filter: blur(4px);
+  pointer-events: none;
+}
+.viewer[data-astral-state="ready"] .shadow {
+  display: block;
+}
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 17px 0;
+  border-top: 1px solid var(--line);
+}
+.presets,
+.adjust,
+.zoom {
+  display: flex;
+  align-items: center;
+}
+.presets {
+  gap: 2px;
+  padding: 2px;
+  border-radius: 100px;
+  border: 1px solid var(--line);
+  background: #edf4f1;
+}
+.toolbar button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 0;
+  border-radius: 100px;
+  color: var(--muted);
+  background: transparent;
+  padding: 0 14px;
+  min-height: 37px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 580;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.toolbar button:disabled {
+  cursor: default;
+  opacity: 0.52;
+}
+.toolbar button:focus-visible,
+.help button:focus-visible {
+  outline: 2px solid #177b70;
+  outline-offset: 2px;
+}
+.toolbar button:enabled:hover {
+  background: #e0ebe7;
+  color: var(--ink);
+}
+.presets button[aria-pressed="true"],
+.presets button[aria-pressed="true"]:enabled:hover {
+  background: #233e3c;
+  color: #fff;
+}
+.adjust {
+  gap: 10px;
+}
+.toolbar .fan,
+.zoom {
+  border: 1px solid var(--line);
+  border-radius: 100px;
+}
+.toolbar .fan {
+  gap: 6px;
+  min-height: 41px;
+  padding: 0 13px;
+}
+.fan[aria-pressed="true"] {
+  background: #daeee6;
+  color: #135344;
+}
+.play {
+  width: 13px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.zoom button {
+  width: 40px;
+  min-height: 39px;
+  padding: 0;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 17px;
+}
+.help {
+  min-height: 31px;
+  margin: 6px 18px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.help button {
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: #17685a;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@media (max-width: 700px) {
+  .stage {
+    height: clamp(265px, 67vw, 355px);
+  }
+  .viewer {
+    border-radius: 13px;
+  }
+  .toolbar {
+    padding: 10px 12px 0;
+    gap: 7px;
+  }
+  .toolbar button,
+  .toolbar .fan {
+    padding-inline: 11px;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .adjust {
+    gap: 5px;
+  }
+  .zoom button {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .help {
+    margin: 7px 13px 0;
+  }
+}
+@media (max-width: 540px) {
+  .toolbar {
+    justify-content: center;
+  }
+  .help {
+    text-align: center;
+    padding-bottom: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .presets {
+    width: 100%;
+  }
+  .presets button {
+    flex: 1 1 auto;
+    padding-inline: 3px;
+  }
+}
+@media (forced-colors: active) {
+  .toolbar button {
+    border: 1px solid ButtonText;
+  }
+  .toolbar button[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+}
