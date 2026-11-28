@@ -4,12 +4,7 @@
 }
 
 .catalogControls {
-  overflow: hidden;
-  margin-bottom: 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-medium);
-  background: var(--surface);
-  box-shadow: 0 8px 24px rgb(47 36 72 / 5%);
+  margin-bottom: 16px;
 }
 
 /* Every column count divides the 24-card batch, including after a resize. */
@@ -31,12 +26,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 12px;
-  padding: 16px;
-  background: linear-gradient(
-    115deg,
-    color-mix(in srgb, var(--accent-soft) 35%, var(--surface)),
-    var(--surface)
-  );
 }
 
 [data-catalog="anime"] .toolbar {
@@ -67,7 +56,7 @@
 .selectField {
   display: grid;
   min-width: 0;
-  gap: 8px;
+  gap: 5px;
   color: var(--muted);
   font-size: 12px;
   font-weight: 650;
@@ -148,8 +137,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--border);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
   color: var(--muted);
   font-size: 12px;
 }
@@ -269,14 +258,12 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 14px;
-    border-top: 1px solid var(--border);
+    padding: 8px 0;
   }
   .toolbar,
   [data-catalog="anime"] .toolbar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    padding: 14px;
   }
   .search {
     grid-column: 1 / -1;
@@ -288,7 +275,6 @@
   .resultLine {
     flex-wrap: wrap;
     gap: 4px 12px;
-    padding-inline: 14px;
   }
   .resultLine > span {
     display: none;

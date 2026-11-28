@@ -3,11 +3,8 @@
   grid-template-columns: minmax(0, 1.45fr) minmax(230px, 0.65fr);
   gap: 22px 30px;
   min-width: 0;
-  padding: clamp(16px, 2.7vw, 32px);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-large);
-  background: linear-gradient(125deg, var(--surface-muted), var(--surface));
-  box-shadow: var(--shadow);
+  padding: clamp(16px, 2.7vw, 32px) 0;
+  border-block: 1px solid var(--home-rule);
 }
 .stage {
   position: relative;
@@ -178,12 +175,6 @@
   font-style: normal;
   letter-spacing: 0.12em;
 }
-.controls h3 {
-  margin: 0;
-  color: var(--foreground);
-  font-size: 20px;
-  font-weight: 600;
-}
 .controls p {
   margin: 10px 0 22px;
   color: var(--muted);
@@ -193,9 +184,9 @@
   min-height: 46px;
   padding: 12px 26px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: linear-gradient(110deg, var(--accent-soft), var(--violet-soft));
-  color: var(--foreground);
+  border-radius: 4px;
+  background: var(--foreground);
+  color: var(--surface);
   font: inherit;
   font-size: 13px;
   font-weight: 650;
@@ -358,16 +349,13 @@
   .deck {
     display: none;
   }
-  .controls h3 {
-    font-size: 18px;
-  }
   .controls p {
     grid-column: 1;
     margin: 0;
   }
   .draw {
     grid-column: 2;
-    grid-row: 1 / 3;
+    grid-row: 1;
   }
   .ticket {
     min-height: 300px;
@@ -378,8 +366,7 @@
 }
 @media (max-width: 600px) {
   .machine {
-    padding: 16px;
-    border-radius: 26px;
+    padding: 16px 0;
   }
   .ticket {
     min-height: 0;

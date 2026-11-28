@@ -195,14 +195,7 @@ export function LinkTerminal() {
             >
               <div className="terminal-category-heading">
                 <div>
-                  <h3 id={`terminal-category-${category.id}`}>
-                    <span className={styles.chapterNumber} aria-hidden="true">
-                      {String(
-                        linkCategories.findIndex((item) => item.id === category.id) + 1,
-                      ).padStart(2, "0")}
-                    </span>
-                    {category.label}
-                  </h3>
+                  <h3 id={`terminal-category-${category.id}`}>{category.label}</h3>
                   <p>{category.description}</p>
                 </div>
                 <span className="terminal-category-count">

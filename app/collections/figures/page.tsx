@@ -52,14 +52,11 @@ export default function CollectionsFiguresPage() {
         className={`${styles.archive} section-shell section-pad`}
         aria-labelledby="figure-archive-title"
       >
-        <div className="section-heading horizontal-heading">
-          <div>
-            <p className="section-index">ROOM 03 / FIGURE COLLECTION</p>
-            <h2 id="figure-archive-title">手办图鉴</h2>
-          </div>
-        </div>
-
-        <CollectionNavigation current="figures" />
+        <CollectionNavigation
+          current="figures"
+          title="手办图鉴"
+          titleId="figure-archive-title"
+        />
 
         <div className={styles.galleryNote}>
           <CollectionLink href="/collections/fufu/">

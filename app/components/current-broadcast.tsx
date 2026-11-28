@@ -1,4 +1,3 @@
-import { publicProfile } from "@/content/profile";
 import { currentBroadcast } from "@/content/now";
 import { currentRelease } from "@/content/releases";
 import { sitePath } from "@/lib/site-path";
@@ -12,52 +11,25 @@ export function CurrentBroadcast() {
       id="current"
       aria-labelledby="current-title"
     >
-      <div className={`section-heading horizontal-heading ${styles.heading}`}>
-        <div>
-          <p className="section-index">01 / DAILY</p>
-          <h2 id="current-title">{currentBroadcast.headline}</h2>
-        </div>
-        <div className={styles.intro}>
-          <p>{currentBroadcast.summary}</p>
-        </div>
-      </div>
-
-      <div className={styles.console}>
-        <div
-          className={styles.episodePanel}
-          aria-label={`${publicProfile.handle} 的学习与日常记录`}
-        >
-          <div className={styles.episodeTopline}>
-            <span>{currentBroadcast.panel.eyebrow}</span>
-            <span>
-              记录于{" "}
-              <time dateTime={currentBroadcast.updatedAt.replaceAll(".", "-")}>
-                {currentBroadcast.updatedAt}
-              </time>
-            </span>
-          </div>
-          <div className={styles.episodeCopy}>
-            <strong>{currentBroadcast.panel.title}</strong>
-            <p>{currentBroadcast.panel.copy}</p>
-          </div>
-        </div>
-
-        <div className={styles.signalGrid}>
-          {currentBroadcast.signals.map((signal) => (
-            <article
-              className={styles.signal}
-              data-tone={signal.tone}
-              key={signal.code}
-            >
-              <div className={styles.signalMeta}>
-                <span>{signal.status}</span>
-              </div>
-              <h3>{signal.title}</h3>
-              <p>{signal.copy}</p>
-              <a href={sitePath(signal.href)}>{signal.action}</a>
-            </article>
-          ))}
-        </div>
+      <header className={styles.heading}>
+        <h2 id="current-title">{currentBroadcast.headline}</h2>
+        <p>
+          记录于{" "}
+          <time dateTime={currentBroadcast.updatedAt.replaceAll(".", "-")}>
+            {currentBroadcast.updatedAt}
+          </time>
+        </p>
+      </header>
+      <div className={styles.signalGrid}>
+        {currentBroadcast.signals.map((signal) => (
+          <article className={styles.signal} key={signal.code}>
+            <span className={styles.category}>{signal.status}</span>
+            <h3>
+              <a href={sitePath(signal.href)}>{signal.title}</a>
+            </h3>
+            <p>{signal.copy}</p>
+          </article>
+        ))}
       </div>
       <a
         className={styles.latestRelease}

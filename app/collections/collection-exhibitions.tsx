@@ -13,15 +13,14 @@ export function CollectionExhibitions() {
     >
       <div className={`section-heading horizontal-heading ${styles.heading}`}>
         <div>
-          <p className="section-index">01 / LITTLE EXHIBITIONS</p>
-          <h2 id="exhibitions-title">换个角度，逛收藏。</h2>
+          <h2 id="exhibitions-title">主题小展</h2>
         </div>
         <CollectionLink className={styles.galleryLink} href="/collections/gallery/">
           打开画册
         </CollectionLink>
       </div>
       <div className={styles.grid}>
-        {collectionExhibitions.map((exhibition, index) => {
+        {collectionExhibitions.map((exhibition) => {
           const preview = exhibition.items
             .slice(0, 3)
             .flatMap((id) => collectionItems.filter((item) => item.id === id));
@@ -32,10 +31,6 @@ export function CollectionExhibitions() {
               className={styles.exhibition}
               data-tone={exhibition.tone}
             >
-              <div className={styles.topline}>
-                <span>EXHIBITION / 0{index + 1}</span>
-                <span>{exhibition.items.length} 件</span>
-              </div>
               <div className={styles.pictures} aria-hidden="true">
                 {preview.map((item) => (
                   <span key={item.id} data-fit={item.fit}>
@@ -52,7 +47,10 @@ export function CollectionExhibitions() {
                 ))}
               </div>
               <div className={styles.copy}>
-                <h3>{exhibition.title}</h3>
+                <h3>
+                  {exhibition.title}
+                  <small>{exhibition.items.length} 件</small>
+                </h3>
                 <p>{exhibition.description}</p>
               </div>
             </CollectionLink>

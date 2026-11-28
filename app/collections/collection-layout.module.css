@@ -2,38 +2,12 @@
   --collection-shadow: 0 12px 32px rgb(47 36 72 / 7%);
 }
 
-.collectionLayout :global(.subpage-main .subpage-hero) {
-  min-height: auto;
-  grid-template-columns: 1fr;
-  gap: 20px;
-  padding-top: 108px;
-  padding-bottom: 24px;
-}
-.collectionLayout :global(.subpage-main .subpage-visual) {
-  display: none;
-}
-.collectionLayout :global(.subpage-main .subpage-copy h1) {
-  max-width: 900px;
-  font-size: clamp(32px, 4.2vw, 52px);
-  line-height: 1.18;
-  text-wrap: balance;
-}
-.collectionLayout :global(.subpage-main .subpage-lead) {
-  max-width: 760px;
-  margin-top: 16px;
-  font-size: 16px;
-  line-height: 1.8;
-}
-.collectionLayout :global(.subpage-main .subpage-meta) {
-  grid-row: auto;
-  margin-top: 0;
-}
 .collectionLayout :global(.subpage-main > .section-pad) {
   padding-top: 28px;
 }
 .collectionLayout :global(.subpage-main .horizontal-heading) {
   gap: 20px 36px;
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 .collectionLayout :global(.subpage-main .horizontal-heading h2) {
   font-size: clamp(28px, 3.5vw, 42px);
@@ -49,33 +23,6 @@
   scroll-margin-top: 100px;
 }
 @media (max-width: 700px) {
-  .collectionLayout :global(.subpage-main .subpage-hero) {
-    padding-top: 96px;
-    gap: 16px;
-  }
-  .collectionLayout :global(.subpage-main .subpage-lead) {
-    font-size: 14px;
-  }
-  .collectionLayout :global(.subpage-main .subpage-meta) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .collectionLayout :global(.subpage-main .subpage-meta div) {
-    min-width: 0;
-    padding: 14px 12px;
-  }
-  .collectionLayout :global(.subpage-main .subpage-meta div:first-child) {
-    border-radius: 18px 0 0 18px;
-  }
-  .collectionLayout :global(.subpage-main .subpage-meta div:last-child) {
-    border-radius: 0 18px 18px 0;
-  }
-  .collectionLayout :global(.subpage-main .subpage-meta dt) {
-    font-size: 9px;
-  }
-  .collectionLayout :global(.subpage-main .subpage-meta dd) {
-    font-size: 12px;
-    overflow-wrap: anywhere;
-  }
   .collectionLayout :global(.subpage-main .horizontal-heading) {
     align-items: start;
     flex-direction: column;

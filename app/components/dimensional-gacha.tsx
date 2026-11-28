@@ -158,7 +158,6 @@ export function DimensionalGacha() {
             <i>好き</i>
           </span>
         </div>
-        <h3>翻开一点好心情。</h3>
         <p>六张原创小签，慢慢遇见。</p>
         <button
           className={styles.draw}

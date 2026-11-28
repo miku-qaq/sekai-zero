@@ -30,17 +30,13 @@ export default function AboutPage() {
         aria-labelledby="profile-title"
       >
         <div className="section-heading profile-heading">
-          <p className="section-index">01 / ABOUT ME</p>
           <h2 id="profile-title">我的小档案</h2>
         </div>
         <div className="profile-sheet">
           <dl className="profile-facts">
-            {profileFacts.map((fact, index) => (
+            {profileFacts.map((fact) => (
               <div id={fact.id} key={fact.label}>
-                <dt>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  {fact.label}
-                </dt>
+                <dt>{fact.label}</dt>
                 <dd>
                   {fact.href ? (
                     <a
@@ -69,7 +65,6 @@ export default function AboutPage() {
         <div className="section-shell">
           <div className="section-heading horizontal-heading">
             <div>
-              <p className="section-index">02 / INFLUENCE SIGNALS</p>
               <h2 id="influence-title">喜欢的角色。</h2>
             </div>
             <p>音乐、远行与摇滚，组成这个小世界。</p>
@@ -83,7 +78,6 @@ export default function AboutPage() {
         aria-labelledby="dialogue-title"
       >
         <div className="section-heading">
-          <p className="section-index">03 / DIALOGUE OPTIONS</p>
           <h2 id="dialogue-title">再聊几句。</h2>
         </div>
         <div className="dialogue-list">
@@ -103,7 +97,6 @@ export default function AboutPage() {
       <section className="profile-timeline section-pad" aria-labelledby="focus-title">
         <div className="section-shell timeline-layout">
           <div className="section-heading">
-            <p className="section-index">04 / NOTES</p>
             <h2 id="focus-title">学习与收藏。</h2>
           </div>
           <ol>

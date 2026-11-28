@@ -38,7 +38,6 @@ export default function LinksPage() {
       >
         <div className="section-heading horizontal-heading">
           <div>
-            <p className="section-index">01 / NAVIGATION TERMINAL</p>
             <h2 id="route-title">常用网站</h2>
           </div>
         </div>

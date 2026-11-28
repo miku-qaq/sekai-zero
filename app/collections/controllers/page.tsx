@@ -8,7 +8,6 @@ import { SiteFooter } from "../../components/site-footer";
 import { CollectionCredit } from "../collection-credit";
 import { CollectionNavigation } from "../collection-navigation";
 import { ControllerCatalog } from "./controller-catalog";
-import styles from "./controllers.module.css";
 
 export const dynamic = "force-static";
 const description = `${publicProfile.handle} 的手柄收藏：Xbox 碳黑款、Nintendo Switch Pro、Switch 2 Pro 与飞智八爪鱼 4 八重神子联名版。`;
@@ -22,7 +21,7 @@ export const metadata: Metadata = {
 
 export default function CollectionsControllersPage() {
   return (
-    <main id="main-content" className={`subpage-main ${styles.controllerPage}`}>
+    <main id="main-content" className="subpage-main">
       <PageMasthead
         currentHref="/collections/"
         subpageLabel="手柄收藏"
@@ -45,17 +44,14 @@ export default function CollectionsControllersPage() {
         ]}
       />
       <section
-        className={`${styles.archive} section-shell section-pad`}
+        className="section-shell section-pad"
         aria-labelledby="controller-archive-title"
       >
-        <div className="section-heading horizontal-heading">
-          <div>
-            <p className="section-index">ROOM 05 / CONTROLLER COLLECTION</p>
-            <h2 id="controller-archive-title">手柄图鉴</h2>
-          </div>
-          <p>点击图片查看大图。</p>
-        </div>
-        <CollectionNavigation current="controllers" />
+        <CollectionNavigation
+          current="controllers"
+          title="手柄图鉴"
+          titleId="controller-archive-title"
+        />
         <ControllerCatalog />
         <CollectionCredit label="手柄图片与商品资料" source="Xbox · Nintendo · WHOTAO">
           <p>每件收藏保留对应的商品资料入口，图片与商品设计版权归各自权利方。</p>

@@ -38,14 +38,11 @@ export default function CollectionsDevicesPage() {
         className={`${styles.archive} section-shell section-pad`}
         aria-labelledby="device-archive-title"
       >
-        <div className="section-heading horizontal-heading">
-          <div>
-            <p className="section-index">ROOM 06 / DEVICE COLLECTION</p>
-            <h2 id="device-archive-title">设备图鉴</h2>
-          </div>
-          <p>{deviceCollection.length} 件收藏</p>
-        </div>
-        <CollectionNavigation current="devices" />
+        <CollectionNavigation
+          current="devices"
+          title="设备图鉴"
+          titleId="device-archive-title"
+        />
         <div className={styles.digitalExhibit}>
           <AstralExhibitCard />
         </div>

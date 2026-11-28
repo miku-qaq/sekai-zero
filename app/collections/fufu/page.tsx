@@ -57,14 +57,11 @@ export default function CollectionsFufuPage() {
         className={`${styles.fufuArchive} section-shell section-pad`}
         aria-labelledby="fufu-archive-title"
       >
-        <div className="section-heading horizontal-heading">
-          <div>
-            <p className="section-index">ROOM 04 / FUFU PLUSH COLLECTION</p>
-            <h2 id="fufu-archive-title">Fufu 小队</h2>
-          </div>
-        </div>
-
-        <CollectionNavigation current="fufu" />
+        <CollectionNavigation
+          current="fufu"
+          title="Fufu 小队"
+          titleId="fufu-archive-title"
+        />
 
         <div className={styles.timeline}>
           <p>跳到喜欢的年份</p>

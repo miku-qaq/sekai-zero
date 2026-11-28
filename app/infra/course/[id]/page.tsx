@@ -95,7 +95,7 @@ function ChapterContents({ lesson }: { lesson: Lesson }) {
     { id: "references", title: "参考与延伸" },
   ];
   return (
-    <ReaderNav className={styles.toc} title="本页目录">
+    <ReaderNav className={styles.toc} title="本页目录" trackSections>
       <ul>
         {anchors.map((anchor) => (
           <li key={anchor.id}>

@@ -37,14 +37,11 @@ export default function CollectionsHeadphonesPage() {
         className={`${styles.archive} section-shell section-pad`}
         aria-labelledby="headphone-archive-title"
       >
-        <div className="section-heading horizontal-heading">
-          <div>
-            <p className="section-index">ROOM 07 / HEADPHONE COLLECTION</p>
-            <h2 id="headphone-archive-title">耳机图鉴</h2>
-          </div>
-          <p>{headphoneCollection.length} 副收藏</p>
-        </div>
-        <CollectionNavigation current="headphones" />
+        <CollectionNavigation
+          current="headphones"
+          title="耳机图鉴"
+          titleId="headphone-archive-title"
+        />
         <HeadphoneCatalog />
         <nav className={styles.related} aria-label="继续浏览相关收藏">
           <CollectionLink href="/collections/devices/">设备展柜</CollectionLink>

@@ -168,8 +168,8 @@ test("server-renders a visitor-first homepage with personal and playful content"
   assert.match(html, /rel="apple-touch-icon"[^>]*href="\/apple-touch-icon\.png"/);
 
   // 首页只给出最新日志入口，完整制作档案仍留在日志页。
-  assert.match(html, /href="\/logs\/#ep-030"/);
-  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.030"]);
+  assert.match(html, /href="\/logs\/#ep-031"/);
+  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.031"]);
   assert.match(html, /动效已开启/);
   assert.match(html, /陪逛已开启/);
   assert.doesNotMatch(html, /aria-label="暂时收起陪逛角色"/);
@@ -203,7 +203,7 @@ test("server-renders the five canonical top-level routes with clear purposes", a
     {
       pathname: "/collections",
       title: /<title>奇妙收藏馆 · SEKAI<\/title>/i,
-      copy: /把喜欢的世界，收进同一座馆/,
+      copy: /看过的动画、玩过的游戏/,
       breadcrumb:
         /首页<\/a><span[^>]*>\/<\/span><span aria-current="page">奇妙收藏馆<\/span>/,
     },
@@ -397,7 +397,7 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /关于 SEKAI \/ 00 的制作记录/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /30 EPISODES/);
+  assert.match(logs, /31 EPISODES/);
   assert.match(logs, /项目公开入口/);
   assert.match(logs, /打开公开网站/);
   assert.match(logs, /查看 GitHub 仓库/);
@@ -433,9 +433,9 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="ep-001"/);
 
   const episodeIds = [...logs.matchAll(/id="ep-(\d{3})"/g)].map((match) => match[1]);
-  assert.equal(episodeIds.length, 30);
-  assert.deepEqual(episodeIds.slice(0, 3), ["030", "029", "028"]);
-  assert.ok(logs.indexOf('id="ep-030"') < logs.indexOf('id="project-overview"'));
+  assert.equal(episodeIds.length, 31);
+  assert.deepEqual(episodeIds.slice(0, 3), ["031", "030", "029"]);
+  assert.ok(logs.indexOf('id="ep-031"') < logs.indexOf('id="project-overview"'));
   assert.equal(new Set(episodeIds).size, episodeIds.length);
 });
 
@@ -520,7 +520,7 @@ test("keeps the Wonder Collection hub concise while linking all seven rooms", as
   assert.match(html, /href="\/collections\/controllers\/"/);
   assert.match(html, /href="\/collections\/devices\/"/);
   assert.match(html, /href="\/collections\/headphones\/"/);
-  assert.match(html, /寅 2022 到 午 2026/);
+  assert.match(html, /画册精选封面/);
   const visibleHtml = html.replaceAll("<!-- -->", "");
   assert.match(visibleHtml, /16 件/);
   assert.match(visibleHtml, /6 只毛绒/);
@@ -528,8 +528,8 @@ test("keeps the Wonder Collection hub concise while linking all seven rooms", as
   assert.match(visibleHtml, /146 款记录/);
 
   // The hub is an overview, not a duplicate rendering of the full archives.
-  assert.equal(html.match(/src="\/anime\/[^"]+\.webp"/g)?.length, 8);
-  assert.equal(html.match(/src="\/games\/[^"]+\.webp"/g)?.length, 5);
+  assert.equal(html.match(/src="\/anime\/[^"]+\.webp"/g)?.length, 7);
+  assert.equal(html.match(/src="\/games\/[^"]+\.webp"/g)?.length, 3);
   assert.doesNotMatch(html, /href="https:\/\/store\.steampowered\.com\/app\//);
 });
 
@@ -551,7 +551,7 @@ test("publishes all 89 watched anime while initially rendering only 24 cards", a
   assert.ok(catalog.every((entry) => !("aliases" in entry)));
 
   assert.match(html, /89 部/);
-  assert.match(html, /Mirena&#x27;s Wonder Collection/);
+  assert.match(html, /aria-label="奇妙收藏馆分馆导航"/);
   assert.match(html, /动画展柜/);
   assert.match(html, /游戏展柜/);
   assert.match(html, /手办收藏/);
@@ -586,7 +586,7 @@ test("publishes 146 played Steam games while keeping private activity data local
 
   assert.match(html, /146 款/);
   assert.match(html, /146 张/);
-  assert.match(html, /Mirena&#x27;s Wonder Collection/);
+  assert.match(html, /aria-label="奇妙收藏馆分馆导航"/);
   assert.match(html, /动画展柜/);
   assert.match(html, /游戏展柜/);
   assert.match(html, /手办收藏/);
@@ -1125,7 +1125,7 @@ test("keeps navigation, deep links and playful interactions within safe boundari
     fufuPage,
     /alternates: \{ canonical: absoluteSiteUrl\("collections\/fufu\/"\) \}/,
   );
-  assert.match(fufuPage, /<CollectionNavigation current="fufu" \/>/);
+  assert.match(fufuPage, /<CollectionNavigation\s+current="fufu"\s/);
   assert.match(animeCatalogComponent, /const PAGE_SIZE = 24/);
   assert.match(animeCatalogComponent, /visibleEntries\.slice\(0, visibleLimit\)/);
   assert.match(gameCatalogComponent, /const PAGE_SIZE = 24/);
@@ -1134,8 +1134,8 @@ test("keeps navigation, deep links and playful interactions within safe boundari
   // Mastheads, page hand-offs and homepage cards all derive from one registry.
   assert.match(pageMasthead, /worldRoutes\.find/);
   assert.match(pageMasthead, /currentHref: WorldRouteHref/);
-  assert.match(pageMasthead, /route\.eyebrow/);
-  assert.match(pageMasthead, /route\.motif/);
+  assert.match(pageMasthead, /sitePath\(route\.href\)/);
+  assert.match(pageMasthead, /route\.navLabel/);
   assert.match(pageMasthead, /subpageLabel/);
   assert.match(journeyNavigation, /worldRoutes\.findIndex/);
   assert.match(journeyNavigation, /currentHref: WorldRouteHref/);

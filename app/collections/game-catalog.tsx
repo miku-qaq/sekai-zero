@@ -5,7 +5,7 @@ import catalogStyles from "./catalog.module.css";
 import { useMemo, useState } from "react";
 import { gameCatalog } from "@/content/games";
 import { sitePath } from "@/lib/site-path";
-import styles from "./games.module.css";
+import styles from "./catalog-covers.module.css";
 
 const PAGE_SIZE = 24;
 
@@ -79,7 +79,7 @@ export function GameCatalog() {
       {filteredGames.length > 0 ? (
         <>
           <ol className={catalogStyles.catalogGrid}>
-            {visibleGames.map((game, index) => {
+            {visibleGames.map((game) => {
               const titleId = `${game.id}-title`;
 
               return (
@@ -109,9 +109,6 @@ export function GameCatalog() {
                           <i>封面待补充</i>
                         </div>
                       )}
-                      <span className={styles.cardIndex} aria-hidden="true">
-                        {String(index + 1).padStart(3, "0")}
-                      </span>
                     </a>
 
                     <div className={styles.cardBody}>

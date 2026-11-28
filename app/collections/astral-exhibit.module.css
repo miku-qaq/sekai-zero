@@ -1,6 +1,6 @@
 .card {
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 5px;
   background: var(--surface);
   color: var(--foreground);
   overflow: hidden;
@@ -94,17 +94,17 @@
 }
 
 @media (min-width: 841px) {
-  .banner {
+  .card {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   }
-  .banner .copy {
+  .card .copy {
     align-content: center;
     align-items: start;
     flex-direction: column;
     padding: clamp(1.5rem, 4vw, 3rem);
   }
-  .banner .picture img {
+  .card .picture img {
     aspect-ratio: 2.3;
   }
 }

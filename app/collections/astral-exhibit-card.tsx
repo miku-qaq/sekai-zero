@@ -4,12 +4,9 @@ import { CollectionLink } from "./collection-link";
 import { ModelImage } from "./model-image";
 import styles from "./astral-exhibit.module.css";
 
-export function AstralExhibitCard({ inOpening = false }: { inOpening?: boolean }) {
+export function AstralExhibitCard() {
   return (
-    <section
-      className={inOpening ? styles.card : `${styles.card} ${styles.banner}`}
-      aria-label="硬件 3D 收藏馆"
-    >
+    <section className={styles.card} aria-label="硬件 3D 收藏馆">
       <CollectionLink
         href={exhibit.path}
         className={styles.picture}

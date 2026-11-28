@@ -48,17 +48,14 @@ export default function CollectionsGamesPage() {
       />
 
       <section
-        className={`${styles.archive} section-shell section-pad`}
+        className="section-shell section-pad"
         aria-labelledby="game-archive-title"
       >
-        <div className="section-heading horizontal-heading">
-          <div>
-            <p className="section-index">ROOM 02 / PLAYED GAMES</p>
-            <h2 id="game-archive-title">Steam 游戏库</h2>
-          </div>
-        </div>
-
-        <CollectionNavigation current="games" />
+        <CollectionNavigation
+          current="games"
+          title="Steam 游戏库"
+          titleId="game-archive-title"
+        />
 
         <GameCatalog />
 

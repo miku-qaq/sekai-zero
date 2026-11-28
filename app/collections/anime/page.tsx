@@ -6,7 +6,6 @@ import { JourneyNavigation } from "../../components/journey-navigation";
 import { PageMasthead } from "../../components/page-masthead";
 import { SiteFooter } from "../../components/site-footer";
 import { AnimeCatalog } from "../anime-catalog";
-import styles from "../anime.module.css";
 import { CollectionCredit } from "../collection-credit";
 import { CollectionNavigation } from "../collection-navigation";
 
@@ -65,7 +64,7 @@ const archiveLead =
 
 export default function CollectionsAnimePage() {
   return (
-    <main id="main-content" className={`subpage-main ${styles.animePage}`}>
+    <main id="main-content" className="subpage-main">
       <PageMasthead
         currentHref="/collections/"
         animate={false}
@@ -83,17 +82,14 @@ export default function CollectionsAnimePage() {
       />
 
       <section
-        className={`${styles.archive} section-shell section-pad`}
+        className="section-shell section-pad"
         aria-labelledby="anime-archive-title"
       >
-        <div className="section-heading horizontal-heading">
-          <div>
-            <p className="section-index">ROOM 01 / WATCHED ANIME</p>
-            <h2 id="anime-archive-title">已看动画</h2>
-          </div>
-        </div>
-
-        <CollectionNavigation current="anime" />
+        <CollectionNavigation
+          current="anime"
+          title="已看动画"
+          titleId="anime-archive-title"
+        />
         <AnimeCatalog />
 
         <CollectionCredit label="动画资料与封面来源" source="Bangumi">

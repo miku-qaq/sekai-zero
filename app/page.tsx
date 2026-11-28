@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Instrument_Serif } from "next/font/google";
 import { hardwareExhibits } from "@/content/hardware-exhibits";
 import { publicProfile } from "@/content/profile";
+import { characterBanner, favoriteChannels } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
 import { CurrentBroadcast } from "./components/current-broadcast";
 import { DimensionalGacha } from "./components/dimensional-gacha";
@@ -19,7 +20,6 @@ const signature = Instrument_Serif({
   display: "swap",
   fallback: ["Georgia", "serif"],
 });
-const heroImage = sitePath("/hero-anime-v3.webp");
 
 // The homepage has no request-time data. Declaring the contract explicitly
 // keeps Vinext's conservative static analyzer from skipping Pages export.
@@ -38,12 +38,73 @@ export default function Home() {
                 <span>.</span>
               </span>
             </h1>
-            <p className={styles.welcome}>欢迎来到我的个人世界。</p>
             <p className={styles.bio}>
               {publicProfile.academicStatus}，喜欢{publicProfile.interests.join("和")}。
               <br />
               在这里记下所学，也收藏喜欢。
             </p>
+          </div>
+          <figure className={styles.artbook}>
+            <div className={styles.sheets}>
+              <picture className={styles.groupSheet} data-sheet="group">
+                <source
+                  media="(min-width: 361px)"
+                  srcSet={sitePath(characterBanner.src)}
+                  width={characterBanner.width}
+                  height={characterBanner.height}
+                />
+                <Image
+                  src={sitePath("/hero-anime-v3.webp")}
+                  alt={characterBanner.alt}
+                  width={1024}
+                  height={1536}
+                  loading="eager"
+                  fetchPriority="high"
+                  unoptimized
+                />
+              </picture>
+              {favoriteChannels.map((channel) => (
+                <div
+                  className={styles.characterSheet}
+                  data-sheet={channel.id}
+                  key={channel.id}
+                >
+                  <div className={styles.coverCaption}>
+                    <strong>{channel.name}</strong>
+                    <span lang="en">{channel.romanized}</span>
+                    <p>{channel.note}</p>
+                  </div>
+                  <Image
+                    src={sitePath(channel.image)}
+                    alt={channel.imageAlt}
+                    width={1024}
+                    height={1536}
+                    loading="lazy"
+                    unoptimized
+                  />
+                </div>
+              ))}
+            </div>
+            <figcaption>
+              <fieldset className={styles.bookmarks}>
+                <legend>切换封面插画</legend>
+                <span className={styles.captionLabel} aria-hidden="true">
+                  换张封面
+                </span>
+                <label>
+                  <input type="radio" name="home-cover" value="group" defaultChecked />
+                  <span>合照</span>
+                </label>
+                {favoriteChannels.map((channel) => (
+                  <label key={channel.id}>
+                    <input type="radio" name="home-cover" value={channel.id} />
+                    <span>{channel.name}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </figcaption>
+          </figure>
+          <div className={styles.destinations}>
             <nav className={styles.portals} aria-label="首页精选入口">
               <a href={sitePath("/collections/models/")}>
                 <span className={styles.linkTitle}>3D 收藏馆</span>
@@ -53,7 +114,7 @@ export default function Home() {
               </a>
               <a href={sitePath("/infra/")}>
                 <span className={styles.linkTitle}>AI Infra Lab</span>
-                <span className={styles.linkDetail}>学习 GPU 与分布式训练</span>
+                <span className={styles.linkDetail}>GPU 与分布式训练</span>
               </a>
             </nav>
             <div className={styles.personalLinks}>
@@ -61,26 +122,9 @@ export default function Home() {
               <a href={sitePath("/study/#distributed-training-transformer-tp")}>
                 阅读笔记
               </a>
+              <a href="#favorites">角色画册</a>
             </div>
           </div>
-          <figure className={styles.portrait}>
-            <div className={styles.picture}>
-              <Image
-                src={heroImage}
-                alt="初音未来伸手向前，伊蕾娜与抱着吉他的波奇在她身旁"
-                width={1024}
-                height={1536}
-                sizes="(max-width: 650px) calc(100vw - 40px), (max-width: 1100px) 43vw, 490px"
-                priority
-              />
-            </div>
-            <figcaption>
-              <a href="#favorites">
-                初音未来 · 伊蕾娜 · 波奇 <span aria-hidden="true">↘</span>
-              </a>
-              <span lang="en">SONG · MAGIC · ROCK</span>
-            </figcaption>
-          </figure>
         </div>
       </section>
 
@@ -89,13 +133,12 @@ export default function Home() {
       <WorldMap />
 
       <section
-        className="favorites section-pad"
+        className={`section-pad ${styles.favorites}`}
         id="favorites"
         aria-labelledby="favorites-title"
       >
-        <div className="section-shell favorites-layout">
-          <div className="section-heading favorites-heading">
-            <p className="section-index">03 / FAVORITES</p>
+        <div className={`section-shell ${styles.favoriteSpread}`}>
+          <div className={styles.featureHeading}>
             <h2 id="favorites-title">我的三位二次元老婆</h2>
             <p>音乐、远行与摇滚，三种喜欢。</p>
           </div>
@@ -104,16 +147,12 @@ export default function Home() {
       </section>
 
       <section
-        className="gacha-section section-shell section-pad"
+        className="section-shell section-pad"
         id="gacha"
         aria-labelledby="gacha-title"
       >
-        <div className="section-heading horizontal-heading gacha-heading">
-          <div>
-            <p className="section-index">BONUS / GACHA</p>
-            <h2 id="gacha-title">抽一张今天的次元签。</h2>
-          </div>
-          <p>给今天的一点灵感。</p>
+        <div className={styles.gachaHeading}>
+          <h2 id="gacha-title">抽一张今天的次元签。</h2>
         </div>
         <DimensionalGacha />
       </section>

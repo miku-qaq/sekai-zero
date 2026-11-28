@@ -175,7 +175,6 @@ export function FavoriteChannels() {
         </a>
         <div className={styles.identity} aria-live="polite" aria-atomic="true">
           <div className={styles.identityPage} key={active.id}>
-            <span className={styles.index}>{active.index} / FAVORITES</span>
             <h3>{active.name}</h3>
             <span className={styles.romanized}>{active.romanized}</span>
             <p>{active.note}</p>

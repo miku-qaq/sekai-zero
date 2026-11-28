@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { controllerCollection } from "@/content/controllers";
 import { sitePath } from "@/lib/site-path";
-import styles from "./controllers.module.css";
+import styles from "../equipment.module.css";
 import { CollectionLightbox } from "../collection-lightbox";
 
 const previewItems = controllerCollection.map((entry) => ({
@@ -29,11 +29,7 @@ export function ControllerCatalog() {
       >
         {controllerCollection.map((entry, index) => (
           <li key={entry.id} data-collection-card={entry.id}>
-            <article
-              className={styles.card}
-              data-tone={entry.tone}
-              aria-labelledby={`${entry.id}-title`}
-            >
+            <article className={styles.card} aria-labelledby={`${entry.id}-title`}>
               <div className={styles.photo}>
                 <button
                   type="button"
@@ -54,14 +50,14 @@ export function ControllerCatalog() {
                     查看大图
                   </span>
                 </button>
-                <span className={styles.recordId}>
-                  PAD / {String(index + 1).padStart(2, "0")}
-                </span>
               </div>
               <div className={styles.cardBody}>
                 <p className={styles.brand}>
                   {entry.brand}
                   <span>{entry.collaboration ? "角色联名" : "标准款"}</span>
+                  <span className={styles.recordId}>
+                    PAD / {String(index + 1).padStart(2, "0")}
+                  </span>
                 </p>
                 <h3 id={`${entry.id}-title`}>{entry.title}</h3>
                 <p className={styles.edition}>{entry.edition}</p>

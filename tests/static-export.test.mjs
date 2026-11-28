@@ -182,8 +182,8 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(homepage, /初音未来/);
   assert.match(homepage, /伊蕾娜/);
   assert.match(homepage, /波奇/);
-  assert.match(homepage, /03 \/ FAVORITES/);
-  assert.match(homepage, /BONUS \/ GACHA/);
+  assert.match(homepage, /切换封面插画/);
+  assert.match(homepage, /name="home-cover"/);
   assert.match(homepage, /抽一张今天的次元签/);
   assert.match(
     homepage,
@@ -279,17 +279,17 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(collections, new RegExp(`href="${basePath}/collections/games/"`));
   assert.match(collections, new RegExp(`href="${basePath}/collections/figures/"`));
   assert.match(collections, new RegExp(`href="${basePath}/collections/fufu/"`));
-  assert.match(collections, /寅 2022 到 午 2026/);
+  assert.match(collections, /画册精选封面/);
   const visibleCollections = collections.replaceAll("<!-- -->", "");
   assert.match(visibleCollections, /16 件/);
   assert.match(visibleCollections, /6 只毛绒/);
   assert.equal(
     collections.match(new RegExp(`src="${basePath}/anime/[^"]+\\.webp"`, "g"))?.length,
-    8,
+    7,
   );
   assert.equal(
     collections.match(new RegExp(`src="${basePath}/games/[^"]+\\.webp"`, "g"))?.length,
-    5,
+    3,
   );
   assert.doesNotMatch(collections, /https:\/\/store\.steampowered\.com\/app\//);
 
@@ -307,7 +307,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
 
   const anime = exported.get("collections/anime/index.html");
   assert.match(anime, /89 部/);
-  assert.match(anime, /Mirena&#x27;s Wonder Collection/);
+  assert.match(anime, /aria-label="奇妙收藏馆分馆导航"/);
   assert.match(anime, new RegExp(`href="${basePath}/collections/games/"`));
   assert.match(anime, new RegExp(`href="${basePath}/collections/figures/"`));
   assert.match(anime, new RegExp(`href="${basePath}/collections/fufu/"`));
@@ -330,7 +330,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const games = exported.get("collections/games/index.html");
   assert.match(games, /146 款/);
   assert.match(games, /146 张/);
-  assert.match(games, /Mirena&#x27;s Wonder Collection/);
+  assert.match(games, /aria-label="奇妙收藏馆分馆导航"/);
   assert.match(games, new RegExp(`href="${basePath}/collections/anime/"`));
   assert.match(games, new RegExp(`href="${basePath}/collections/figures/"`));
   assert.match(games, new RegExp(`href="${basePath}/collections/fufu/"`));
@@ -657,7 +657,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /30 EPISODES/);
+  assert.match(logs, /31 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -688,9 +688,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 30);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 31);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-030"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-031"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);

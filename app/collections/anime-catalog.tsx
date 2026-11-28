@@ -5,7 +5,7 @@ import catalogStyles from "./catalog.module.css";
 import { useMemo, useState } from "react";
 import { animeCatalog } from "@/content/anime";
 import { sitePath } from "@/lib/site-path";
-import styles from "./anime.module.css";
+import styles from "./catalog-covers.module.css";
 
 type AnimeCatalogEntry = {
   id: string;
@@ -177,7 +177,7 @@ export function AnimeCatalog() {
       {visibleEntries.length > 0 ? (
         <>
           <ol className={catalogStyles.catalogGrid}>
-            {displayedEntries.map((entry, index) => {
+            {displayedEntries.map((entry) => {
               const titleId = `anime-${entry.id}-title`;
 
               return (
@@ -199,9 +199,6 @@ export function AnimeCatalog() {
                         loading="lazy"
                         unoptimized
                       />
-                      <span className={styles.cardIndex} aria-hidden="true">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
                     </a>
 
                     <div className={styles.cardBody}>

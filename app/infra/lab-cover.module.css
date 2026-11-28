@@ -1,0 +1,228 @@
+.spread {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-areas: "intro art" "sample art";
+  column-gap: clamp(1.5rem, 7vw, 7rem);
+  margin-block-start: clamp(1.5rem, 4vw, 3.5rem);
+}
+.introduction {
+  grid-area: intro;
+  align-content: center;
+  padding-block: 0.5rem 1.6rem;
+}
+.introduction h1 {
+  margin: 0;
+  font-size: clamp(3.75rem, 6.8vw, 6.8rem);
+  font-weight: 720;
+  letter-spacing: -0.07em;
+  line-height: 0.93;
+}
+.introduction h1 em {
+  display: block;
+  margin-block-end: 0.045em;
+  color: var(--lab-accent);
+  font:
+    italic 500 1.04em/0.98 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.075em;
+}
+.introduction h1 span {
+  display: block;
+}
+.tagline {
+  margin-block-start: clamp(1.1rem, 2vw, 1.65rem);
+}
+.tagline p {
+  margin: 0;
+  font-size: clamp(1.08rem, 1.65vw, 1.5rem);
+  font-weight: 660;
+}
+.tagline small {
+  color: var(--lab-muted);
+  font:
+    italic 0.91rem/1.3 Georgia,
+    serif;
+}
+.lead {
+  max-width: 34em;
+  color: var(--lab-muted);
+  line-height: 1.75;
+  margin: 0.9rem 0;
+}
+.links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.1rem;
+}
+.links a,
+.explanation a {
+  color: var(--lab-accent);
+  font-size: 0.89rem;
+  font-weight: 650;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+}
+.links a:first-child {
+  background: var(--lab-ink);
+  color: var(--lab-paper);
+  padding: 0.55rem 1rem;
+  border-radius: 0.5rem;
+}
+.portrait {
+  grid-area: art;
+  position: relative;
+  isolation: isolate;
+  min-height: 340px;
+  overflow: hidden;
+  background: #e5f4e9;
+  border-radius: 0.3rem 2.8rem 0.3rem 0.3rem;
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  object-position: 50% 21%;
+}
+.exercise {
+  grid-area: sample;
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  padding: 0.65rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--lab-line);
+}
+.exercise legend {
+  padding: 0 0.8rem 0 0;
+  font-size: 0.99rem;
+  font-weight: 650;
+}
+.example,
+.explanation {
+  display: flex;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.array {
+  display: flex;
+  gap: 3px;
+}
+.array label {
+  cursor: pointer;
+  position: relative;
+}
+.array input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+.array span {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  font:
+    580 0.84rem/1 var(--font-geist-mono),
+    monospace;
+  border: 1px solid var(--lab-line);
+  border-radius: 0.3rem;
+}
+.array input:checked + span {
+  background: var(--lab-soft);
+  color: var(--lab-accent);
+  border-color: var(--lab-accent);
+}
+.array input:focus-visible + span {
+  outline: 2px solid var(--lab-accent);
+  outline-offset: 2px;
+}
+.example output {
+  font:
+    0.85rem/1.4 var(--font-geist-mono),
+    monospace;
+  white-space: nowrap;
+}
+.example output b {
+  color: var(--lab-accent);
+}
+.explanation {
+  margin-top: 0.45rem;
+  gap: 0 0.8rem;
+}
+.explanation p {
+  margin: 0;
+  font-size: 0.79rem;
+  color: var(--lab-muted);
+}
+.explanation a {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  min-height: 32px;
+  font-size: 0.8rem;
+}
+@media (min-width: 900px) {
+  .spread {
+    grid-template-columns: minmax(0, 1.15fr) minmax(270px, 0.85fr);
+  }
+}
+@media (max-width: 760px) {
+  .spread {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-areas: "title art" "tagline art" "lead lead" "links links" "sample sample";
+    gap: 0.4rem 0.8rem;
+  }
+  .introduction {
+    display: contents;
+  }
+  .introduction h1 {
+    grid-area: title;
+    align-self: end;
+    font-size: clamp(2.05rem, 8.4vw, 3.85rem);
+  }
+  .tagline {
+    grid-area: tagline;
+    margin: 0.25rem 0 0;
+    align-self: start;
+  }
+  .tagline p {
+    font-size: clamp(0.94rem, 3.8vw, 1.22rem);
+  }
+  .tagline small {
+    display: block;
+    margin-top: 0.22rem;
+    max-width: 27ch;
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+  .lead {
+    grid-area: lead;
+    margin: 0.5rem 0 0;
+    font-size: 0.93rem;
+  }
+  .links {
+    grid-area: links;
+  }
+  .portrait {
+    min-height: clamp(10.2rem, 32vw, 14rem);
+    border-radius: 0.25rem 1.6rem 0.25rem 0.25rem;
+  }
+  .exercise {
+    margin-top: 0.75rem;
+  }
+  .exercise legend {
+    font-size: 0.93rem;
+  }
+}

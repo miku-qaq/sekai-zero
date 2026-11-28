@@ -1,13 +1,20 @@
 "use client";
 
-import { publicProfile } from "@/content/profile";
 import { useEffect, useRef } from "react";
 import { collectionRooms, type CollectionRoomId } from "@/content/collections";
 import { CollectionLink } from "./collection-link";
 import styles from "./collection-navigation.module.css";
 
 /** Shared doorway between the collection rooms inside the Wonder Collection. */
-export function CollectionNavigation({ current }: { current?: CollectionRoomId }) {
+export function CollectionNavigation({
+  current,
+  title,
+  titleId,
+}: {
+  current: CollectionRoomId;
+  title: string;
+  titleId: string;
+}) {
   const routesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -23,12 +30,9 @@ export function CollectionNavigation({ current }: { current?: CollectionRoomId }
   return (
     <nav className={styles.switcher} aria-label="奇妙收藏馆分馆导航">
       <div className={styles.intro}>
-        <span>{`${publicProfile.handle}'s Wonder Collection`}</span>
-        <strong>选择一间展柜</strong>
+        <h2 id={titleId}>{title}</h2>
         <div className={styles.actions}>
-          <CollectionLink
-            href={`/collections/gallery/${current ? `?room=${current}` : ""}`}
-          >
+          <CollectionLink href={`/collections/gallery/?room=${current}`}>
             画册模式
           </CollectionLink>
           <CollectionLink href="/collections/models/">三维展厅</CollectionLink>
@@ -44,15 +48,8 @@ export function CollectionNavigation({ current }: { current?: CollectionRoomId }
               href={room.href}
               scroll={false}
               aria-current={isCurrent ? "page" : undefined}
-              data-accent={room.tone}
             >
-              <span className={styles.routeIndex}>{room.index}</span>
-              <span className={styles.routeName}>
-                <strong>{room.label}</strong>
-                <small>
-                  {room.count} {room.unit}
-                </small>
-              </span>
+              {room.label}
             </CollectionLink>
           );
         })}

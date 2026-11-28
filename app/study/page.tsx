@@ -1,7 +1,7 @@
 import { publicProfile } from "@/content/profile";
 import { sitePath } from "@/lib/site-path";
 import type { Metadata } from "next";
-import { studyNotes, studyPrinciples } from "@/content/study";
+import { studyPrinciples } from "@/content/study";
 import { JourneyNavigation } from "../components/journey-navigation";
 import { PageMasthead } from "../components/page-masthead";
 import { SiteFooter } from "../components/site-footer";
@@ -41,29 +41,18 @@ export default function StudyPage() {
         aria-label="选择学习入口"
       >
         <a href="#note-search">
-          <span>
-            <strong>查找学习笔记</strong>
-            <small>{studyNotes.length} 篇笔记 · 按标题、概念或标签检索</small>
-          </span>
-          <span aria-hidden="true">↓</span>
+          查找学习笔记 <span aria-hidden="true">↓</span>
         </a>
         <a href={sitePath("/infra/")}>
-          <span>
-            <strong>进入 MIKU AI Infra Lab</strong>
-            <small>沿课程路线学习 CUDA 与分布式训练</small>
-          </span>
-          <span aria-hidden="true">→</span>
+          进入 MIKU AI Infra Lab <span aria-hidden="true">↗</span>
         </a>
       </nav>
 
       <section className={styles.archive} aria-labelledby="archive-title">
         <div className="section-shell section-pad">
-          <div className="section-heading horizontal-heading">
-            <div>
-              <p className="section-index">01 / STUDY NOTES</p>
-              <h2 id="archive-title">学习笔记</h2>
-            </div>
-          </div>
+          <h2 className={styles.sectionTitle} id="archive-title">
+            学习笔记
+          </h2>
           <StudyNotebook />
         </div>
       </section>
@@ -72,16 +61,12 @@ export default function StudyPage() {
         className={`${styles.protocol} section-shell section-pad`}
         aria-labelledby="protocol-title"
       >
-        <div className="section-heading horizontal-heading">
-          <div>
-            <p className="section-index">02 / HOW I TAKE NOTES</p>
-            <h2 id="protocol-title">我的笔记方法</h2>
-          </div>
-        </div>
+        <h2 className={styles.sectionTitle} id="protocol-title">
+          我的笔记方法
+        </h2>
         <div className={styles.principleGrid}>
           {studyPrinciples.map((principle) => (
             <article key={principle.index}>
-              <span>{principle.index}</span>
               <h3>{principle.title}</h3>
               <p>{principle.copy}</p>
             </article>

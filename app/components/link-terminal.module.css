@@ -1,350 +1,211 @@
 .terminal {
   min-width: 0;
-  gap: 18px;
+  gap: 12px;
 }
-
 .terminal :global(.terminal-toolbar) {
-  min-width: 0;
-  gap: 14px;
-  padding: 20px;
-  border-color: var(--border);
-  border-radius: 24px;
-  background: linear-gradient(
-    125deg,
-    var(--surface),
-    color-mix(in srgb, var(--accent-soft) 32%, var(--surface))
-  );
-  box-shadow: 0 10px 30px rgb(65 45 95 / 4%);
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  gap: 9px;
 }
-
-.terminal :global(.terminal-filters) {
-  min-width: 0;
-  gap: 8px;
-}
-
-.terminal :global(.terminal-filters) button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  font-weight: 600;
-  transition:
-    background 180ms ease,
-    border-color 180ms ease;
-}
-
-.terminal :global(.terminal-filters) button span {
-  margin-left: 0;
-}
-
-.terminal :global(.terminal-filters) button[aria-pressed="true"] {
-  border-color: var(--accent-deep);
-  background: var(--accent-soft);
-  color: var(--accent-deep);
-}
-
 .terminal :global(.terminal-search) {
   min-height: 48px;
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--surface);
 }
-
-.searchIcon {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.6;
-  stroke-linecap: round;
+.terminal :global(.terminal-search) input {
+  font-size: 16px;
 }
-
+.searchIcon,
 .glyph {
-  display: block;
-  width: 26px;
-  height: 26px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
+.searchIcon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.glyph {
+  width: 25px;
+  height: 25px;
+}
 .categoryIcon {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   flex: none;
 }
-
 .logoImage {
-  display: block;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
 }
-
 .terminal :global(.terminal-random) {
   min-height: 48px;
-  padding-inline: 22px;
-  border-color: var(--border-strong);
-  border-radius: 14px;
-  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
 }
-
-.terminal :global(.terminal-sections) {
-  gap: 28px;
+.terminal :global(.terminal-random):hover {
+  border-color: var(--accent-deep);
 }
-
-.category {
-  --chapter-color: var(--accent);
-  padding: clamp(18px, 3vw, 28px);
-  border: 1px solid var(--border);
-  border-radius: 28px;
-  background:
-    radial-gradient(
-      ellipse at 0 0,
-      color-mix(in srgb, var(--chapter-color) 12%, transparent),
-      transparent 62%
-    ),
-    color-mix(in srgb, var(--surface) 70%, transparent);
+.terminal :global(.terminal-filters) {
+  grid-column: 1 / -1;
+  min-width: 0;
+  gap: 1px 4px;
+  border-bottom: 1px solid var(--border);
 }
-
-.category[data-category="video"] {
-  --chapter-color: #ff75aa;
-}
-.category[data-category="games"] {
-  --chapter-color: #9279f6;
-}
-.category[data-category="community"] {
-  --chapter-color: #e789aa;
-}
-.category[data-category="shopping"] {
-  --chapter-color: #e8a45e;
-}
-.category[data-category="study"] {
-  --chapter-color: #4f8df7;
-}
-
-.category :global(.terminal-category-heading) {
-  margin-bottom: 22px;
-}
-
-.category :global(.terminal-category-heading) h3 {
-  font-size: 22px;
-  font-weight: 650;
-}
-
-.category :global(.terminal-category-heading) .chapterNumber {
-  width: auto;
-  height: auto;
-  margin-right: 4px;
+.terminal :global(.terminal-filters) button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
   border: 0;
-  border-bottom: 2px solid var(--chapter-color);
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  font-weight: 550;
+}
+.terminal :global(.terminal-filters) button span {
+  margin: 0;
+  font-size: 10px;
+}
+.terminal :global(.terminal-filters) button[aria-pressed="true"] {
+  color: var(--accent-deep);
+  background: transparent;
+  border-color: var(--accent-deep);
+  font-weight: 700;
+}
+.terminal :global(.terminal-result-line) {
+  min-height: 26px;
+}
+.terminal :global(.terminal-count) {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.terminal :global(.terminal-sections) {
+  gap: 32px;
+}
+.category {
+  min-width: 0;
+}
+.category :global(.terminal-category-heading) {
+  align-items: baseline;
+  margin: 0 0 7px;
+  gap: 12px;
+}
+.category :global(.terminal-category-heading) h3 {
+  font-size: 21px;
+}
+.category :global(.terminal-category-heading) p {
+  margin: 3px 0 0;
+}
+.terminal :global(.terminal-grid) {
+  gap: 0 24px;
+}
+.terminal .card {
+  display: grid;
+  align-content: center;
+  min-height: 90px;
+  padding: 13px 28px 13px 0;
+  gap: 2px;
+  border: 0;
+  border-top: 1px solid var(--border);
   border-radius: 0;
   background: transparent;
-  color: var(--muted);
-  font:
-    500 11px var(--font-geist-mono),
-    monospace;
-  line-height: 28px;
+  box-shadow: none;
 }
-
-.category :global(.terminal-category-heading) p {
-  margin-top: 4px;
-  font-size: 12px;
-}
-
-.terminal .card {
-  isolation: isolate;
-  min-height: 148px;
-  padding: 20px;
-  border-color: var(--border);
-  border-radius: 18px 28px 18px 18px;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--terminal-color) 7%, var(--surface)),
-    var(--surface) 65%
-  );
-  box-shadow: 0 8px 24px rgb(57 40 82 / 4%);
-}
-
-.terminal .card::before {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--terminal-color) 65%, var(--surface));
-  content: "";
-}
-
 .terminal .card::after {
-  z-index: -1;
-  top: 12px;
-  right: 15px;
+  content: "↗";
+  width: auto;
+  height: auto;
+  top: 15px;
+  right: 5px;
   bottom: auto;
-  width: 48px;
-  height: 18px;
   border: 0;
-  border-radius: 2px;
-  background: repeating-linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--terminal-color) 11%, transparent) 0 3px,
-    transparent 3px 6px
-  );
-  rotate: 32deg;
+  background: transparent;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1;
 }
-
+.terminal .card:not([target])::after {
+  content: "→";
+}
+.terminal .card :global(.terminal-card-head) {
+  gap: 12px;
+}
 .terminal .card :global(.terminal-card-icon) {
-  width: 48px;
-  height: 48px;
-  border-color: color-mix(in srgb, var(--terminal-color) 30%, var(--border));
-  border-radius: 13px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
   background: #fff;
-  color: #353149;
-  box-shadow: 0 3px 9px rgb(25 20 40 / 6%);
+  color: #303536;
+  box-shadow: none;
   transform: none;
 }
-
 .terminal .card :global(.terminal-card-icon)[data-brand="nintendo"] {
-  border-color: #e60012;
   background: #e60012;
+  border-color: #e60012;
 }
-
 .terminal .card :global(.terminal-card-icon)[data-internal="true"] {
   background: var(--accent-soft);
   color: var(--accent-deep);
 }
-
 .terminal .card h4 {
-  font-size: clamp(17px, 1.55vw, 21px);
-  font-weight: 650;
-  line-height: 1.45;
-  text-wrap: balance;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 660;
 }
-
 .terminal .card :global(.terminal-card-domain) {
-  font-size: 9px;
+  font-size: 10px;
+  letter-spacing: 0.015em;
+  overflow-wrap: anywhere;
 }
-
 .terminal .card :global(.terminal-reason) {
-  margin: 14px 0 0;
+  margin: 0 0 0 52px;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.5;
 }
-
 .terminal .card[data-recommended="true"],
 .terminal .card:focus-visible {
   outline: 2px solid var(--accent-deep);
-  outline-offset: 4px;
-  border-color: var(--border-strong);
+  outline-offset: 2px;
   background: var(--accent-soft);
-  box-shadow: 0 12px 30px color-mix(in srgb, var(--terminal-color) 18%, transparent);
+  box-shadow: none;
   transform: none;
 }
-
 @media (hover: hover) {
   .terminal .card[href]:hover {
-    border-color: color-mix(in srgb, var(--terminal-color) 55%, var(--border));
-    box-shadow: 0 14px 32px color-mix(in srgb, var(--terminal-color) 17%, transparent);
+    border-color: var(--accent-deep);
+    background: color-mix(in srgb, var(--accent) 6%, var(--background));
+    box-shadow: none;
     transform: none;
   }
 }
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="off"])) .terminal .card:hover {
-    transform: translateY(-4px);
-  }
-
-  :global(html:not([data-motion="off"])) .terminal .card :global(.terminal-card-icon) {
-    transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  :global(html:not([data-motion="off"]))
-    .terminal
-    .card:hover
-    :global(.terminal-card-icon) {
-    transform: rotate(0deg) translateY(-2px);
-  }
-}
-
 @media (max-width: 760px) {
-  .terminal :global(.terminal-toolbar) {
-    padding: 14px;
-  }
-
   .terminal :global(.terminal-filters) {
-    max-width: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
-    padding: 3px 3px 8px;
-    scrollbar-width: thin;
     overscroll-behavior-x: contain;
+    scrollbar-width: thin;
   }
-
   .terminal :global(.terminal-filters) button {
-    flex: 0 0 auto;
+    flex: none;
     white-space: nowrap;
   }
-
-  .terminal :global(.terminal-search) input {
-    font-size: 16px;
-  }
-
   .terminal :global(.terminal-result-line) {
     flex-wrap: wrap;
-    gap: 4px 12px;
   }
-
-  .terminal :global(.terminal-count) {
-    flex: 1 1 160px;
+  .terminal :global(.terminal-grid) {
+    grid-template-columns: 1fr;
   }
-
-  .terminal :global(.terminal-empty) {
-    padding: 28px 20px;
-  }
-
-  .terminal :global(.terminal-empty) h3 {
-    font-size: 22px;
-  }
-
-  .terminal :global(.terminal-empty) > span {
-    font-size: 8px;
-    letter-spacing: 0.04em;
-  }
-
-  .category {
-    padding: 18px 14px;
-    border-radius: 22px;
-  }
-
-  .category :global(.terminal-category-heading) {
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .category :global(.terminal-category-heading) h3 {
-    font-size: 20px;
-  }
-
-  .category :global(.terminal-category-count) {
-    padding-top: 6px;
-  }
-
-  .terminal .card {
-    min-height: 0;
-    padding: 18px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .terminal .card,
-  .terminal .card:hover,
-  .terminal .card :global(.terminal-card-icon) {
-    transition: none;
-    transform: none;
-  }
-}
-
-:global(html[data-motion="off"]) .terminal .card:hover {
-  transform: none;
 }

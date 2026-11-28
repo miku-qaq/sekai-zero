@@ -1,0 +1,139 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 52px) clamp(18px, 3vw, 38px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.grid > li,
+.card {
+  min-width: 0;
+}
+.photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #25392e1f;
+  border-radius: 5px;
+  background: #fff;
+}
+.photo button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: #fff;
+  cursor: zoom-in;
+}
+.photo button:focus-visible {
+  outline: 3px solid #267467;
+  outline-offset: -4px;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.zoomHint {
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  padding: 4px 8px;
+  background: #f5f8f3eb;
+  border-radius: 4px;
+  color: #374d47;
+  font-size: 11px;
+}
+.placeholder {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  text-align: center;
+  color: #344d44;
+  background: #e8f0e8;
+}
+.placeholder span,
+.recordId {
+  font:
+    500 10px/1.5 var(--font-geist-mono),
+    monospace;
+}
+.cardBody {
+  padding-top: 12px;
+}
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.brand span:not(.recordId) {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--border-strong);
+}
+.brand .recordId {
+  margin-left: auto;
+}
+.cardBody h3 {
+  margin: 6px 0 4px;
+  font-size: clamp(21px, 2vw, 28px);
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.edition,
+.note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.note {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.cardBody > a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--accent-deep);
+  font-size: 13px;
+  text-underline-offset: 0.3em;
+  text-decoration: underline;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.filters button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.filters button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  border-color: var(--accent-deep);
+  font-weight: 650;
+}
+@media (max-width: 700px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .photo {
+    aspect-ratio: 7 / 4;
+  }
+}

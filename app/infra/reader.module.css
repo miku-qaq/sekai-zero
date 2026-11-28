@@ -157,6 +157,14 @@
   padding-left: 0.8rem;
   line-height: 1.5;
 }
+.toc li a[aria-current="location"] {
+  border-inline-start: 2px solid var(--lab-accent);
+  margin-inline-start: -1px;
+  padding-inline-start: calc(0.8rem - 1px);
+  background: var(--lab-soft);
+  color: var(--lab-accent);
+  font-weight: 650;
+}
 .reader a:hover,
 .missing a:hover,
 .tree summary:hover,

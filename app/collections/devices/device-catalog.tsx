@@ -8,7 +8,7 @@ import { deviceCollection } from "@/content/devices";
 import { collectionStories } from "@/content/collection-stories";
 import { sitePath } from "@/lib/site-path";
 import { CollectionLightbox, type CollectionImage } from "../collection-lightbox";
-import styles from "./devices.module.css";
+import styles from "../equipment.module.css";
 
 const brands = [
   { id: "all", label: "全部" },
@@ -67,11 +67,7 @@ export function DeviceCatalog() {
       <ol className={styles.grid} aria-label={`${filteredDevices.length} 件设备收藏`}>
         {filteredDevices.map(({ entry, index }) => (
           <li key={entry.id} data-collection-card={entry.id}>
-            <article
-              className={styles.card}
-              data-tone={entry.tone}
-              aria-labelledby={`${entry.id}-title`}
-            >
+            <article className={styles.card} aria-labelledby={`${entry.id}-title`}>
               <div
                 className={styles.photo}
                 data-placeholder={!entry.image || undefined}
@@ -106,14 +102,14 @@ export function DeviceCatalog() {
                     <strong>{entry.shortName}</strong>
                   </div>
                 )}
-                <span className={styles.recordId}>
-                  DEVICE / {String(index + 1).padStart(2, "0")}
-                </span>
               </div>
               <div className={styles.cardBody}>
                 <p className={styles.brand}>
                   {entry.brand}
                   <span>{entry.category}</span>
+                  <span className={styles.recordId}>
+                    DEVICE / {String(index + 1).padStart(2, "0")}
+                  </span>
                 </p>
                 <h3 id={`${entry.id}-title`}>{entry.title}</h3>
                 {entry.edition ? (

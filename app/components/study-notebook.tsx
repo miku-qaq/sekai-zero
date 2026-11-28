@@ -142,27 +142,14 @@ export function StudyNotebook() {
   }
 
   return (
-    <div className={styles.notebook}>
+    <>
       <form
         className={styles.toolbar}
         role="search"
         onSubmit={(event) => event.preventDefault()}
       >
-        <div className={styles.filters} role="group" aria-label="筛选学习笔记">
-          {studyCategories.map((category) => (
-            <button
-              type="button"
-              key={category.id}
-              aria-pressed={filter === category.id}
-              onClick={() => setFilter(category.id)}
-            >
-              <span>{category.shortLabel}</span>
-              {category.label}
-            </button>
-          ))}
-        </div>
         <label className={styles.search}>
-          <span aria-hidden="true">⌕</span>
+          <span className={styles.magnifier} aria-hidden="true" />
           <span className="sr-only">搜索计算机学习笔记</span>
           <input
             id="note-search"
@@ -172,38 +159,52 @@ export function StudyNotebook() {
             placeholder="搜索标题、概念或标签"
           />
         </label>
+        <div className={styles.filters} role="group" aria-label="筛选学习笔记">
+          {studyCategories.map((category) => (
+            <button
+              type="button"
+              key={category.id}
+              aria-pressed={filter === category.id}
+              onClick={() => setFilter(category.id)}
+            >
+              {category.label}
+            </button>
+          ))}
+        </div>
       </form>
 
       <div hidden={filter !== "all" || Boolean(query.trim())}>
-        <nav className={styles.topic} aria-labelledby="system-topic-title">
-          <div className={styles.topicHeading}>
-            <div>
-              <p className="section-index">CURRENT / LEARNING ATLAS</p>
-              <h3 id="system-topic-title">大模型分布式训练系统</h3>
-              <p>从 Transformer 计算出发，串起并行、通信与工程实验。</p>
-            </div>
-            <span>{systemNotes.length} 个主题 · 持续整理</span>
-          </div>
-          <ol className={styles.topicLinks}>
-            {systemNotes.map((note, index) => (
-              <li key={note.id}>
-                <a
-                  href={sitePath(`/study/#${note.id}`)}
-                  onClick={() => openTopic(note.id)}
-                >
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  <strong>{note.title}</strong>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <ResearchPrompt onOpen={openTopic} />
+        <div className={styles.discovery}>
+          <details className={styles.topic}>
+            <summary>
+              <span id="system-topic-title">大模型分布式训练系统</span>
+              <small>{systemNotes.length} 个主题</small>
+            </summary>
+            <nav aria-labelledby="system-topic-title">
+              <ol className={styles.topicLinks}>
+                {systemNotes.map((note, index) => (
+                  <li key={note.id}>
+                    <a
+                      href={sitePath(`/study/#${note.id}`)}
+                      onClick={() => openTopic(note.id)}
+                    >
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      <strong>{note.title}</strong>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </details>
+          <a href="#research-prompt-title" className={styles.drawLink}>
+            去抽研究问题 <span aria-hidden="true">↓</span>
+          </a>
+        </div>
       </div>
 
       <div className={styles.resultLine}>
         <span role="status" aria-live="polite" aria-atomic="true">
-          NOTES FOUND / {String(visibleNotes.length).padStart(2, "0")}
+          共 {visibleNotes.length} 篇笔记
         </span>
         <span>点击标题展开完整笔记</span>
       </div>
@@ -363,9 +364,12 @@ export function StudyNotebook() {
           </button>
         </div>
       )}
+      <div hidden={filter !== "all" || Boolean(query.trim())}>
+        <ResearchPrompt onOpen={openTopic} />
+      </div>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {copyStatus}
       </p>
-    </div>
+    </>
   );
 }

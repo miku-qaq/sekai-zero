@@ -10,6 +10,8 @@ import { sitePath } from "@/lib/site-path";
 import { chapters } from "@/content/infra/books/library";
 import { ProgressDashboard } from "./progress";
 import styles from "./infra.module.css";
+import cover from "./lab-cover.module.css";
+import { AddressCard } from "./address-card";
 
 export const dynamic = "force-static";
 export const metadata: Metadata = {
@@ -26,45 +28,38 @@ export default function InfraHome() {
     .slice(0, 3);
   return (
     <main id="main-content" className={styles.home}>
-      <section className={styles.hero}>
-        <div className={styles.heroText}>
-          <p className={styles.kicker}>
-            SEKAI ZERO <span>/</span> 技术教学中心
-          </p>
-          <h1>
+      <section className={cover.spread} aria-labelledby="lab-title">
+        <div className={cover.introduction}>
+          <h1 id="lab-title" aria-label="MIKU AI Infra Lab">
             <em>MIKU</em>
-            <br />
-            AI Infra Lab<span>.</span>
+            <span>AI Infra Lab.</span>
           </h1>
-          <p className={styles.tagline}>从一行 CUDA，到万卡集群。</p>
-          <p className={styles.englishTag} lang="en">
-            From a Single Kernel to Massive Intelligence.
-          </p>
-          <p className={styles.intro}>
+          <div className={cover.tagline}>
+            <p>从一行 CUDA，到万卡集群。</p>
+            <small lang="en">From a Single Kernel to Massive Intelligence.</small>
+          </div>
+          <p className={cover.lead}>
             从一个内存地址、一个 token 开始，亲手推导 CUDA
             算子、分布式训练与推理服务中的计算和通信。
           </p>
-          <div className={styles.actions}>
-            <a className={styles.primary} href="#learning-paths">
-              选择学习路线 ↓
+          <div className={cover.links}>
+            <a href="#learning-paths">
+              选择学习路线 <span aria-hidden="true">↓</span>
             </a>
             <a href="#learning-progress">我的学习进度</a>
           </div>
         </div>
-        <figure className={styles.cover}>
+        <div className={cover.portrait}>
           <Image
             unoptimized
             priority
             src={sitePath("/characters/miku-v1.webp")}
-            width={600}
-            height={900}
-            alt="青绿色双马尾的初音未来，教学中心的导读角色"
+            width={1024}
+            height={1536}
+            alt="初音未来在手绘音符间回头，伸手邀请读者进入学习路线"
           />
-          <figcaption>
-            <span>MIKU 导读</span>
-            <strong>先画出地址，再写第一行 kernel。</strong>
-          </figcaption>
-        </figure>
+        </div>
+        <AddressCard />
       </section>
       <section
         id="learning-paths"

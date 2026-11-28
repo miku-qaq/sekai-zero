@@ -5,15 +5,15 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  --background: #fff9fd;
-  --surface: #fffefe;
+  --background: #faf9f6;
+  --surface: #fffefa;
   --surface-raised: #ffffff;
-  --surface-muted: #f7f2ff;
-  --foreground: #353149;
-  --muted: #6f6a80;
-  --border: #e6dff0;
-  --border-strong: #b8accb;
-  --shadow: 0 24px 70px rgb(94 72 126 / 12%);
+  --surface-muted: #f0efea;
+  --foreground: #24282a;
+  --muted: #5b6264;
+  --border: #deded7;
+  --border-strong: #b5b8b3;
+  --shadow: 0 14px 38px rgb(35 42 39 / 7%);
   --accent: #38d8c1;
   --accent-soft: #d9fbf5;
   --accent-deep: #087c70;
@@ -24,12 +24,12 @@
   --pink: #ff82b4;
   --sky: #91d8ff;
   --lemon: #ffe98c;
-  --header-bg: rgb(255 249 253 / 84%);
+  --header-bg: rgb(250 249 246 / 93%);
   --grid-line: rgb(114 91 148 / 7%);
   --selection: #c8f7ee;
-  --radius-small: 12px;
-  --radius-medium: 20px;
-  --radius-large: 32px;
+  --radius-small: 8px;
+  --radius-medium: 14px;
+  --radius-large: 22px;
   --page-gutter: clamp(20px, 4vw, 56px);
   color-scheme: light;
 }
@@ -108,11 +108,7 @@ html {
 
 body {
   margin: 0;
-  background:
-    radial-gradient(circle at 4% 8%, rgb(var(--accent-rgb) / 17%), transparent 28rem),
-    radial-gradient(circle at 96% 18%, rgb(255 130 180 / 16%), transparent 30rem),
-    radial-gradient(circle at 52% 42%, rgb(145 216 255 / 9%), transparent 34rem),
-    var(--background);
+  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 16px;
@@ -121,19 +117,6 @@ body {
   transition:
     background-color 220ms ease,
     color 220ms ease;
-}
-
-body::before {
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 64px 64px;
-  content: "";
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, black 0, transparent 70%);
 }
 
 ::selection {
@@ -215,8 +198,7 @@ main {
   right: 0;
   left: 0;
   border-bottom: 1px solid var(--border);
-  background: var(--header-bg);
-  backdrop-filter: blur(18px) saturate(140%);
+  background: var(--background);
 }
 
 .header-inner {
@@ -247,7 +229,7 @@ main {
   border: 1px solid var(--foreground);
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 3px 3px 0 var(--foreground);
+  box-shadow: 1px 2px 0 var(--foreground);
   color: #07110f;
   font-family: var(--font-geist-mono), monospace;
   font-size: 10px;
@@ -291,9 +273,9 @@ main {
   flex: 0 0 44px;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: 50%;
-  background: var(--surface);
+  background: transparent;
   appearance: none;
   cursor: pointer;
   line-height: 1;

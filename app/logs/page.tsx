@@ -43,7 +43,6 @@ export default function LogsPage() {
       >
         <div className="section-heading horizontal-heading">
           <div>
-            <p className="section-index">01 / EPISODE INDEX</p>
             <h2 id="logs-title">更新记录</h2>
           </div>
         </div>
@@ -56,7 +55,6 @@ export default function LogsPage() {
                   <time dateTime={log.date.replaceAll(".", "-")}>{log.date}</time>
                 </div>
                 <div className="log-summary-copy">
-                  <span>{log.status}</span>
                   <h3>{log.title}</h3>
                   <p>{log.summary}</p>
                 </div>
@@ -86,7 +84,6 @@ export default function LogsPage() {
         <details id="project-overview" className={styles.production}>
           <summary className={styles.productionSummary}>
             <div>
-              <p className="section-index">02 / BEHIND THE SCENES</p>
               <h2>关于 SEKAI / 00 的制作记录。</h2>
             </div>
             <span aria-hidden="true">＋</span>
@@ -143,7 +140,6 @@ export default function LogsPage() {
 
             <div className="logs-decisions" aria-labelledby="project-decisions-title">
               <div>
-                <p className="section-index">PROJECT DECISIONS</p>
                 <h3 id="project-decisions-title">制作中的选择。</h3>
               </div>
               <div>
