@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-28",
+  "gpu": "NVIDIA TITAN Xp",
+  "target": "sm_61",
+  "driver": "550.144.03",
+  "nvcc": "11.1.105",
+  "dtype": "FP32",
+  "rounds": 9,
+  "launches_per_sample": 10,
+  "warmups_per_kernel": 4,
+  "protocol": "One run per shape. Kernel order rotates by round. Same default stream, CUDA events around ten consecutive launches, milliseconds divided by ten. Excludes CPU reference, transfers, warmup, allocation and individual launch latency on the host. Each variant passed seven independent fixtures and the timed shape before measurement.",
+  "source_sha256": {
+    "workshop-answer.cuh": "8b34762fc17e7fdf353aefb4febf10ec051fa339ede8a6401f8ad99e1078e858",
+    "workshop-check.cu": "7cdbebbeafbf58c6ca209685fb0037e2c4ec5afdcafcced5887ecf8a971dc8bc",
+    "device.cuh": "2751b1a49c3c0a72e55237dd5673e39bcafa6714517cf68844bcd4a2f1785c83"
+  },
+  "trials": [
+    {
+      "mnk": [256, 256, 256],
+      "samples_ms": {
+        "strided": [
+          0.339286, 0.33912, 0.339155, 0.336445, 0.342448, 0.34087, 0.338435, 0.341264,
+          0.338138
+        ],
+        "contiguous": [
+          0.0779616, 0.0775008, 0.078848, 0.0785408, 0.0796224, 0.0798144, 0.0770592,
+          0.0779712, 0.0795424
+        ],
+        "shared": [
+          0.0345824, 0.0353248, 0.035616, 0.0351328, 0.0353248, 0.035424, 0.0351456,
+          0.0352224, 0.0352224
+        ],
+        "register": [
+          0.0317888, 0.03144, 0.0314592, 0.0317312, 0.03176, 0.0315104, 0.0315616,
+          0.0317248, 0.03152
+        ]
+      }
+    },
+    {
+      "mnk": [256, 256, 16],
+      "samples_ms": {
+        "strided": [
+          0.0412544, 0.0406112, 0.0406624, 0.0408256, 0.0398336, 0.0404064, 0.0400768,
+          0.0405728, 0.040864
+        ],
+        "contiguous": [
+          0.0100384, 0.0098304, 0.0099104, 0.009888, 0.0098208, 0.0099456, 0.0099104,
+          0.0099712, 0.009888
+        ],
+        "shared": [
+          0.0045568, 0.0050656, 0.0045536, 0.0045728, 0.004464, 0.00448, 0.0045248,
+          0.0045728, 0.0045344
+        ],
+        "register": [
+          0.004816, 0.0049088, 0.0048544, 0.0048, 0.004864, 0.0047808, 0.004816,
+          0.0048416, 0.0048192
+        ]
+      }
+    }
+  ]
+}

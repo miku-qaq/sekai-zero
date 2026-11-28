@@ -6,6 +6,7 @@ import {
   projects,
   projectPath,
 } from "@/content/infra/books/library";
+import { cudaWalkPath, cudaWalkTitle } from "@/content/infra/books/cuda-walk";
 import { sitePath } from "@/lib/site-path";
 import { BookContents } from "../library-ui";
 import s from "../library.module.css";
@@ -50,6 +51,11 @@ export default async function BookPage({ params }: Params) {
         </section>
         <aside className={s.aside}>
           <h2>阅读与实践</h2>
+          {["gpu", "cuda", "performance"].includes(book.id) && (
+            <p>
+              <a href={sitePath(cudaWalkPath)}>{cudaWalkTitle}</a>
+            </p>
+          )}
           <a href={sitePath(chapterPath(book.id, book.parts[0].chapters[0].id))}>
             阅读第一章
           </a>

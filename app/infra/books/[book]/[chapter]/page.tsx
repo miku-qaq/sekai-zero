@@ -8,6 +8,8 @@ import {
   projects,
   projectPath,
 } from "@/content/infra/books/library";
+import { cudaWalkPath, cudaStops } from "@/content/infra/books/cuda-walk";
+import { ThreadLab } from "../../../textbook/cuda-gemm/thread-lab";
 import { lessons, lessonPath } from "@/content/infra/catalog";
 import { activities } from "@/content/infra/interactives";
 import { papers } from "@/content/infra/papers";
@@ -36,6 +38,8 @@ export default async function ChapterPage({ params }: Params) {
   const entry = chaptersByKey.get(p.book + "/" + p.chapter);
   if (!entry) notFound();
   const { book, chapter, part, partIndex } = entry;
+  const walkIndex = cudaStops.findIndex((stop) => stop.key === entry.key);
+  const nextStop = walkIndex >= 0 ? cudaStops[walkIndex + 1] : undefined;
   const sequence = chapters.filter((x) => x.book.id === book.id);
   const nextBook = books[books.findIndex((b) => b.id === book.id) + 1];
   const index = sequence.indexOf(entry);
@@ -77,6 +81,11 @@ export default async function ChapterPage({ params }: Params) {
             </p>
             <h1>{chapter.title}</h1>
             <p className={s.lead}>{chapter.lead}</p>
+            {walkIndex >= 0 && (
+              <a href={sitePath(cudaWalkPath + "#" + chapter.id)}>
+                CUDA 实作路线 · 第 {walkIndex + 1} 步 / {cudaStops.length}
+              </a>
+            )}
           </header>
           {prereqs.length > 0 && (
             <details className={s.prior}>
@@ -110,6 +119,11 @@ export default async function ChapterPage({ params }: Params) {
                   <a href={"#section-" + (i + 1)}>{a.title}</a>
                 </li>
               ))}
+              {entry.key === "cuda/gemm-reuse" && (
+                <li>
+                  <a href="#thread-lab">跟着一个线程走完 GEMM</a>
+                </li>
+              )}
               {simulations.length > 0 && (
                 <li>
                   <a href="#experiment">交互推演</a>
@@ -184,6 +198,7 @@ export default async function ChapterPage({ params }: Params) {
               </nav>
             </section>
           ))}
+          {entry.key === "cuda/gemm-reuse" && <ThreadLab />}
           {simulations.length > 0 && (
             <section id="experiment">
               <h2>用模型检验本章推理</h2>
@@ -257,6 +272,21 @@ export default async function ChapterPage({ params }: Params) {
             <Links items={chapter.sources} />
           </section>
           <CourseProgress id={"book-" + book.id + "-" + chapter.id} />
+          {walkIndex >= 0 && (
+            <aside className={s.prior} aria-label="实作路线自查">
+              <strong>本步做完了吗？</strong>
+              <p>{cudaStops[walkIndex].check}</p>
+              {nextStop ? (
+                <a href={sitePath(chaptersByKey.get(nextStop.key)!.path)}>
+                  实作下一步 · {chaptersByKey.get(nextStop.key)!.chapter.title}
+                </a>
+              ) : (
+                <a href={sitePath("/infra/projects/operators/#stage-4")}>
+                  到工程中验收自己的 GEMM
+                </a>
+              )}
+            </aside>
+          )}
           <nav className={s.turn} aria-label="连续阅读">
             {prev ? (
               <a href={sitePath(prev.path)}>

@@ -124,8 +124,8 @@ test("the downloadable ZIP is deterministic and contains only the original HTML 
     readFile(textPath),
     readFile(new URL("reader.zip", textPath)),
   ]);
-  assert.deepEqual(sourceBookArchive("pack", html), zip);
-  assert.deepEqual(sourceBookArchive("unpack", zip), html);
+  assert.deepEqual(await sourceBookArchive("pack", html), zip);
+  assert.deepEqual(await sourceBookArchive("unpack", zip), html);
 });
 
 test("the worked examples reconcile gradient order, ring bytes, MoE ownership and GEMM epilogue", () => {

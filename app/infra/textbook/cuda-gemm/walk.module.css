@@ -1,0 +1,154 @@
+.lab {
+  border-block: 1px solid var(--lab-line);
+  padding: 1rem 0;
+  scroll-margin-top: 7rem;
+}
+.lab h3 {
+  margin: 1.35rem 0 0.4rem;
+}
+.lab p {
+  margin: 0.8rem 0;
+  line-height: 1.8;
+}
+.lab select,
+.lab input,
+.lab button {
+  font: inherit;
+  color: var(--lab-ink);
+  background: var(--lab-paper);
+  border: 1px solid var(--lab-line);
+  border-radius: 0.32rem;
+  padding: 0.4rem 0.65rem;
+  min-height: 2.45rem;
+}
+.lab button {
+  cursor: pointer;
+  font-weight: 600;
+}
+.lab button[aria-pressed="true"] {
+  background: var(--lab-ink);
+  color: var(--lab-paper);
+  border-color: var(--lab-ink);
+}
+.lab .control,
+.lab .predict label {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.85rem;
+  font-weight: 650;
+}
+.inputMatrices,
+.panels,
+.phases {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.8rem 1.3rem;
+  margin: 1rem 0;
+}
+.lab table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.lab caption {
+  text-align: left;
+  font-weight: 650;
+  padding: 0.3rem 0;
+  color: var(--lab-muted);
+}
+.lab td,
+.lab th {
+  border: 1px solid var(--lab-line);
+  padding: 0.3rem 0.6rem;
+  text-align: center;
+}
+.lab .wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.lab .outputGrid td {
+  padding: 0.15rem;
+}
+.outputGrid td[data-edge] {
+  border-style: dashed;
+}
+.lab .outputGrid button {
+  white-space: nowrap;
+  font-size: 0.92rem;
+  padding: 0.24rem 0.48rem;
+}
+.panels table {
+  flex: 1;
+  min-width: min(100%, 15rem);
+}
+.panels :is(em, small) {
+  display: block;
+  font-size: 0.82rem;
+  font-style: normal;
+  line-height: 1.4;
+}
+.panels td[data-active],
+.predict,
+.handoff {
+  background: var(--lab-soft);
+}
+.panels td[data-active] {
+  box-shadow: inset 0 0 0 1.5px var(--lab-accent);
+}
+.panels td b {
+  font-size: 1.17rem;
+}
+.predict,
+.handoff {
+  padding: 0.8rem 1rem;
+  border-inline-start: 0.18rem solid var(--lab-accent);
+  margin: 0.75rem 0;
+}
+.predict input {
+  width: 6rem;
+}
+.predict button {
+  margin-top: 0.6rem;
+}
+.note {
+  color: var(--lab-muted);
+  font-size: 0.94rem;
+}
+.stations {
+  padding: 0;
+  list-style: none;
+  counter-reset: station;
+}
+.stations > li {
+  counter-increment: station;
+  border-top: 1px solid var(--lab-line);
+  padding: 1.2rem 0;
+  scroll-margin-top: 7rem;
+}
+.stations h3:before {
+  content: counter(station) " · ";
+  color: var(--lab-muted);
+}
+.stations p {
+  margin: 0.35rem 0 0.6rem;
+  line-height: 1.8;
+}
+
+.title {
+  text-wrap: balance;
+}
+.inputMatrices table {
+  min-width: 7rem;
+}
+.setup {
+  align-self: start;
+}
+@media (max-width: 850px) {
+  .setup {
+    order: -1;
+  }
+  .inputMatrices table {
+    min-width: 6rem;
+  }
+}

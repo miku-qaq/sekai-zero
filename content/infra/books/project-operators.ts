@@ -69,22 +69,31 @@ export const operatorProject: Project = {
         "保持同一组输入，改成所有值均进一个桶，测量全局原子和先做块内聚合两种实现。",
     },
     {
-      title: "为同一 GEMM 编写六条 CUDA 路径",
+      title: "在自己的文件里从点积优化到分块 GEMM",
       rationale:
-        "让相同的输入输出和测试约束住每次变化，从一个线程的点积逐步增加数据复用和流水化。",
-      files: ["gemm.cuh", "reference.hpp", "check.cu", "device.cuh", "ops.cuh"],
+        "先证明每个线程写到了正确的位置，再依次改变访存方向、跨线程复用、每线程输出数。四个阶段都编译进同一个判题程序，可以只测试和计时刚写完的阶段。",
+      files: [
+        "gemm-workshop.py",
+        "workshop-check.cu",
+        "workshop-answer.cuh",
+        "workshop-results.json",
+        "device.cuh",
+        "gemm.cuh",
+      ],
       steps: [
-        "完成 strided 基线，再交换 x 和 y 的归属得到 contiguous。用 shared 版本在 K 轴上分块，保护输入和尾块。",
-        "将一个线程的输出扩成 2×2，在满足 16 B 对齐和合法列范围时尝试 float4，最后预取另一块到双缓冲。",
-        "使用 check.cu 的 cuBLAS 对照检查尺寸 19×21×23、整块 64³ 和六个教学 kernel 的 K=0 情况。",
+        "解压并在工程根目录执行 start，打开生成的 my-gemm/student.py。对于 A[2,3]、B[3,2]，求 C[1,0] 的 q=2 项会读取 A 的下标 5、B 的下标 4，写回 C 的下标 2。用这个例子补 offsets，再补 owner。运行 cpu 判题，观察 N=32 时同一 warp 写 C 触及的 16 与 4 个 32 B 区段。",
+        "进入 my-gemm。student.cuh 中 TODO 1 对应 CPU 的 owner，TODO 2 是一个输出的累加。先完成 strided，再改 x 方向的线程负责相邻列。每改动一次就重新编译；目标文件只用 CUDA Runtime。先执行 strided 的独立检查和计时，写好第二版后再把 contiguous 加入同一次对照。",
+        "TODO 3 中每个 16×16 块分批载入两片共享内存，用两个屏障划分写入、消费和下一次覆盖。TODO 4 中 8×8 个线程仍需填满两片 16×16 的输入，所以一个线程在每片搬四个位置，最后写相邻的 2×2 个 C。逐阶段先让全部矩形通过，才运行 bench 检验速度。要单独查看一份可运行答案，可从工程根目录用 start answer --solution 保留一份并排对照。",
+        "在工程根目录运行 python3 gemm-workshop.py replay 可从两种 K 对应的 72 个原始样本复算四个实现，逐个比较中位数与范围。最后打开 gemm.cuh，与自己写的 register 核比较装入位置，继续阅读向量加载、双缓冲与 cuBLAS 对照。下一阶段的七路径原始记录对应 check.cu。",
       ],
       command:
-        "nvcc -O3 -std=c++17 -lineinfo -arch=sm_61 check.cu -lcublas -o check\n./check gemm",
-      expect: "三个形状分别报告 6、7、7 个通过版本，零 K 时不调用 cuBLAS。",
+        "python3 gemm-workshop.py start my-gemm\n# 填 my-gemm/student.py，两个函数对照正文\npython3 gemm-workshop.py cpu my-gemm\ncd my-gemm\n# 每次修改 student.cuh 后重跑下面的 nvcc 命令，按自己的 GPU 调整架构\nnvcc -O3 -std=c++17 -lineinfo -arch=sm_61 workshop-check.cu -o gemm-grade\n./gemm-grade strided\n./gemm-grade bench 256 256 256 strided\n./gemm-grade contiguous\n./gemm-grade bench 256 256 256 strided contiguous\n./gemm-grade shared\n./gemm-grade register\n./gemm-grade bench 256 256 256",
+      expect:
+        "空白的工作区第一次会提示填写函数。完成 CPU 两个函数后，四组带符号参考值全部匹配。GPU 每个阶段检查七种形状；输出行给出 M、N、K、写入元素数及 128 个守卫位置。bench 只为选择的、已通过对照的版本打印逐轮 SAMPLE 和最终 MEDIAN。",
       debug:
-        "奇数列出现错误时检查 float4 的指针对齐和剩余列数；仅在第二个 K tile 出错时检查两块共享缓冲的交换；对 cuBLAS 错误优先核对转置映射和领先维。",
+        "owner 报错时看第一个不匹配的块号与线程号；C 是 nan 时先查漏写。K=0 的每一项应写成零。整块通过而矩形错误时，把 M、N、K 的边界分别写在左块、右块与输出旁。守卫改变说明写到了 C 的两端以外，若错误越过守卫则需用 Compute Sanitizer 定位。",
       extension:
-        "保持 block 的形状与搬运分工不动，只比较每线程累加器数量，观察能否重现 register 版本的增时。",
+        "先预测 256×256 输出在 K 从 256 缩短到 16 后哪种复用仍存在，再单独执行 bench 256 256 16。保留两个配置全部原始样本，比较相同时钟与输入合同下的中位数，记录一项会推翻解释的观察。",
     },
     {
       title: "实测、反证并对照矩阵硬件",
@@ -156,6 +165,10 @@ export const operatorProject: Project = {
   ],
   files: [
     "README.md",
+    "gemm-workshop.py",
+    "workshop-check.cu",
+    "workshop-answer.cuh",
+    "workshop-results.json",
     "device.cuh",
     "hello-add.cu",
     "reference.hpp",
@@ -172,6 +185,6 @@ export const operatorProject: Project = {
     "replay.py",
   ],
   verification:
-    "主机 C++17 数学参考与离线摘要重算已运行。TITAN Xp、CUDA 11.1.105 上实际编译并核验了向量加、归约、扫描、直方图、六种教学 GEMM、cuBLAS、Softmax、LayerNorm、RMSNorm、因果注意力、分组 GEMM 及 CUDA Graph 重放。WMMA 已编译为 sm_70；设备执行仍需具备 Tensor Core 的目标。框架扩展示例尚未在兼容的 CUDA PyTorch 环境执行。",
+    "GEMM 自写工作坊已从新建目录在 CPU 跑通下标与乘积对照，在 TITAN Xp 上通过四版各七种形状、两端守卫与两组 K 的成组计时。错 B 下标、漏掉 K 尾部、越界写和整数累加四个有意制造的设备错误均触发判题失败。主机 C++17 数学参考与离线摘要重算已运行。TITAN Xp、CUDA 11.1.105 上实际编译并核验了向量加、归约、扫描、直方图、六种教学 GEMM、cuBLAS、Softmax、LayerNorm、RMSNorm、因果注意力、分组 GEMM 及 CUDA Graph 重放。WMMA 已编译为 sm_70；设备执行仍需具备 Tensor Core 的目标。框架扩展示例尚未在兼容的 CUDA PyTorch 环境执行。",
   sources: [gpuGuide, best, cublasSource, cutlass],
 };

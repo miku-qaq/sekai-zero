@@ -760,6 +760,7 @@ test("exports every teaching center page, lesson, lab and base-prefixed link", a
     "infra/textbook",
     "infra/textbook/moe-step",
     "infra/textbook/coverage",
+    "infra/textbook/cuda-gemm",
     "infra/projects",
     ...projects.map((p) => "infra/projects/" + p.id),
     ...books.map((b) => "infra/books/" + b.id),

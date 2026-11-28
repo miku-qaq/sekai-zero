@@ -1,3 +1,4 @@
+import { cudaWalkPath, cudaWalkTitle } from "./cuda-walk.ts";
 import { systemsBook } from "./systems.ts";
 import { gpuBooks } from "./gpu.ts";
 import { distributedBooks } from "./distributed.ts";
@@ -59,6 +60,12 @@ export function chaptersForLesson(id: string) {
   return chapters.filter((e) => e.chapter.lessons.includes(id));
 }
 export const manuscriptSearch = [
+  {
+    kind: "实作路线",
+    title: cudaWalkTitle,
+    context: "CUDA 入门 从零 kernel 向量加 共享内存 GEMM 矩阵乘 工程 判题",
+    path: cudaWalkPath,
+  },
   ...books.map((b) => ({
     kind: "教材",
     title: b.title,

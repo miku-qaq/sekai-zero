@@ -1,3 +1,4 @@
+import { checkCudaWalk } from "./infra-cuda-walk-browser.mjs";
 import { checkBooks } from "./infra-books-browser.mjs";
 import { checkBench } from "./infra-benchmark-browser.mjs";
 import assert from "node:assert/strict";
@@ -202,6 +203,7 @@ try {
     }
     await checkTextbook(page, url);
     await checkBooks(page, url, width);
+    await checkCudaWalk(page, url);
     await checkSource(page, url);
     await checkPractice(page, url("practice/"));
     await checkBench(page, url("benchmarks/"));

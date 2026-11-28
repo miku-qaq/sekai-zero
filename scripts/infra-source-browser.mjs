@@ -59,7 +59,7 @@ export async function checkSource(page, url) {
   const binary = await readFile(await file.path());
   const canonical = new URL("../public/infra-source/reader.html", import.meta.url);
   assert.deepEqual(binary, await readFile(new URL("reader.zip", canonical)));
-  const extracted = sourceBookArchive("unpack", binary);
+  const extracted = await sourceBookArchive("unpack", binary);
   assert.deepEqual(extracted, await readFile(canonical));
 
   const directory = await mkdtemp(join(tmpdir(), "infra-source-book-"));

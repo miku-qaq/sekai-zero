@@ -80,6 +80,21 @@ export function EditorialReview() {
   return (
     <section aria-labelledby="review-log">
       <h2 id="review-log">这版教材怎样编写与核验</h2>
+      <details className={s.prior}>
+        <summary>本次修订 · 从首个 CUDA 程序到独立优化 GEMM</summary>
+        <p>
+          从空目录试做后补齐了首个程序的
+          main、设备缓冲、架构选择和逐步诊错。共享面板练习加入能给邻居搬数据的越界线程，工程增加空白答题文件、CPU
+          地址判题和四阶段设备判题。
+        </p>
+        <p>
+          首课与 3×5 转置在 TITAN Xp
+          实跑，另写的一份四象限实现也通过四个阶段各七组形状。工作坊公布了两种 K
+          长度下的 72
+          个原始事件计时。其他硬件上的速度排序与真实新手的独立完成率仍待复测。
+        </p>
+        <a href={sitePath("/infra/textbook/cuda-gemm/")}>走一遍完整实作路线</a>
+      </details>
       <p>
         2026 年 11 月 28 日版包含 {books.length} 本书、{chapters.length}{" "}
         个有正文的章节、{projects.reduce((n, p) => n + p.stages.length, 0)}{" "}

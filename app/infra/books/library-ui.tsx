@@ -6,6 +6,7 @@ import {
   projects,
   type ChapterEntry,
 } from "@/content/infra/books/library";
+import { cudaWalkPath, cudaWalkTitle } from "@/content/infra/books/cuda-walk";
 import type { Book, ReadingLink } from "@/content/infra/books/types";
 import { sitePath } from "@/lib/site-path";
 import styles from "./library.module.css";
@@ -15,7 +16,16 @@ export function Links({ items }: { items: ReadingLink[] }) {
     <ul className={styles.links}>
       {items.map((item) => (
         <li key={item.url}>
-          <a href={sitePath(item.url)}>{item.title}</a>
+          <a
+            href={sitePath(item.url)}
+            download={
+              (item.url.startsWith("/infra-textbook/") &&
+                item.title.startsWith("下载")) ||
+              undefined
+            }
+          >
+            {item.title}
+          </a>
         </li>
       ))}
     </ul>
@@ -63,7 +73,7 @@ export function BookShelf() {
           <a href={sitePath("/infra/books/systems/first-program/")}>
             从第一个 C++ 程序开始
           </a>
-          <a href={sitePath("/infra/books/gpu/parallel-work/")}>从 GPU 开始</a>
+          <a href={sitePath(cudaWalkPath)}>{cudaWalkTitle}</a>
           <a href={sitePath("/infra/projects/")}>按工程项目学习</a>
         </div>
       </div>
