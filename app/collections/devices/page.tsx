@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import { deviceCollection } from "@/content/devices";
 import { absoluteSiteUrl } from "@/lib/site-url";
@@ -13,8 +14,7 @@ import styles from "./devices.module.css";
 
 export const dynamic = "force-static";
 
-const description =
-  "浏览 Mikureina 收藏的 Apple 手机与平板、Nintendo 游戏主机，在三维展厅旋转设备与 RO姬 × 初音未来联名硬件。";
+const description = `浏览 ${publicProfile.handle} 收藏的 Apple 手机与平板、Nintendo 游戏主机，在三维展厅旋转设备与 RO姬 × 初音未来联名硬件。`;
 
 export const metadata: Metadata = {
   title: "设备收藏 · 奇妙收藏馆",

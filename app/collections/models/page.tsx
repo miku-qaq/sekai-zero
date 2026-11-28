@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import {
   hardwareExhibits,
@@ -14,7 +15,7 @@ import styles from "./models.module.css";
 
 export const dynamic = "force-static";
 const title = "硬件 3D 收藏馆";
-const description = `逐件旋转 RO姬 × 初音未来的 ${rogExhibitCount} 件联名硬件，以及 Mikureina 收藏的主机、移动设备、手柄和耳机。`;
+const description = `逐件旋转 RO姬 × 初音未来的 ${rogExhibitCount} 件联名硬件，以及 ${publicProfile.handle} 收藏的主机、移动设备、手柄和耳机。`;
 export const metadata: Metadata = {
   title,
   description,

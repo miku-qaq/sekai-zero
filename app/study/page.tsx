@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import { sitePath } from "@/lib/site-path";
 import type { Metadata } from "next";
 import { studyNotes, studyPrinciples } from "@/content/study";
@@ -11,8 +12,7 @@ export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "计算机学习笔记",
-  description:
-    "Mikureina 的学习笔记：整理大模型分布式训练系统，从 Transformer、多维并行、MoE 与 Parallel Folding，到自动并行策略和 GPU/NPU 性能实验。保留 CS224N 与 CS231n 笔记。",
+  description: `${publicProfile.handle} 的学习笔记：整理大模型分布式训练系统，从 Transformer、多维并行、MoE 与 Parallel Folding，到自动并行策略和 GPU/NPU 性能实验。保留 CS224N 与 CS231n 笔记。`,
   openGraph: {
     title: "计算机学习舱 · SEKAI / 00",
     description:

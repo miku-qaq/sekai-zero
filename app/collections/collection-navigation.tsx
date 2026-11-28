@@ -1,5 +1,6 @@
 "use client";
 
+import { publicProfile } from "@/content/profile";
 import { useEffect, useRef } from "react";
 import { collectionRooms, type CollectionRoomId } from "@/content/collections";
 import { CollectionLink } from "./collection-link";
@@ -22,7 +23,7 @@ export function CollectionNavigation({ current }: { current?: CollectionRoomId }
   return (
     <nav className={styles.switcher} aria-label="奇妙收藏馆分馆导航">
       <div className={styles.intro}>
-        <span>MIKUREINA&apos;S WONDER COLLECTION</span>
+        <span>{`${publicProfile.handle}'s Wonder Collection`}</span>
         <strong>选择一间展柜</strong>
         <div className={styles.actions}>
           <CollectionLink

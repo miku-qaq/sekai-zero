@@ -5,7 +5,7 @@
  * Do not infer a legal name, degree, year, location, or social account from it.
  */
 export const publicProfile = {
-  handle: "Mikureina",
+  handle: "Mirena",
   monogram: "MR",
   academicStatus: "南京大学 · CS 在读",
   interests: ["动漫", "游戏"],

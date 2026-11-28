@@ -175,7 +175,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
 
   const homepage = exported.get("index.html");
   assert.match(homepage, new RegExp(`src="${basePath}/hero-anime-v3\\.webp"`));
-  assert.match(homepage, /Mikureina/);
+  assert.match(homepage, /Mirena/);
   assert.match(homepage, /南京大学 CS 在读/);
   assert.match(homepage, /大模型分布式训练系统/);
   assert.match(homepage, /我的三位二次元老婆/);
@@ -210,7 +210,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.doesNotMatch(homepage, /miku125194847@gmail\.com/);
 
   const about = exported.get("about/index.html");
-  assert.match(about, /Mikureina/);
+  assert.match(about, /Mirena/);
   assert.match(about, /南京大学 · CS 在读/);
   assert.match(about, /href="mailto:miku125194847@gmail\.com"/);
   assert.doesNotMatch(about, /href="[^"]*\/mailto:/);
@@ -307,7 +307,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
 
   const anime = exported.get("collections/anime/index.html");
   assert.match(anime, /89 部/);
-  assert.match(anime, /MIKUREINA&#x27;S WONDER COLLECTION/);
+  assert.match(anime, /Mirena&#x27;s Wonder Collection/);
   assert.match(anime, new RegExp(`href="${basePath}/collections/games/"`));
   assert.match(anime, new RegExp(`href="${basePath}/collections/figures/"`));
   assert.match(anime, new RegExp(`href="${basePath}/collections/fufu/"`));
@@ -330,7 +330,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const games = exported.get("collections/games/index.html");
   assert.match(games, /146 款/);
   assert.match(games, /146 张/);
-  assert.match(games, /MIKUREINA&#x27;S WONDER COLLECTION/);
+  assert.match(games, /Mirena&#x27;s Wonder Collection/);
   assert.match(games, new RegExp(`href="${basePath}/collections/anime/"`));
   assert.match(games, new RegExp(`href="${basePath}/collections/figures/"`));
   assert.match(games, new RegExp(`href="${basePath}/collections/fufu/"`));

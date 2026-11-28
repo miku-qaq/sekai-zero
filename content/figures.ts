@@ -1,3 +1,4 @@
+import { publicProfile } from "./profile";
 export type FigureProductDetails = {
   /** Single matched product name; aliases do not belong in the catalog. */
   title: string;
@@ -314,8 +315,8 @@ export const figureCollection: readonly FigureCollectionEntry[] = [
 ] as const;
 
 export const figureCollectionMeta = {
-  title: "Mikureina 的手办收藏",
+  title: `${publicProfile.handle} 的手办收藏`,
   summary: "初音未来与来自不同作品的伙伴，在这里相聚。",
-  sourceLabel: "Mikureina 的收藏 · 商品资料逐件核对",
+  sourceLabel: `${publicProfile.handle} 的收藏 · 商品资料逐件核对`,
   rightsNote: "图片与款式资料来自各卡片所链接的厂商及商品资料页，版权归各自权利方。",
 } as const;

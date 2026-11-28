@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import { absoluteSiteUrl } from "@/lib/site-url";
 import CollectionsAnimePage from "../collections/anime/page";
@@ -7,7 +8,7 @@ export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "动画收藏 · 奇妙收藏馆",
-  description: "动画收藏已经并入 Mikureina 的奇妙收藏馆。",
+  description: `动画收藏已经并入 ${publicProfile.handle} 的奇妙收藏馆。`,
   alternates: { canonical: absoluteSiteUrl("collections/anime/") },
   robots: { index: false, follow: true },
 };

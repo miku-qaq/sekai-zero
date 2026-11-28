@@ -14,7 +14,7 @@ export function SiteFooter() {
         </span>
         <div>
           <strong>{siteConfig.name}</strong>
-          <span>MIKUREINA&apos;S PERSONAL SITE</span>
+          <span>{`${siteConfig.owner}'s Personal Site`}</span>
         </div>
       </div>
       <nav className="footer-navigation" aria-label="页脚导航">

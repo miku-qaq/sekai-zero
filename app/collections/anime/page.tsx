@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import { animeCatalog, animeCatalogMeta } from "@/content/anime";
 import { absoluteSiteUrl } from "@/lib/site-url";
@@ -17,8 +18,7 @@ type CatalogMetaView = Record<string, unknown>;
 
 export const dynamic = "force-static";
 
-const description =
-  "奇妙收藏馆的动画展柜：收录 Mikureina 的 89 部已看动画，可以按正式作品名、类型与年份筛选。";
+const description = `奇妙收藏馆的动画展柜：收录 ${publicProfile.handle} 的 89 部已看动画，可以按正式作品名、类型与年份筛选。`;
 
 export const metadata: Metadata = {
   title: "动画收藏 · 奇妙收藏馆",

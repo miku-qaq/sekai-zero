@@ -1,3 +1,4 @@
+import { publicProfile } from "./profile";
 export type FufuCollectionEntry = {
   id: string;
   title: string;
@@ -126,7 +127,7 @@ const collectionRangeSummary =
     : "生肖收藏时间线仍待补充";
 
 export const fufuCollectionMeta = {
-  title: "Mikureina 的 Fufu 毛绒收藏",
+  title: `${publicProfile.handle} 的 Fufu 毛绒收藏`,
   summary: `${collectionRangeSummary}，还有一只大 Fufu。`,
   sourceLabel: "本人确认的收藏范围与 SEGA 商品资料",
   rightsNote:

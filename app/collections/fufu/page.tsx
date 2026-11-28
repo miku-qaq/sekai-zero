@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { sitePath } from "@/lib/site-path";
@@ -20,7 +21,7 @@ const zodiacRange =
   firstZodiac && latestZodiac
     ? `${firstZodiac.zodiac} ${firstZodiac.year} 至 ${latestZodiac.zodiac} ${latestZodiac.year}`
     : "等待生肖记录";
-const description = `Mikureina 的 Fufu 毛绒收藏：大 Fufu 与 ${zodiacRange} 的 ${zodiacFufu.length} 只初音未来生肖 Fufu。`;
+const description = `${publicProfile.handle} 的 Fufu 毛绒收藏：大 Fufu 与 ${zodiacRange} 的 ${zodiacFufu.length} 只初音未来生肖 Fufu。`;
 
 export const metadata: Metadata = {
   title: "Fufu 收藏 · 奇妙收藏馆",

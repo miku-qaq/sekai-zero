@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import {
   gameCatalog,
@@ -15,8 +16,7 @@ import styles from "../games.module.css";
 
 export const dynamic = "force-static";
 
-const description =
-  "奇妙收藏馆的游戏展柜：整理 Mikureina 在 Steam 留下的实际游玩记录，并为 Nintendo Switch 收藏保留可扩展入口。";
+const description = `奇妙收藏馆的游戏展柜：整理 ${publicProfile.handle} 在 Steam 留下的实际游玩记录，并为 Nintendo Switch 收藏保留可扩展入口。`;
 
 export const metadata: Metadata = {
   title: "游戏收藏 · 奇妙收藏馆",

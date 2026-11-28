@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import { linkCategories, linkEntries } from "@/content/links";
 import { JourneyNavigation } from "../components/journey-navigation";
@@ -9,8 +10,7 @@ export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "导航终端",
-  description:
-    "Mikureina 的常用网站导航：影音娱乐、游戏世界、社区收藏、购物数码、学习资料与本站相关入口。",
+  description: `${publicProfile.handle} 的常用网站导航：影音娱乐、游戏世界、社区收藏、购物数码、学习资料与本站相关入口。`,
 };
 
 export default function LinksPage() {

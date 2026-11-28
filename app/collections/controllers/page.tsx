@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import { controllerCollection } from "@/content/controllers";
 import { absoluteSiteUrl } from "@/lib/site-url";
@@ -10,8 +11,7 @@ import { ControllerCatalog } from "./controller-catalog";
 import styles from "./controllers.module.css";
 
 export const dynamic = "force-static";
-const description =
-  "Mikureina 的手柄收藏：Xbox 碳黑款、Nintendo Switch Pro、Switch 2 Pro 与飞智八爪鱼 4 八重神子联名版。";
+const description = `${publicProfile.handle} 的手柄收藏：Xbox 碳黑款、Nintendo Switch Pro、Switch 2 Pro 与飞智八爪鱼 4 八重神子联名版。`;
 export const metadata: Metadata = {
   title: "手柄收藏 · 奇妙收藏馆",
   description,

@@ -1,3 +1,4 @@
+import { publicProfile } from "./profile";
 /** The same category order drives filters and the grouped directory. */
 export const linkCategories = [
   {
@@ -114,11 +115,11 @@ export const linkEntries: readonly LinkEntry[] = [
   {
     id: "contact",
     group: "site",
-    label: "联系 Mikureina",
+    label: `联系 ${publicProfile.handle}`,
     eyebrow: "PUBLIC MAILBOX",
     href: "/about/#contact",
     reason: "聊聊学习、网站，或共同的兴趣。",
-    tags: ["联系", "邮箱", "Mikureina"],
+    tags: ["联系", "邮箱", publicProfile.handle],
     icon: "mail",
     action: "查看联系邮箱",
   },

@@ -17,8 +17,8 @@ export const worldRoutes = [
     index: "01",
     href: "/about/",
     navLabel: "关于我",
-    eyebrow: "ABOUT MIKUREINA",
-    title: "关于 Mikureina",
+    eyebrow: `About ${publicProfile.handle}`,
+    title: `关于 ${publicProfile.handle}`,
     description: "南京大学 CS 在读，喜欢动漫与游戏。",
     action: "了解我",
     motif: "ID",
@@ -82,8 +82,7 @@ export const siteConfig = {
   name: "SEKAI / 00",
   shortName: "SEKAI",
   owner: publicProfile.handle,
-  description:
-    "Mikureina 的个人次元站：南京大学 CS 在读，记录动画、游戏、手办、Fufu 收藏、计算机学习与网站世界线。",
+  description: `${publicProfile.handle} 的个人次元站：南京大学 CS 在读，记录动画、游戏、手办、Fufu 收藏、计算机学习与网站世界线。`,
   navigation: [
     { index: "00", label: "首页", href: "/" },
     ...worldRoutes.map(({ index, navLabel, href }) => ({

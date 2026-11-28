@@ -57,7 +57,7 @@ export default function Home() {
               </a>
             </nav>
             <div className={styles.personalLinks}>
-              <a href={sitePath("/about/")}>认识 Mikureina</a>
+              <a href={sitePath("/about/")}>{`认识 ${publicProfile.handle}`}</a>
               <a href={sitePath("/study/#distributed-training-transformer-tp")}>
                 阅读笔记
               </a>

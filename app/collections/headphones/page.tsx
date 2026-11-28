@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import { headphoneCollection } from "@/content/headphones";
 import { absoluteSiteUrl } from "@/lib/site-url";
@@ -12,7 +13,7 @@ import styles from "../devices/devices.module.css";
 
 export const dynamic = "force-static";
 
-const description = "Mikureina 的耳机收藏：Sony 与 Apple，陪伴日常的声音。";
+const description = `${publicProfile.handle} 的耳机收藏：Sony 与 Apple，陪伴日常的声音。`;
 
 export const metadata: Metadata = {
   title: "耳机收藏 · 奇妙收藏馆",

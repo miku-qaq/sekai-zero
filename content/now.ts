@@ -1,3 +1,4 @@
+import { publicProfile } from "./profile";
 export type CurrentSignal = {
   code: string;
   status: "学习笔记" | "游戏平台" | "常用网站";
@@ -17,7 +18,7 @@ export const currentBroadcast = {
   headline: "学习与日常。",
   summary: "记下所学，也留住喜欢。",
   panel: {
-    eyebrow: "MIKUREINA",
+    eyebrow: publicProfile.handle,
     mark: "LIFE",
     title: "一边学习，一边收集喜欢。",
     copy: "南京大学 CS · 动漫 · 游戏",

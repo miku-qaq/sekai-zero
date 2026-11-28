@@ -133,7 +133,7 @@ test("server-renders a visitor-first homepage with personal and playful content"
   assert.match(html, /<html[^>]*lang="zh-CN"/i);
   assert.match(html, /<html[^>]*data-theme="light"/i);
   assert.match(html, /<title>SEKAI \/ 00 · 个人次元站<\/title>/i);
-  assert.match(html, /你好，我是[^]*?Mikureina/);
+  assert.match(html, /你好，我是[^]*?Mirena/);
   assert.match(html, /南京大学 · CS 在读/);
   assert.match(html, /大模型分布式训练系统/);
   assert.match(html, /Nintendo Switch · Steam/);
@@ -196,7 +196,7 @@ test("server-renders the five canonical top-level routes with clear purposes", a
     {
       pathname: "/about",
       title: /<title>关于我 · SEKAI<\/title>/i,
-      copy: /你好，我是 Mikureina/,
+      copy: /你好，我是 Mirena/,
       breadcrumb:
         /首页<\/a><span[^>]*>\/<\/span><span aria-current="page">关于我<\/span>/,
     },
@@ -551,7 +551,7 @@ test("publishes all 89 watched anime while initially rendering only 24 cards", a
   assert.ok(catalog.every((entry) => !("aliases" in entry)));
 
   assert.match(html, /89 部/);
-  assert.match(html, /MIKUREINA&#x27;S WONDER COLLECTION/);
+  assert.match(html, /Mirena&#x27;s Wonder Collection/);
   assert.match(html, /动画展柜/);
   assert.match(html, /游戏展柜/);
   assert.match(html, /手办收藏/);
@@ -586,7 +586,7 @@ test("publishes 146 played Steam games while keeping private activity data local
 
   assert.match(html, /146 款/);
   assert.match(html, /146 张/);
-  assert.match(html, /MIKUREINA&#x27;S WONDER COLLECTION/);
+  assert.match(html, /Mirena&#x27;s Wonder Collection/);
   assert.match(html, /动画展柜/);
   assert.match(html, /游戏展柜/);
   assert.match(html, /手办收藏/);
@@ -821,7 +821,7 @@ test("publishes only the owner-confirmed profile and one direct contact entry", 
   assert.equal(aboutResponse.status, 200);
   const about = await aboutResponse.text();
 
-  assert.match(about, /Mikureina/);
+  assert.match(about, /Mirena/);
   assert.match(about, /南京大学 · CS 在读/);
   assert.match(about, /动漫/);
   assert.match(about, /游戏/);
@@ -852,7 +852,7 @@ test("publishes only the owner-confirmed profile and one direct contact entry", 
   ]);
   assert.doesNotMatch(homepage, /miku125194847@gmail\.com/);
   assert.doesNotMatch(links, /miku125194847@gmail\.com/);
-  assert.match(links, /联系 Mikureina/);
+  assert.match(links, /联系 Mirena/);
   assert.match(links, /href="\/about\/#contact"/);
 });
 
@@ -1033,7 +1033,7 @@ test("keeps navigation, deep links and playful interactions within safe boundari
   assert.match(sitePaths, /const basePath = segment \? `\/\$\{segment\}` : ""/);
   assert.match(sitePaths, /pathname\.startsWith\("#"\)/);
   assert.match(profileContent, /Owner-confirmed public profile data/);
-  assert.match(profileContent, /handle: "Mikureina"/);
+  assert.match(profileContent, /handle: "Mirena"/);
   assert.match(profileContent, /academicStatus: "南京大学 · CS 在读"/);
   assert.match(profileContent, /email: "miku125194847@gmail\.com"/);
   assert.match(releasesContent, /episode: "EP\.018"/);

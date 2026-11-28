@@ -1,3 +1,4 @@
+import { publicProfile } from "@/content/profile";
 import { currentBroadcast } from "@/content/now";
 import { currentRelease } from "@/content/releases";
 import { sitePath } from "@/lib/site-path";
@@ -22,7 +23,10 @@ export function CurrentBroadcast() {
       </div>
 
       <div className={styles.console}>
-        <div className={styles.episodePanel} aria-label="Mikureina 的学习与日常记录">
+        <div
+          className={styles.episodePanel}
+          aria-label={`${publicProfile.handle} 的学习与日常记录`}
+        >
           <div className={styles.episodeTopline}>
             <span>{currentBroadcast.panel.eyebrow}</span>
             <span>

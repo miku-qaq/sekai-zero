@@ -12,8 +12,7 @@ export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "关于我",
-  description:
-    "认识 Mikureina：南京大学 CS 在读，喜欢动漫与游戏，也在长期建设 SEKAI / 00。",
+  description: `认识 ${publicProfile.handle}：南京大学 CS 在读，喜欢动漫与游戏，也在长期建设 SEKAI / 00。`,
 };
 
 export default function AboutPage() {
