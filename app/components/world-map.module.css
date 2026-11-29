@@ -55,9 +55,10 @@
 }
 .route {
   display: grid;
-  grid-template-columns: minmax(130px, 0.74fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 5px 15px;
+  position: relative;
   padding: clamp(16px, 1.8vw, 25px) 0;
   border-bottom: 1px solid var(--home-rule);
 }
@@ -66,11 +67,6 @@
   font-size: clamp(1.1rem, 1.65vw, 1.45rem);
   line-height: 1.35;
   letter-spacing: -0.035em;
-}
-.description {
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.65;
 }
 .feature:hover,
 .route:hover h3,
@@ -83,13 +79,6 @@
   .directory {
     grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr);
     gap: 30px;
-  }
-  .route {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .description {
-    grid-row: 2;
-    grid-column: 1 / -1;
   }
 }
 @media (max-width: 640px) {
@@ -113,7 +102,7 @@
     font-size: 0.77rem;
   }
   .coverStack {
-    --width: 35px;
+    --width: 46px;
     padding-block: 5px;
   }
   .route {
@@ -125,9 +114,9 @@
     transition: transform 180ms ease-out;
   }
   :global(html:not([data-motion="off"])) .feature:hover img:first-child {
-    transform: translateX(-3px) rotate(-10deg);
+    transform: translateX(-7px) rotate(-13deg);
   }
   :global(html:not([data-motion="off"])) .feature:hover img:last-child {
-    transform: translateX(3px) rotate(10deg);
+    transform: translateX(7px) rotate(13deg);
   }
 }

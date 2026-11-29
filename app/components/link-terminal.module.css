@@ -114,8 +114,8 @@
 .terminal .card {
   display: grid;
   align-content: center;
-  min-height: 90px;
-  padding: 13px 28px 13px 0;
+  min-height: 72px;
+  padding: 12px 0;
   gap: 2px;
   border: 0;
   border-top: 1px solid var(--border);
@@ -124,20 +124,7 @@
   box-shadow: none;
 }
 .terminal .card::after {
-  content: "↗";
-  width: auto;
-  height: auto;
-  top: 15px;
-  right: 5px;
-  bottom: auto;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 17px;
-  line-height: 1;
-}
-.terminal .card:not([target])::after {
-  content: "→";
+  content: none;
 }
 .terminal .card :global(.terminal-card-head) {
   gap: 12px;
@@ -165,13 +152,9 @@
   line-height: 1.35;
   font-weight: 660;
 }
-.terminal .card :global(.terminal-card-domain) {
-  font-size: 10px;
-  letter-spacing: 0.015em;
-  overflow-wrap: anywhere;
-}
 .terminal .card :global(.terminal-reason) {
-  margin: 0 0 0 52px;
+  display: block;
+  margin: 3px 0 0;
   font-size: 13px;
   line-height: 1.5;
 }

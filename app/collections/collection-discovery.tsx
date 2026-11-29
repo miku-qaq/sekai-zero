@@ -162,7 +162,6 @@ export function CollectionDiscovery() {
     >
       <div className={styles.heading}>
         <div>
-          <p className={styles.eyebrow}>COLLECTION / LITTLE SURPRISE</p>
           <h2 id="collection-discovery-title">收藏扭蛋机</h2>
         </div>
       </div>
@@ -194,15 +193,17 @@ export function CollectionDiscovery() {
           />
         </div>
         <div className={styles.stage} data-phase={phase} ref={resultRef}>
-          <div className={styles.topline}>
-            <span>{encounter ? "这次遇见" : "等待一颗小惊喜"}</span>
-            <span
-              className={styles.counter}
-              aria-label={encounter ? `本次漫游第 ${encounter} 件` : undefined}
-            >
-              {encounter ? `NO. ${String(encounter).padStart(3, "0")}` : "SEKAI / 00"}
-            </span>
-          </div>
+          {encounter > 0 && (
+            <div className={styles.topline}>
+              <span>这次遇见</span>
+              <span
+                className={styles.counter}
+                aria-label={`本次漫游第 ${encounter} 件`}
+              >
+                {String(encounter).padStart(2, "0")}
+              </span>
+            </div>
+          )}
           {hasResult ? (
             <a
               className={styles.card}
@@ -233,7 +234,6 @@ export function CollectionDiscovery() {
                   <span className={styles.room}>{room.label}</span>
                   <h3>{item.title}</h3>
                   <p>{item.subtitle}</p>
-                  <span className={styles.open}>打开画册</span>
                 </div>
               </div>
             </a>

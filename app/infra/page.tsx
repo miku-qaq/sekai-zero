@@ -68,7 +68,6 @@ export default function InfraHome() {
       >
         <div className={styles.sectionHead}>
           <div>
-            <p className={styles.kicker}>LEARNING PATHS</p>
             <h2 id="paths-title">从哪里开始学？</h2>
           </div>
           <a href={sitePath("/infra/atlas/")}>查看知识依赖</a>
@@ -102,7 +101,7 @@ export default function InfraHome() {
           ["编程与考试", "运行代码并检查薄弱环节", "/infra/practice/"],
         ].map(([name, desc, path]) => (
           <a key={path} href={sitePath(path)}>
-            <strong>{name} →</strong>
+            <strong>{name}</strong>
             <span>{desc}</span>
           </a>
         ))}
@@ -127,7 +126,6 @@ export default function InfraHome() {
       <section className={styles.section} id="curriculum">
         <div className={styles.sectionHead}>
           <div>
-            <p className={styles.kicker}>CURRICULUM</p>
             <h2>课程目录</h2>
           </div>
           <span>
@@ -176,7 +174,6 @@ export default function InfraHome() {
           ]}
         />
         <section className={styles.updates}>
-          <p className={styles.kicker}>CHANGELOG</p>
           <h2>最近更新</h2>
           <ul>
             {recent.map((c) => (

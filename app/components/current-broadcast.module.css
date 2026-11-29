@@ -45,26 +45,6 @@
   width: 1px;
   background: var(--home-rule);
 }
-.category {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-.category::before {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent-deep);
-  content: "";
-}
-.signal:nth-child(2) .category::before {
-  background: var(--secondary);
-}
-.signal:nth-child(3) .category::before {
-  background: var(--pink);
-}
 .signal h3 {
   margin: 8px 0 4px;
   font-size: clamp(1.13rem, 1.72vw, 1.58rem);

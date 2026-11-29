@@ -18,21 +18,18 @@ export function AstralExhibitCard() {
           sizes="(max-width: 840px) calc(100vw - 40px), (max-width: 1330px) 52vw, 655px"
           loading="eager"
         />
-        <span>
-          夜神 RTX 5080 <span aria-hidden="true">↗</span>
-        </span>
+        <span>夜神 RTX 5080</span>
       </CollectionLink>
       <div className={styles.copy}>
         <div>
-          <h2>硬件 3D 收藏馆</h2>
+          <h2>
+            <CollectionLink href="/collections/models/">硬件 3D 收藏馆</CollectionLink>
+          </h2>
           <p>
             {rogExhibitCount} 件 RO姬 × 初音未来联名硬件，
             {hardwareExhibits.length - rogExhibitCount} 件日常设备。
           </p>
         </div>
-        <CollectionLink className={styles.enter} href="/collections/models/">
-          进入三维展厅 <span aria-hidden="true">→</span>
-        </CollectionLink>
       </div>
     </section>
   );

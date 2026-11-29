@@ -67,7 +67,7 @@ export default function LogsPage() {
                   ))}
                 </div>
                 <div className="log-decisions">
-                  <span>本话决定 / DECISIONS</span>
+                  <span>本话决定</span>
                   <ul>
                     {log.decisions.map((decision) => (
                       <li key={decision}>{decision}</li>
@@ -96,7 +96,6 @@ export default function LogsPage() {
               </div>
               <div className="logs-project-intro">
                 <div>
-                  <p>LONG-RUN PERSONAL SEKAI</p>
                   <h3>{projectCaseStudy.title}</h3>
                 </div>
                 <p>{projectCaseStudy.subtitle}</p>

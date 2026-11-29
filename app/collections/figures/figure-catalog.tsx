@@ -132,7 +132,6 @@ export function FigureCatalog() {
             当前展示 <strong>{String(visibleEntries.length).padStart(2, "0")}</strong> /
             总计 {String(figureCollection.length).padStart(2, "0")} 件
           </p>
-          <span>点击图片查看大图</span>
         </div>
       </div>
 
@@ -143,7 +142,11 @@ export function FigureCatalog() {
             const number = recordNumber(entry.id);
 
             return (
-              <li key={entry.id} data-collection-card={entry.id}>
+              <li
+                key={entry.id}
+                data-collection-card={entry.id}
+                data-record={`FIG / ${number}`}
+              >
                 <article
                   className={styles.card}
                   data-tone={entry.tone}
@@ -168,16 +171,12 @@ export function FigureCatalog() {
                           loading="lazy"
                           unoptimized
                         />
-                        <span className={styles.zoomHint} aria-hidden="true">
-                          查看大图
-                        </span>
                       </button>
                     ) : (
                       <div className={styles.orbit} aria-hidden="true">
                         <strong>{entry.motif}</strong>
                       </div>
                     )}
-                    <span className={styles.recordId}>FIG / {number}</span>
                   </div>
 
                   <div className={styles.cardBody}>

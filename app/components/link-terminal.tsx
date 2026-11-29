@@ -163,7 +163,11 @@ export function LinkTerminal() {
         </div>
       </div>
 
-      <div className="terminal-result-line">
+      <div
+        className={
+          hasActiveFilters || recommendedId ? "terminal-result-line" : "sr-only"
+        }
+      >
         <p
           className="terminal-count"
           role="status"
@@ -196,11 +200,7 @@ export function LinkTerminal() {
               <div className="terminal-category-heading">
                 <div>
                   <h3 id={`terminal-category-${category.id}`}>{category.label}</h3>
-                  <p>{category.description}</p>
                 </div>
-                <span className="terminal-category-count">
-                  {String(category.entries.length).padStart(2, "0")} 个入口
-                </span>
               </div>
               <div className="terminal-grid" data-count={category.entries.length}>
                 {category.entries.map((entry) => (
@@ -217,14 +217,9 @@ export function LinkTerminal() {
                       <LinkIcon icon={entry.icon} group={entry.group} />
                       <div className="terminal-card-title">
                         <h4>{entry.label}</h4>
-                        <span className="terminal-card-domain">
-                          {entry.external
-                            ? new URL(entry.href).hostname.replace(/^www\./, "")
-                            : "SEKAI / 00"}
-                        </span>
+                        <span className="terminal-reason">{entry.reason}</span>
                       </div>
                     </div>
-                    <span className="terminal-reason">{entry.reason}</span>
                     {entry.external ? (
                       <span className="sr-only">（将在新标签页打开）</span>
                     ) : null}
@@ -236,7 +231,6 @@ export function LinkTerminal() {
         </div>
       ) : (
         <div className="terminal-empty">
-          <span aria-hidden="true">NO MATCHING ROUTE</span>
           <h3>
             {matchingEntries.length > 0
               ? "其他分类里有你要找的入口。"

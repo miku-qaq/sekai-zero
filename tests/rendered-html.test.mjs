@@ -143,7 +143,7 @@ test("server-renders a visitor-first homepage with personal and playful content"
   assert.match(html, /https:\/\/miku-qaq\.github\.io\/sekai-zero\/og-v5\.jpg/);
   assert.doesNotMatch(html, /chatgpt\.site/);
 
-  assert.match(html, /从这里开始浏览/);
+  assert.match(html, /站内目录/);
   assert.match(html, /我的三位二次元老婆/);
   assert.match(html, /初音未来/);
   assert.match(html, /伊蕾娜/);
@@ -159,7 +159,7 @@ test("server-renders a visitor-first homepage with personal and playful content"
   assert.match(html, /抽取下一张/);
   assert.match(html, /我的签册/);
   assert.match(html, /aria-label="打开初音未来角色画册"/);
-  assert.match(html, /翻开角色画册/);
+  assert.doesNotMatch(html, />翻开角色画册</);
   assert.match(html, /漫游手帐/);
   assert.match(html, /清除本机印记/);
   assert.match(html, /先让明天发出声音/);
@@ -168,8 +168,8 @@ test("server-renders a visitor-first homepage with personal and playful content"
   assert.match(html, /rel="apple-touch-icon"[^>]*href="\/apple-touch-icon\.png"/);
 
   // 首页只给出最新日志入口，完整制作档案仍留在日志页。
-  assert.match(html, /href="\/logs\/#ep-031"/);
-  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.031"]);
+  assert.match(html, /href="\/logs\/#ep-032"/);
+  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.032"]);
   assert.match(html, /动效已开启/);
   assert.match(html, /陪逛已开启/);
   assert.doesNotMatch(html, /aria-label="暂时收起陪逛角色"/);
@@ -397,7 +397,7 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /关于 SEKAI \/ 00 的制作记录/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /31 EPISODES/);
+  assert.match(logs, /32 EPISODES/);
   assert.match(logs, /项目公开入口/);
   assert.match(logs, /打开公开网站/);
   assert.match(logs, /查看 GitHub 仓库/);
@@ -433,9 +433,9 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="ep-001"/);
 
   const episodeIds = [...logs.matchAll(/id="ep-(\d{3})"/g)].map((match) => match[1]);
-  assert.equal(episodeIds.length, 31);
-  assert.deepEqual(episodeIds.slice(0, 3), ["031", "030", "029"]);
-  assert.ok(logs.indexOf('id="ep-031"') < logs.indexOf('id="project-overview"'));
+  assert.equal(episodeIds.length, 32);
+  assert.deepEqual(episodeIds.slice(0, 3), ["032", "031", "030"]);
+  assert.ok(logs.indexOf('id="ep-032"') < logs.indexOf('id="project-overview"'));
   assert.equal(new Set(episodeIds).size, episodeIds.length);
 });
 
@@ -777,7 +777,7 @@ test("renders the distributed-training outline while preserving earlier course n
   assert.match(html, /收起本篇/);
   assert.match(html, /本篇目录/);
   assert.match(html, /id="distributed-training-parallelism-section-6"/);
-  assert.match(html, /今天，想从哪里开始？/);
+  assert.doesNotMatch(html, />点击标题展开完整笔记</);
   assert.match(html, /Column Parallel Linear/);
   assert.match(html, /Ring All-Reduce/);
   assert.match(html, /Sequence Parallelism/);
@@ -791,7 +791,7 @@ test("renders the distributed-training outline while preserving earlier course n
     /如何在 NVIDIA GPU 与 Ascend NPU 平台上开展可重复的分布式训练性能实验？/,
   );
   assert.match(html, /AI · 视觉与语言/);
-  assert.match(html, /CURRENTLY LEARNING/);
+  assert.match(html, /正在学/);
   assert.match(html, /NOTE \/ NLP-001/);
   assert.match(html, /id="cs224n-nlp-word-vectors"/);
   assert.match(html, /data-current="true"/);
@@ -838,6 +838,10 @@ test("publishes only the owner-confirmed profile and one direct contact entry", 
       new RegExp(`aria-label="打开${name}角色画册" aria-haspopup="dialog"`),
     );
   }
+  const portraitText = [
+    ...about.matchAll(/<a\b[^>]*aria-haspopup="dialog"[^>]*>([\s\S]*?)<\/a>/g),
+  ].map(([, card]) => card.replace(/<[^>]*>/g, "").trim());
+  assert.deepEqual(portraitText, ["初音未来", "伊蕾娜", "波奇"]);
   assert.doesNotMatch(about, /<dialog\b/);
   assert.match(about, /sekai-friends-wide\.webp/);
   assert.doesNotMatch(about, /称呼、职业、所在地等现实信息尚未由主人公开/);
@@ -1106,7 +1110,7 @@ test("keeps navigation, deep links and playful interactions within safe boundari
   assert.doesNotMatch(figuresPage, /PUBLIC \/ 01|PRIVATE \/ 02|NEXT \/ 03/);
   assert.match(figureCatalog, /^"use client";/);
   assert.match(figureCatalog, /id\.replace\("figure-", ""\)/);
-  assert.match(figureCatalog, /FIG \/ \{number\}/);
+  assert.match(figureCatalog, /data-record=\{`FIG \/ \$\{number\}/);
   assert.doesNotMatch(figureCatalog, /index \+ 1|角色待确认|NEEDS CONFIRMATION/);
   assert.equal(fufuContent.match(/id: "(?:figure-003|fufu-zodiac-[^"]+)"/g)?.length, 6);
   assert.equal(fufuContent.match(/id: "figure-003"/g)?.length, 1);
@@ -1139,7 +1143,7 @@ test("keeps navigation, deep links and playful interactions within safe boundari
   assert.match(pageMasthead, /subpageLabel/);
   assert.match(journeyNavigation, /worldRoutes\.findIndex/);
   assert.match(journeyNavigation, /currentHref: WorldRouteHref/);
-  assert.match(journeyNavigation, /worldRoutes\[currentIndex\]\.navLabel/);
+  assert.match(journeyNavigation, /next\.navLabel/);
   assert.match(worldMap, /worldRoutes\.map/);
   assert.match(worldMap, /sitePath\(route\.href\)/);
 

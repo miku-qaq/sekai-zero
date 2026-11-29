@@ -51,7 +51,7 @@ export function FavoriteChannels() {
   useEffect(() => {
     const preference = window.matchMedia(REDUCED_MOTION);
     function settleMotion() {
-      if (!canAnimate()) finishTransition();
+      if (!canAnimate() && transitionRef.current?.ready) finishTransition();
     }
     const observer = new MutationObserver(settleMotion);
     observer.observe(document.documentElement, {
@@ -77,7 +77,7 @@ export function FavoriteChannels() {
       transitionRef.current && !transitionRef.current.ready
         ? transitionRef.current.from
         : current;
-    if (canAnimate() && from !== channel) {
+    if (from !== channel) {
       const next: ChannelTransition = {
         from,
         to: channel,
@@ -151,7 +151,7 @@ export function FavoriteChannels() {
             alt={active.imageAlt}
             width={1024}
             height={1536}
-            sizes="(max-width: 600px) 48vw, (max-width: 1100px) 40vw, 280px"
+            sizes="(max-width: 600px) 58vw, (max-width: 1100px) 45vw, 370px"
             onLoad={() => revealPortrait(active.id)}
             onError={() => recoverPortrait(active.id)}
           />
@@ -167,58 +167,50 @@ export function FavoriteChannels() {
                 alt=""
                 width={1024}
                 height={1536}
-                sizes="(max-width: 600px) 48vw, (max-width: 1100px) 40vw, 280px"
+                sizes="(max-width: 600px) 58vw, (max-width: 1100px) 45vw, 370px"
               />
             </span>
           ) : null}
-          <span className={styles.albumLabel}>翻开角色画册</span>
         </a>
-        <div className={styles.identity} aria-live="polite" aria-atomic="true">
-          <div className={styles.identityPage} key={active.id}>
-            <h3>{active.name}</h3>
-            <span className={styles.romanized}>{active.romanized}</span>
-            <p>{active.note}</p>
+        <div className={styles.side}>
+          <div className={styles.options} role="group" aria-label="切换喜爱角色主题">
+            {favoriteChannels.map((channel) => {
+              const selected = channel.id === activeChannel;
+              return (
+                <button
+                  className={styles.option}
+                  type="button"
+                  key={channel.id}
+                  aria-pressed={selected}
+                  onClick={() => selectChannel(channel.id)}
+                >
+                  <Image
+                    className={styles.thumbnail}
+                    src={sitePath(channel.image)}
+                    alt=""
+                    width={1024}
+                    height={1536}
+                    sizes="52px"
+                  />
+                  <span className={styles.optionName}>
+                    <strong>{channel.name}</strong>
+                    <span className={styles.selected} aria-hidden="true">
+                      {selected ? "✓" : ""}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
+          <a
+            className={styles.program}
+            href={sitePath(active.program.href)}
+            key={active.id}
+          >
+            {active.program.action}
+          </a>
         </div>
-        <a className={styles.program} href={sitePath(active.program.href)}>
-          <div className={styles.programPage} key={active.id}>
-            <strong>{active.program.title}</strong>
-            <p>{active.program.description}</p>
-            <span>{active.program.action}</span>
-          </div>
-        </a>
       </div>
-
-      <div className={styles.options} role="group" aria-label="切换喜爱角色主题">
-        {favoriteChannels.map((channel) => {
-          const selected = channel.id === activeChannel;
-          return (
-            <button
-              className={styles.option}
-              type="button"
-              key={channel.id}
-              aria-pressed={selected}
-              onClick={() => selectChannel(channel.id)}
-            >
-              <Image
-                className={styles.thumbnail}
-                src={sitePath(channel.image)}
-                alt=""
-                width={1024}
-                height={1536}
-                sizes="(max-width: 600px) 28vw, (max-width: 1100px) 29vw, 180px"
-              />
-              <span className={styles.optionName}>
-                <strong>{channel.name}</strong>
-                <span className={styles.selected} aria-hidden="true">
-                  {selected ? "✓" : ""}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <p className={styles.hint}>点选角色，切换插画与主题色。</p>
       {albumChannel ? (
         <CharacterAlbum
           initialChannel={albumChannel}

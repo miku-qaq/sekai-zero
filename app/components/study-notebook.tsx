@@ -206,7 +206,6 @@ export function StudyNotebook() {
         <span role="status" aria-live="polite" aria-atomic="true">
           共 {visibleNotes.length} 篇笔记
         </span>
-        <span>点击标题展开完整笔记</span>
       </div>
 
       {visibleNotes.length > 0 ? (
@@ -221,7 +220,6 @@ export function StudyNotebook() {
             >
               <summary>
                 <div className={styles.noteIndex}>
-                  <span>{note.chapter}</span>
                   <time dateTime={note.updatedAt.replaceAll(".", "-")}>
                     {note.updatedAt}
                   </time>
@@ -229,7 +227,7 @@ export function StudyNotebook() {
                 <div className={styles.noteIntro}>
                   <div className={styles.noteMeta}>
                     {note.current ? (
-                      <span className={styles.currentBadge}>CURRENTLY LEARNING</span>
+                      <span className={styles.currentBadge}>正在学</span>
                     ) : null}
                     <span>{note.level}</span>
                     <span>{note.readingTime}</span>
@@ -254,6 +252,7 @@ export function StudyNotebook() {
                 }
               >
                 <div className={styles.noteActions}>
+                  <span>{note.chapter}</span>
                   <button type="button" onClick={() => copyNoteLink(note.id)}>
                     {copiedNoteId === note.id ? "链接已复制" : "复制本篇链接"}
                     <span aria-hidden="true">⌁</span>

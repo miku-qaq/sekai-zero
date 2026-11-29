@@ -17,16 +17,13 @@ const brands = [
 ] as const;
 type BrandFilter = (typeof brands)[number]["id"];
 
-// 原始编号与品牌筛选无关；迁入耳机馆的藏品继续使用原有稳定 ID。
-const indexedHeadphones = headphoneCollection.map((entry, index) => ({ entry, index }));
-
 export function HeadphoneCatalog() {
   const [brand, setBrand] = useState<BrandFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const filteredHeadphones = indexedHeadphones.filter(
-    ({ entry }) => brand === "all" || entry.brand === brand,
+  const filteredHeadphones = headphoneCollection.filter(
+    (entry) => brand === "all" || entry.brand === brand,
   );
-  const previewItems = filteredHeadphones.flatMap(({ entry }): CollectionImage[] =>
+  const previewItems = filteredHeadphones.flatMap((entry): CollectionImage[] =>
     entry.image
       ? [
           {
@@ -68,7 +65,7 @@ export function HeadphoneCatalog() {
         className={styles.grid}
         aria-label={`${filteredHeadphones.length} 副耳机收藏`}
       >
-        {filteredHeadphones.map(({ entry, index }) => (
+        {filteredHeadphones.map((entry) => (
           <li key={entry.id} data-collection-card={entry.id}>
             <article className={styles.card} aria-labelledby={`${entry.id}-title`}>
               <div
@@ -91,9 +88,6 @@ export function HeadphoneCatalog() {
                       loading="lazy"
                       unoptimized
                     />
-                    <span className={styles.zoomHint} aria-hidden="true">
-                      查看大图
-                    </span>
                   </button>
                 ) : (
                   <div
@@ -101,7 +95,6 @@ export function HeadphoneCatalog() {
                     role="img"
                     aria-label={`${entry.title}暂无展示图`}
                   >
-                    <span>HEADPHONES</span>
                     <strong>{entry.shortName}</strong>
                   </div>
                 )}
@@ -110,16 +103,13 @@ export function HeadphoneCatalog() {
                 <p className={styles.brand}>
                   {entry.brand}
                   <span>{entry.category}</span>
-                  <span className={styles.recordId}>
-                    AUDIO / {String(index + 1).padStart(2, "0")}
-                  </span>
                 </p>
                 <h3 id={`${entry.id}-title`}>{entry.title}</h3>
                 {entry.edition ? (
                   <p className={styles.edition}>{entry.edition}</p>
                 ) : null}
                 <CollectionLink href={`/collections/models/${entry.id}/`}>
-                  查看 3D 模型
+                  3D 模型
                 </CollectionLink>
                 {" · "}
                 <a href={entry.sourceUrl} target="_blank" rel="noopener noreferrer">

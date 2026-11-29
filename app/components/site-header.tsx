@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import { usePathname } from "next/navigation";
 import { siteConfig } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
@@ -77,6 +82,9 @@ export function SiteHeader() {
   const inMuseum =
     isCurrentNavigationPath(currentPath, "/collections/models/") ||
     currentPath === "/collections/devices/astral-miku";
+  const themeChange = useRef<{ target: Theme; transition?: ViewTransition } | null>(
+    null,
+  );
   const headerRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDetailsElement>(null);
   const menuButtonRef = useRef<HTMLElement>(null);
@@ -114,16 +122,50 @@ export function SiteHeader() {
     };
   }, []);
 
-  function toggleTheme() {
-    const nextTheme: Theme = theme === "dark" ? "light" : "dark";
+  function toggleTheme(event: ReactMouseEvent<HTMLButtonElement>) {
+    const root = document.documentElement;
+    const previous = themeChange.current;
+    const target =
+      (previous?.target ?? clientThemeSnapshot()) === "dark" ? "light" : "dark";
+    previous?.transition?.skipTransition();
+    const change: { target: Theme; transition?: ViewTransition } = { target };
+    themeChange.current = change;
 
-    document.documentElement.dataset.theme = nextTheme;
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    } catch {
-      // The visual switch still works for this page even without persistence.
+    function apply() {
+      if (themeChange.current !== change) return;
+      root.dataset.theme = target;
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, target);
+      } catch {
+        // Keep theme switching available when storage is disabled.
+      }
+      window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
     }
-    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+    function finish() {
+      if (themeChange.current !== change) return;
+      themeChange.current = null;
+      delete root.dataset.themeReveal;
+      root.style.removeProperty("--theme-x");
+      root.style.removeProperty("--theme-y");
+    }
+
+    if (
+      !document.startViewTransition ||
+      root.dataset.motion === "off" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      apply();
+      finish();
+      return;
+    }
+    const button = event.currentTarget.getBoundingClientRect();
+    root.style.setProperty("--theme-x", `${button.left + button.width / 2}px`);
+    root.style.setProperty("--theme-y", `${button.top + button.height / 2}px`);
+    root.dataset.themeReveal = "true";
+    const transition = document.startViewTransition(apply);
+    change.transition = transition;
+    void transition.ready.catch(() => {});
+    void transition.finished.then(finish, finish);
   }
 
   function closeMenu() {
@@ -140,7 +182,7 @@ export function SiteHeader() {
           aria-label={`${siteConfig.name} · 返回首页`}
         >
           <span className="brand-mark" aria-hidden="true">
-            00
+            <span className="brand-eyes">00</span>
           </span>
           <span>{siteConfig.name}</span>
         </a>
@@ -233,7 +275,6 @@ export function SiteHeader() {
                 }
               >
                 <strong>MIKU AI Infra Lab</strong>
-                <span>AI 系统课程与实验</span>
               </a>
             </nav>
           </details>

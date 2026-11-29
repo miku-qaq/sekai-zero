@@ -39,9 +39,7 @@ export default function HardwareMuseum() {
           <h1>
             硬件 <span>3D</span> 收藏馆
           </h1>
-          <p>
-            {hardwareExhibits.length} 件展品均可旋转、放大，也可打开高清整机图细看。
-          </p>
+          <p>我的 {hardwareExhibits.length} 件硬件收藏。</p>
         </header>
         <nav className={styles.index} aria-label="展柜目录">
           {rooms.map((r) => (
@@ -57,9 +55,6 @@ export default function HardwareMuseum() {
             <section key={r.id} id={r.id} className={styles.room}>
               <header className={styles.roomTitle}>
                 <h2>{r.name}</h2>
-                <span>
-                  {entries.length} 件{r.id === "rog" ? "联名硬件" : "馆藏"}
-                </span>
               </header>
               <div className={styles.grid}>
                 {entries.map((e) => (
@@ -90,18 +85,7 @@ export default function HardwareMuseum() {
                       <span>{e.kind}</span>
                       <strong>{e.name}</strong>
                       {e.edition && <small>{e.edition}</small>}
-                      {e.id === "astral-miku" ? (
-                        <>
-                          <p>
-                            转过显卡看双人背板，或切到风扇视角，近看四枚独立转动的叶轮。
-                          </p>
-                          <b>
-                            打开显卡展柜 <span aria-hidden="true">→</span>
-                          </b>
-                        </>
-                      ) : (
-                        <b aria-hidden="true">→</b>
-                      )}
+                      {e.id === "astral-miku" && <p>双人背板，正反两面共四枚风扇。</p>}
                     </div>
                   </CollectionLink>
                 ))}

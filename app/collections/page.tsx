@@ -53,9 +53,6 @@ export default function CollectionsPage() {
         </nav>
         <div className={styles.bookCover}>
           <div className={styles.introduction}>
-            <p className={styles.imprint} lang="en">
-              {publicProfile.handle}’s Wonder Collection
-            </p>
             <h1>
               奇妙收藏馆<span aria-hidden="true">.</span>
             </h1>
@@ -68,12 +65,8 @@ export default function CollectionsPage() {
               {collectionRecordCount + " 条收藏记录"}
             </p>
             <div className={styles.coverActions}>
-              <CollectionLink href="/collections/gallery/">
-                翻开画册 <span aria-hidden="true">↗</span>
-              </CollectionLink>
-              <CollectionLink href="/collections/models/">
-                三维展厅 <span aria-hidden="true">→</span>
-              </CollectionLink>
+              <CollectionLink href="/collections/gallery/">藏品画册</CollectionLink>
+              <CollectionLink href="/collections/models/">3D 展厅</CollectionLink>
             </div>
           </div>
           <div className={styles.jackets} aria-label="画册精选封面" role="group">
@@ -139,12 +132,8 @@ export default function CollectionsPage() {
         </RoomShelf>
         <AstralExhibitCard />
         <nav className={styles.moreWays} aria-label="收藏馆其他玩法">
-          <a href="#exhibitions-title">
-            主题小展 <span aria-hidden="true">↓</span>
-          </a>
-          <a href="#collection-discovery">
-            随机逛一件 <span aria-hidden="true">↓</span>
-          </a>
+          <a href="#exhibitions-title">主题小展</a>
+          <a href="#collection-discovery">收藏扭蛋机</a>
         </nav>
       </div>
       <CollectionExhibitions />

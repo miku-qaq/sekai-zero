@@ -15,9 +15,6 @@ export function CollectionExhibitions() {
         <div>
           <h2 id="exhibitions-title">主题小展</h2>
         </div>
-        <CollectionLink className={styles.galleryLink} href="/collections/gallery/">
-          打开画册
-        </CollectionLink>
       </div>
       <div className={styles.grid}>
         {collectionExhibitions.map((exhibition) => {

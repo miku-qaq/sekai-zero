@@ -17,6 +17,20 @@ export type CollectionImage = {
   story?: string;
 };
 
+type PageTurn = {
+  from: CollectionImage;
+  to: string;
+  direction: "previous" | "next";
+  ready: boolean;
+};
+
+function motionEnabled() {
+  return (
+    document.documentElement.dataset.motion !== "off" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
 /** One viewer for the current filtered collection; moving never opens a new dialog. */
 export function CollectionLightbox({
   items,
@@ -36,9 +50,9 @@ export function CollectionLightbox({
   const closingRef = useRef(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const slideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [previousItem, setPreviousItem] = useState<CollectionImage | null>(null);
+  const turnRef = useRef<PageTurn | null>(null);
+  const [turn, setTurn] = useState<PageTurn | null>(null);
   const [closing, setClosing] = useState(false);
-  const [direction, setDirection] = useState("next");
   const titleId = useId();
   const index = items.findIndex((item) => item.id === selectedId);
   const item = items[index];
@@ -75,27 +89,50 @@ export function CollectionLightbox({
     if (next && next.id !== item.id && !closingRef.current) {
       restoreThumbnailFocus.current =
         filmstripRef.current?.contains(document.activeElement) ?? false;
-      setDirection(offset < 0 ? "previous" : "next");
+      // Keep the last visible sheet until the new image has loaded, even if
+      // several turns arrive while the first image request is in flight.
+      const previous = turnRef.current;
+      const from = previous && !previous.ready ? previous.from : item;
       if (slideTimer.current) clearTimeout(slideTimer.current);
-      const reduceMotion =
-        document.documentElement.dataset.motion === "off" ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      // 前一张短暂留在底层，翻页时不露出空白；快速连点也只保留一层。
-      setPreviousItem(reduceMotion ? null : item);
-      if (!reduceMotion)
-        slideTimer.current = setTimeout(() => setPreviousItem(null), 420);
+      const pending: PageTurn | null =
+        motionEnabled() && from.id !== next.id
+          ? {
+              from,
+              to: next.id,
+              direction: offset < 0 ? "previous" : "next",
+              ready: false,
+            }
+          : null;
+      turnRef.current = pending;
+      setTurn(pending);
       onSelect(next.id);
     }
+  }
+
+  function finishTurn(id: string) {
+    if (turnRef.current?.to !== id) return;
+    turnRef.current = null;
+    setTurn(null);
+  }
+
+  function reveal(id: string) {
+    const pending = turnRef.current;
+    if (!pending || pending.to !== id || pending.ready) return;
+    if (!motionEnabled()) {
+      finishTurn(id);
+      return;
+    }
+    const ready = { ...pending, ready: true };
+    turnRef.current = ready;
+    setTurn(ready);
+    slideTimer.current = setTimeout(() => finishTurn(id), 420);
   }
 
   function requestClose() {
     // 地址栏返回是异步的，拦住快速连点，避免一次关闭退回两页。
     if (closingRef.current) return;
     closingRef.current = true;
-    const reduceMotion =
-      document.documentElement.dataset.motion === "off" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion) onClose();
+    if (!motionEnabled()) onClose();
     else {
       setClosing(true);
       closeTimer.current = setTimeout(onClose, 180);
@@ -103,6 +140,7 @@ export function CollectionLightbox({
   }
 
   if (!item) return null;
+  const activeTurn = turn?.to === item.id ? turn : null;
   const firstPreview = Math.max(0, Math.min(index - 2, items.length - 5));
   const previews = items.slice(firstPreview, firstPreview + 5);
 
@@ -144,7 +182,10 @@ export function CollectionLightbox({
     >
       <div className={styles.topline}>
         <span>
-          奇妙收藏馆 <i aria-hidden="true" /> 藏品画册
+          藏品画册{" "}
+          <span className={styles.pageCount}>
+            {index + 1} / {items.length}
+          </span>
         </span>
         <button
           className={styles.close}
@@ -161,6 +202,10 @@ export function CollectionLightbox({
         <div className={styles.visual}>
           <div
             className={styles.stage}
+            data-turn={
+              activeTurn ? (activeTurn.ready ? "turning" : "loading") : undefined
+            }
+            data-direction={activeTurn?.direction}
             onTouchStart={(event) => {
               // 多指缩放与放大后的平移交给浏览器，不将它们误认为翻页。
               if (
@@ -205,15 +250,15 @@ export function CollectionLightbox({
               }
             }}
           >
-            {previousItem ? (
+            {activeTurn ? (
               <div
-                key={`previous-${previousItem.id}`}
+                key={`previous-${activeTurn.from.id}`}
                 className={`${styles.imageScene} ${styles.previousScene}`}
                 aria-hidden="true"
               >
                 <Image
                   className={styles.artwork}
-                  src={sitePath(previousItem.image)}
+                  src={sitePath(activeTurn.from.image)}
                   alt=""
                   width={900}
                   height={900}
@@ -222,7 +267,7 @@ export function CollectionLightbox({
                 />
               </div>
             ) : null}
-            <div className={styles.imageScene} key={item.id} data-direction={direction}>
+            <div className={styles.imageScene} key={item.id}>
               <Image
                 className={styles.imageWash}
                 src={sitePath(item.image)}
@@ -237,6 +282,9 @@ export function CollectionLightbox({
                 className={styles.artwork}
                 src={sitePath(item.image)}
                 alt={item.imageAlt}
+                loading="eager"
+                onLoad={() => reveal(item.id)}
+                onError={() => finishTurn(item.id)}
                 width={900}
                 height={900}
                 unoptimized
@@ -245,31 +293,50 @@ export function CollectionLightbox({
             </div>
           </div>
           {items.length > 1 ? (
-            <div
-              ref={filmstripRef}
-              className={styles.filmstrip}
-              role="group"
-              aria-label="附近的收藏"
-            >
-              {previews.map((preview, offset) => (
-                <button
-                  key={preview.id}
-                  type="button"
-                  aria-label={`查看${preview.title}大图`}
-                  aria-pressed={preview.id === item.id}
-                  onClick={() => moveBy(firstPreview + offset - index)}
-                >
-                  <Image
-                    src={sitePath(preview.image)}
-                    alt=""
-                    width={100}
-                    height={120}
-                    unoptimized
-                    draggable={false}
-                  />
-                  <span>{String(firstPreview + offset + 1).padStart(2, "0")}</span>
-                </button>
-              ))}
+            <div className={styles.pageRail}>
+              <button
+                className={styles.pageButton}
+                type="button"
+                onClick={() => moveBy(-1)}
+                aria-disabled={index === 0}
+                aria-label="上一件收藏"
+              >
+                <span aria-hidden="true" />
+              </button>
+              <div
+                ref={filmstripRef}
+                className={styles.filmstrip}
+                role="group"
+                aria-label="附近的收藏"
+              >
+                {previews.map((preview, offset) => (
+                  <button
+                    key={preview.id}
+                    type="button"
+                    aria-label={`查看${preview.title}大图`}
+                    aria-pressed={preview.id === item.id}
+                    onClick={() => moveBy(firstPreview + offset - index)}
+                  >
+                    <Image
+                      src={sitePath(preview.image)}
+                      alt=""
+                      width={100}
+                      height={120}
+                      unoptimized
+                      draggable={false}
+                    />
+                  </button>
+                ))}
+              </div>
+              <button
+                className={styles.pageButton}
+                type="button"
+                onClick={() => moveBy(1)}
+                aria-disabled={index === items.length - 1}
+                aria-label="下一件收藏"
+              >
+                <span aria-hidden="true" />
+              </button>
             </div>
           ) : null}
         </div>
@@ -277,34 +344,6 @@ export function CollectionLightbox({
           <div className={styles.heading} key={`heading-${item.id}`}>
             <h2 id={titleId}>{item.title}</h2>
             {item.subtitle ? <p>{item.subtitle}</p> : null}
-          </div>
-          <div className={styles.recordLine}>
-            <span>收藏记录</span>
-            <span>
-              {String(index + 1).padStart(2, "0")} /{" "}
-              {String(items.length).padStart(2, "0")}
-            </span>
-          </div>
-          <div className={styles.progress} aria-hidden="true">
-            <span style={{ width: `${((index + 1) / items.length) * 100}%` }} />
-          </div>
-          <div className={styles.navigation} aria-label="浏览收藏大图">
-            <button
-              type="button"
-              onClick={() => moveBy(-1)}
-              aria-disabled={index === 0}
-              aria-label="上一件收藏"
-            >
-              上一件
-            </button>
-            <button
-              type="button"
-              onClick={() => moveBy(1)}
-              aria-disabled={index === items.length - 1}
-              aria-label="下一件收藏"
-            >
-              下一件
-            </button>
           </div>
           <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
             第 {index + 1} 件，共 {items.length} 件：{item.title}

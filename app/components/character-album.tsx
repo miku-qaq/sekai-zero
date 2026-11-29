@@ -81,7 +81,6 @@ export function CharacterAlbum({
       }}
     >
       <div className={styles.topline}>
-        <span>SEKAI / 角色画册</span>
         <button
           className={styles.close}
           type="button"
@@ -159,59 +158,41 @@ export function CharacterAlbum({
               </div>
             ))}
           </div>
+        </div>
+        <div className={styles.details}>
+          <div className={styles.caption} key={character.id}>
+            <h2 id={titleId}>{character.name}</h2>
+            <p>{character.note}</p>
+          </div>
           <div className={styles.tabs} role="group" aria-label="翻阅角色画册">
             {favoriteChannels.map((entry, page) => (
               <button
                 type="button"
                 key={entry.id}
                 aria-pressed={page === index}
+                aria-label={`查看${entry.name}`}
                 onClick={() => turnTo(page)}
               >
-                <span>{entry.index}</span>
-                {entry.name}
+                <Image
+                  src={sitePath(entry.image)}
+                  alt=""
+                  width={64}
+                  height={80}
+                  sizes="54px"
+                  draggable={false}
+                />
               </button>
             ))}
           </div>
-        </div>
-        <div className={styles.details}>
-          <div className={styles.caption} key={character.id}>
-            <span className={styles.chapter}>{character.chapter}</span>
-            <h2 id={titleId}>{character.name}</h2>
-            <span className={styles.romanized}>{character.romanized}</span>
-            <p>{character.note}</p>
-            <div className={styles.tags}>
-              {character.tags.map((tag) => (
-                <span key={tag}>{tag}</span>
-              ))}
-            </div>
-          </div>
           <div className={styles.controls}>
-            <div className={styles.navigation}>
-              <button
-                type="button"
-                onClick={() => turnTo(index - 1)}
-                aria-disabled={index === 0}
-              >
-                上一页
-              </button>
-              <span>{character.index} / 03</span>
-              <button
-                type="button"
-                onClick={() => turnTo(index + 1)}
-                aria-disabled={index === favoriteChannels.length - 1}
-              >
-                下一页
-              </button>
-            </div>
             <button
               className={styles.theme}
               type="button"
               onClick={() => onSelectTheme(character.id)}
               aria-pressed={selectedChannel === character.id}
             >
-              {selectedChannel === character.id
-                ? "正在使用这个主题"
-                : "把她的颜色带回网站"}
+              <i aria-hidden="true" />
+              {selectedChannel === character.id ? "已使用此配色" : "使用她的配色"}
             </button>
             <a
               className={styles.original}

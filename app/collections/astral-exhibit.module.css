@@ -52,24 +52,8 @@
   font-size: 0.84rem;
   line-height: 1.55;
 }
-.enter {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  white-space: nowrap;
-  min-height: 44px;
-  padding: 0 0.9rem;
-  color: #f4fff9;
-  background: #21574d;
-  border-radius: 0.48rem;
-  font-size: 0.9rem;
-  font-weight: 650;
-}
-.enter:hover {
-  background: #123f35;
-}
 .picture:focus-visible,
-.enter:focus-visible {
+.copy a:focus-visible {
   outline: 2px solid var(--accent-deep);
   outline-offset: -3px;
 }
@@ -88,9 +72,6 @@
   .copy p {
     max-width: 19em;
   }
-  .enter {
-    font-size: 0.84rem;
-  }
 }
 
 @media (min-width: 841px) {
@@ -107,4 +88,18 @@
   .card .picture img {
     aspect-ratio: 2.3;
   }
+}
+
+.copy h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.23em;
+  text-decoration-color: var(--border-strong);
+}
+.copy h2 a:hover {
+  text-decoration-color: var(--accent-deep);
 }

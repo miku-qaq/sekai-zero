@@ -14,7 +14,6 @@ import { sitePath } from "@/lib/site-path";
 import { CharacterAlbum } from "./character-album";
 import styles from "./about-characters.module.css";
 
-/** Keep the profile's three portraits, with the same art book as the homepage. */
 export function AboutCharacters() {
   const [albumChannel, setAlbumChannel] = useState<ChannelId | null>(null);
   const selectedChannel = useSyncExternalStore(
@@ -25,47 +24,43 @@ export function AboutCharacters() {
 
   return (
     <>
-      <div className="influence-grid">
-        {favoriteChannels.map((signal) => (
-          <article className={`influence-card influence-${signal.id}`} key={signal.id}>
-            <a
-              className={`influence-artwork ${styles.artwork}`}
-              href={sitePath(signal.image)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`打开${signal.name}角色画册`}
-              aria-haspopup="dialog"
-              onClick={(event) => {
-                if (
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey ||
-                  event.button !== 0
-                )
-                  return;
-                if (!("HTMLDialogElement" in window)) return;
-                event.preventDefault();
-                event.currentTarget.focus({ preventScroll: true });
-                setAlbumChannel(signal.id);
-              }}
-            >
+      <div className={styles.gallery}>
+        {favoriteChannels.map((character) => (
+          <a
+            key={character.id}
+            data-portrait={character.id}
+            className={styles.print}
+            href={sitePath(character.image)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`打开${character.name}角色画册`}
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0 ||
+                !("HTMLDialogElement" in window)
+              )
+                return;
+              event.preventDefault();
+              event.currentTarget.focus({ preventScroll: true });
+              setAlbumChannel(character.id);
+            }}
+          >
+            <span className={styles.art} data-scene-reveal>
               <Image
-                src={sitePath(signal.image)}
-                alt={signal.imageAlt}
+                src={sitePath(character.image)}
+                alt={character.imageAlt}
                 width={1024}
                 height={1536}
-                sizes="(max-width: 760px) 44vw, 30vw"
+                sizes="(max-width: 620px) 65vw, (max-width: 1200px) 32vw, 395px"
               />
-              <small className={styles.label}>翻开画册</small>
-            </a>
-            <div className="influence-caption">
-              <span className="influence-topline">{signal.index} / FAVORITES</span>
-              <p>{signal.romanized}</p>
-              <h3>{signal.name}</h3>
-              <span className="influence-copy">{signal.note}</span>
-            </div>
-          </article>
+            </span>
+            <h3>{character.name}</h3>
+          </a>
         ))}
       </div>
       {albumChannel ? (

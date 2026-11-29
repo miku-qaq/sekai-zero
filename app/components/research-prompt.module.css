@@ -33,26 +33,11 @@
   height: auto;
 }
 
-.label {
-  color: var(--muted);
-  font:
-    9px var(--font-geist-mono),
-    monospace;
-  letter-spacing: 0.08em;
-}
-
 .intro h3 {
   margin: 8px 0;
   font-size: clamp(18px, 2vw, 22px);
   line-height: 1.5;
   font-weight: 650;
-}
-
-.intro p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.8;
 }
 
 .paper {
@@ -84,7 +69,7 @@
 
 .question {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 13px;
   align-items: start;
   min-height: 76px;
@@ -93,20 +78,6 @@
 
 .question[data-revealed="true"] {
   animation: reveal-note 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.number {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--study-blue) 8%, var(--surface));
-  color: var(--foreground);
-  font:
-    11px var(--font-geist-mono),
-    monospace;
 }
 
 .question p {
@@ -123,7 +94,6 @@
   flex-wrap: wrap;
   gap: 5px 18px;
   padding-top: 11px;
-  border-top: 1px dashed var(--border);
 }
 
 .actions button,
@@ -232,4 +202,11 @@
   .actions {
     gap: 5px 12px;
   }
+}
+
+.question + .actions {
+  border-top: 1px dashed var(--border);
+}
+.actions:first-child {
+  padding-top: 0;
 }

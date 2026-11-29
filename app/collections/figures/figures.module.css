@@ -187,27 +187,6 @@
   outline: 3px solid var(--figure-violet);
   outline-offset: -4px;
 }
-.recordId,
-.zoomHint {
-  position: absolute;
-  z-index: 1;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 6px 9px;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 10px;
-  pointer-events: none;
-}
-.recordId {
-  top: 22px;
-  left: 22px;
-  font-family: var(--font-geist-mono), monospace;
-}
-.zoomHint {
-  right: 12px;
-  bottom: 12px;
-}
 
 .orbit {
   position: relative;

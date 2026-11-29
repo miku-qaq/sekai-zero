@@ -7,14 +7,6 @@
   align-items: center;
   justify-content: space-between;
 }
-.galleryLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -67,8 +59,7 @@
   font-size: 13px;
   line-height: 1.7;
 }
-.exhibition:hover h3,
-.galleryLink:hover {
+.exhibition:hover h3 {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }

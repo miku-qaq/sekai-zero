@@ -886,3 +886,26 @@
     grid-column: 2;
   }
 }
+.noteActions > span {
+  align-self: center;
+  margin-inline-end: auto;
+  font:
+    500 0.8rem var(--font-geist-mono),
+    monospace;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="off"])) .note[open] .noteBody {
+    animation: note-unfold 260ms ease-out;
+  }
+}
+@keyframes note-unfold {
+  from {
+    opacity: 0.6;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -202,7 +202,7 @@ export function GalleryCatalog() {
           <p role="status" aria-live="polite" aria-atomic="true">
             <strong>{visibleItems.length}</strong> / {filtered.length} 件
           </p>
-          <span>{exhibition?.title ?? "点击图片，翻看大图"}</span>
+          {exhibition ? <span>{exhibition.title}</span> : null}
         </div>
       </div>
 

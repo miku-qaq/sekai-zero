@@ -23,7 +23,6 @@ export function CurrentBroadcast() {
       <div className={styles.signalGrid}>
         {currentBroadcast.signals.map((signal) => (
           <article className={styles.signal} key={signal.code}>
-            <span className={styles.category}>{signal.status}</span>
             <h3>
               <a href={sitePath(signal.href)}>{signal.title}</a>
             </h3>

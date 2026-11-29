@@ -8,6 +8,8 @@ import { JourneyNavigation } from "../components/journey-navigation";
 import { PageMasthead } from "../components/page-masthead";
 import { SiteFooter } from "../components/site-footer";
 
+import styles from "./about.module.css";
+
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
@@ -58,16 +60,13 @@ export default function AboutPage() {
       </section>
 
       <section
-        className="influence-section section-pad"
+        className={styles.characters}
         id="interests"
         aria-labelledby="influence-title"
       >
         <div className="section-shell">
-          <div className="section-heading horizontal-heading">
-            <div>
-              <h2 id="influence-title">喜欢的角色。</h2>
-            </div>
-            <p>音乐、远行与摇滚，组成这个小世界。</p>
+          <div className="section-heading">
+            <h2 id="influence-title">喜欢的角色。</h2>
           </div>
           <AboutCharacters />
         </div>
@@ -80,11 +79,10 @@ export default function AboutPage() {
         <div className="section-heading">
           <h2 id="dialogue-title">再聊几句。</h2>
         </div>
-        <div className="dialogue-list">
+        <div className={styles.questions}>
           {profileQuestions.map((item, index) => (
             <details key={item.question} open={index === 0}>
               <summary>
-                <span>Q{String(index + 1).padStart(2, "0")}</span>
                 <strong>{item.question}</strong>
                 <i aria-hidden="true">＋</i>
               </summary>
@@ -94,26 +92,21 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="profile-timeline section-pad" aria-labelledby="focus-title">
+      <section className={`${styles.notes} section-pad`} aria-labelledby="focus-title">
         <div className="section-shell timeline-layout">
           <div className="section-heading">
             <h2 id="focus-title">学习与收藏。</h2>
           </div>
-          <ol>
-            {currentFocus.map((item, index) => (
+          <ul>
+            {currentFocus.map((item) => (
               <li key={item.code}>
-                <span className="timeline-marker">{index + 1}</span>
-                <div>
-                  <p>{item.code}</p>
+                <a href={sitePath(item.href)}>
                   <h3>{item.title}</h3>
-                  <span>{item.copy}</span>
-                  <a className="section-text-link" href={sitePath(item.href)}>
-                    {item.action}
-                  </a>
-                </div>
+                  <p>{item.copy}</p>
+                </a>
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
       </section>
 

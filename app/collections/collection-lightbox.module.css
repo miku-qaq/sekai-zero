@@ -32,20 +32,20 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 650;
 }
-.topline i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--accent-deep);
+.pageCount {
+  font:
+    500 12px/1 var(--font-geist-mono),
+    monospace;
+  color: var(--muted);
 }
 .close {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   flex: none;
   place-items: center;
   border: 1px solid var(--border);
@@ -78,6 +78,10 @@
   position: relative;
   isolation: isolate;
   height: clamp(280px, 59dvh, 620px);
+  perspective: 1000px;
+  --binding: left center;
+  --fold: -68deg;
+  --arrive: 4%;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 18px;
@@ -85,6 +89,11 @@
     radial-gradient(ellipse at 10% 10%, var(--accent-soft), transparent 60%),
     radial-gradient(ellipse at 100% 100%, var(--violet-soft), transparent 60%),
     var(--surface);
+}
+.stage[data-direction="previous"] {
+  --binding: right center;
+  --fold: 68deg;
+  --arrive: -4%;
 }
 .imageScene {
   position: relative;
@@ -96,7 +105,10 @@
 }
 .previousScene {
   position: absolute;
+  z-index: 1;
   inset: 0;
+  background: var(--surface);
+  transform-origin: var(--binding);
   pointer-events: none;
 }
 :global(html[data-motion="off"]) .previousScene {
@@ -130,11 +142,46 @@
   border-radius: 10px;
   box-shadow: 0 12px 28px rgb(33 21 55 / 12%);
 }
+.pageRail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, 1.2vw, 15px);
+  margin-top: 12px;
+}
+.pageButton {
+  display: grid;
+  flex: 0 0 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.pageButton span {
+  width: 10px;
+  height: 10px;
+  border-block-start: 1.75px solid currentColor;
+  border-inline-end: 1.75px solid currentColor;
+  transform: rotate(45deg);
+}
+.pageButton:first-child span {
+  transform: rotate(-135deg);
+}
+.pageButton[aria-disabled="true"] {
+  color: var(--border-strong);
+  cursor: default;
+}
+.pageButton[aria-disabled="false"]:hover {
+  background: var(--accent-soft);
+}
 .filmstrip {
   display: flex;
   justify-content: center;
   gap: 9px;
-  margin-top: 16px;
+  min-width: 0;
 }
 .filmstrip button {
   position: relative;
@@ -161,17 +208,6 @@
   min-height: 0;
   object-fit: cover;
   border-radius: 5px;
-}
-.filmstrip span {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--surface);
-  font:
-    9px/1.6 var(--font-geist-mono),
-    monospace;
 }
 .filmstrip button[aria-pressed="true"] {
   border-color: var(--accent-deep);
@@ -206,54 +242,6 @@
   color: var(--muted);
   font-size: 13px;
   overflow-wrap: anywhere;
-}
-.recordLine {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 44px;
-  color: var(--muted);
-  font-size: 10px;
-}
-.recordLine > span:last-child {
-  font-family: var(--font-geist-mono), monospace;
-}
-.progress {
-  height: 2px;
-  margin: 10px 0 22px;
-  background: var(--border);
-}
-.progress > span {
-  display: block;
-  height: 100%;
-  background: var(--accent-deep);
-  transition: width 350ms ease;
-}
-.navigation {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.navigation button {
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--foreground);
-  font-size: 12px;
-  cursor: pointer;
-  transition:
-    background 180ms,
-    translate 180ms;
-}
-.navigation button:last-child {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent-deep) 35%, var(--border));
-}
-.navigation button[aria-disabled="true"] {
-  opacity: 0.35;
-  cursor: default;
 }
 .credit {
   margin-top: 26px;
@@ -318,15 +306,9 @@
 @media (hover: hover) {
   .close:hover {
     background: var(--accent-soft);
-    transform: rotate(90deg);
   }
   .filmstrip button:hover {
     opacity: 1;
-    translate: 0 -3px;
-  }
-  .navigation button:not([aria-disabled="true"]):hover {
-    background: var(--accent-soft);
-    translate: 0 -2px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -336,14 +318,32 @@
   :global(html:not([data-motion="off"])) .lightbox::backdrop {
     animation: backdrop-in 300ms ease both;
   }
-  :global(html:not([data-motion="off"])) .imageScene {
-    animation: page-next 380ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  :global(html:not([data-motion="off"]))
+    .stage[data-turn="loading"]
+    .imageScene:last-child {
+    visibility: hidden;
   }
-  :global(html:not([data-motion="off"])) .imageScene[data-direction="previous"] {
-    animation-name: page-previous;
+  :global(html:not([data-motion="off"]))
+    .stage[data-turn="turning"]
+    .imageScene:last-child {
+    animation: sheet-arrive 400ms cubic-bezier(0.18, 0.65, 0.25, 1) both;
   }
-  :global(html:not([data-motion="off"])) .previousScene {
-    animation: page-leave 420ms ease-out both;
+  :global(html:not([data-motion="off"])) .stage[data-turn="turning"] .previousScene {
+    animation: sheet-fold 400ms cubic-bezier(0.36, 0.06, 0.52, 0.88) both;
+  }
+  :global(html:not([data-motion="off"]))
+    .stage[data-turn="turning"]
+    .previousScene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #38554a3b, #fff8e938 45%, transparent);
+    animation: paper-shade 400ms ease both;
+  }
+  :global(html:not([data-motion="off"]))
+    .stage[data-direction="previous"]
+    .previousScene::after {
+    scale: -1 1;
   }
   :global(html:not([data-motion="off"])) .heading {
     animation: caption-arrive 300ms ease-out;
@@ -383,32 +383,33 @@
     opacity: 1;
   }
 }
-@keyframes page-next {
-  from {
-    opacity: 0;
-    translate: 18px 0;
-  }
-  to {
+@keyframes sheet-fold {
+  0% {
     opacity: 1;
-    translate: 0 0;
+    transform: rotateY(0);
+  }
+  42% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 0;
+    transform: rotateY(var(--fold));
   }
 }
-@keyframes page-previous {
+@keyframes sheet-arrive {
   from {
-    opacity: 0;
-    translate: -18px 0;
+    transform: translateX(var(--arrive)) scale(0.985);
   }
   to {
-    opacity: 1;
-    translate: 0 0;
+    transform: none;
   }
 }
-@keyframes page-leave {
+@keyframes paper-shade {
   from {
-    opacity: 1;
+    opacity: 0;
   }
   to {
-    opacity: 0;
+    opacity: 1;
   }
 }
 @keyframes caption-arrive {
@@ -446,8 +447,7 @@
     padding: 12px;
   }
   .filmstrip {
-    margin-top: 10px;
-    gap: 8px;
+    gap: 3px;
   }
   .filmstrip button {
     width: 42px;
@@ -462,12 +462,6 @@
   }
   .heading p {
     font-size: 12px;
-  }
-  .recordLine {
-    margin-top: 20px;
-  }
-  .progress {
-    margin-bottom: 14px;
   }
   .credit {
     margin-top: 14px;

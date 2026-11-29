@@ -17,15 +17,6 @@
   margin-bottom: 26px;
 }
 
-.eyebrow {
-  margin: 0 0 6px;
-  color: var(--muted);
-  font:
-    9px/1.6 var(--font-geist-mono),
-    monospace;
-  letter-spacing: 0.09em;
-}
-
 .heading h2 {
   margin: 0;
   font-size: clamp(26px, 3vw, 36px);
@@ -286,19 +277,6 @@
   line-height: 1.6;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.open {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px dashed var(--border-strong);
-  color: var(--accent-deep);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .filter select:focus-visible,

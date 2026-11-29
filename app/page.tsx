@@ -1,9 +1,9 @@
 import Image from "next/image";
 import { Instrument_Serif } from "next/font/google";
-import { hardwareExhibits } from "@/content/hardware-exhibits";
 import { publicProfile } from "@/content/profile";
 import { characterBanner, favoriteChannels } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
+import { CoverArtbook } from "./components/cover-artbook";
 import { CurrentBroadcast } from "./components/current-broadcast";
 import { DimensionalGacha } from "./components/dimensional-gacha";
 import { ShareButton } from "./components/share-button";
@@ -40,11 +40,9 @@ export default function Home() {
             </h1>
             <p className={styles.bio}>
               {publicProfile.academicStatus}，喜欢{publicProfile.interests.join("和")}。
-              <br />
-              在这里记下所学，也收藏喜欢。
             </p>
           </div>
-          <figure className={styles.artbook}>
+          <CoverArtbook>
             <div className={styles.sheets}>
               <picture className={styles.groupSheet} data-sheet="group">
                 <source
@@ -69,16 +67,21 @@ export default function Home() {
                   data-sheet={channel.id}
                   key={channel.id}
                 >
-                  <div className={styles.coverCaption}>
-                    <strong>{channel.name}</strong>
-                    <span lang="en">{channel.romanized}</span>
-                    <p>{channel.note}</p>
-                  </div>
                   <Image
+                    className={styles.coverPortrait}
                     src={sitePath(channel.image)}
                     alt={channel.imageAlt}
                     width={1024}
                     height={1536}
+                    loading="lazy"
+                    unoptimized
+                  />
+                  <Image
+                    className={styles.coverSticker}
+                    src={sitePath(`/characters/companions/${channel.id}-v1.webp`)}
+                    alt=""
+                    width={512}
+                    height={512}
                     loading="lazy"
                     unoptimized
                   />
@@ -88,9 +91,6 @@ export default function Home() {
             <figcaption>
               <fieldset className={styles.bookmarks}>
                 <legend>切换封面插画</legend>
-                <span className={styles.captionLabel} aria-hidden="true">
-                  换张封面
-                </span>
                 <label>
                   <input type="radio" name="home-cover" value="group" defaultChecked />
                   <span>合照</span>
@@ -103,18 +103,14 @@ export default function Home() {
                 ))}
               </fieldset>
             </figcaption>
-          </figure>
+          </CoverArtbook>
           <div className={styles.destinations}>
             <nav className={styles.portals} aria-label="首页精选入口">
               <a href={sitePath("/collections/models/")}>
                 <span className={styles.linkTitle}>3D 收藏馆</span>
-                <span className={styles.linkDetail}>
-                  近看 {hardwareExhibits.length} 件硬件展品
-                </span>
               </a>
               <a href={sitePath("/infra/")}>
                 <span className={styles.linkTitle}>AI Infra Lab</span>
-                <span className={styles.linkDetail}>GPU 与分布式训练</span>
               </a>
             </nav>
             <div className={styles.personalLinks}>
@@ -140,7 +136,6 @@ export default function Home() {
         <div className={`section-shell ${styles.favoriteSpread}`}>
           <div className={styles.featureHeading}>
             <h2 id="favorites-title">我的三位二次元老婆</h2>
-            <p>音乐、远行与摇滚，三种喜欢。</p>
           </div>
           <FavoriteChannels />
         </div>
@@ -163,7 +158,6 @@ export default function Home() {
       >
         <div>
           <h2 id="finale-title">谢谢你逛到这里。</h2>
-          <p>读一篇笔记，或来打个招呼。</p>
         </div>
         <div className={styles.closingActions}>
           <a

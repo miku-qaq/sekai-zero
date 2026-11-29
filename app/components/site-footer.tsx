@@ -14,7 +14,6 @@ export function SiteFooter() {
         </span>
         <div>
           <strong>{siteConfig.name}</strong>
-          <span>{`${siteConfig.owner}'s Personal Site`}</span>
         </div>
       </div>
       <nav className="footer-navigation" aria-label="页脚导航">
@@ -28,7 +27,7 @@ export function SiteFooter() {
       </nav>
       <div className="footer-settings">
         <p>
-          © {new Date().getFullYear()} {siteConfig.owner} · 持续更新中
+          © {new Date().getFullYear()} {siteConfig.owner}
         </p>
         <div className="footer-preferences">
           <CompanionToggle />

@@ -67,6 +67,7 @@
 .sheets {
   position: relative;
   isolation: isolate;
+  touch-action: pan-y pinch-zoom;
   width: 100%;
   aspect-ratio: 1.67;
 }
@@ -112,49 +113,43 @@
 }
 .characterSheet {
   display: none;
-  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
-  --tint: #d2f8eb;
-  background: color-mix(in srgb, var(--tint) 26%, var(--surface));
+  isolation: isolate;
+  --sticker-ink: #53959b;
 }
 .characterSheet[data-sheet="elaina"] {
-  --tint: #ded2f8;
+  --sticker-ink: #ac8ec9;
 }
 .characterSheet[data-sheet="bocchi"] {
-  --tint: #f9c4d9;
+  --sticker-ink: #d89ba6;
 }
-:global([data-theme="dark"]) .characterSheet {
-  background: color-mix(in srgb, var(--tint) 8%, var(--surface));
+.characterSheet .coverPortrait {
+  object-position: 50% 13%;
 }
-.characterSheet img {
-  min-width: 0;
-  min-height: 0;
-  object-position: 50% 20%;
+.characterSheet[data-sheet="elaina"] .coverPortrait {
+  object-position: 50% 19%;
 }
-.coverCaption {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(14px, 2.25vw, 36px);
+.characterSheet::before {
+  content: "";
+  z-index: 1;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    114deg,
+    color-mix(in srgb, var(--sticker-ink) 18%, transparent),
+    transparent 29%
+  );
 }
-.coverCaption strong {
-  font-size: clamp(1.35rem, 3.15vw, 3.3rem);
-  line-height: 1.2;
-  letter-spacing: -0.06em;
-}
-.coverCaption > span {
-  margin-top: 0.5em;
-  color: var(--muted);
-  font:
-    500 clamp(0.65rem, 0.85vw, 0.85rem)/1.5 var(--font-geist-mono),
-    monospace;
-  letter-spacing: 0.09em;
-}
-.coverCaption p {
-  max-width: 10em;
-  margin: clamp(12px, 2.5vw, 38px) 0 0;
-  color: var(--muted);
-  font-size: clamp(0.8rem, 1.03vw, 1rem);
-  line-height: 1.7;
+.characterSheet .coverSticker {
+  position: absolute;
+  z-index: 2;
+  left: 2%;
+  bottom: 2%;
+  width: clamp(58px, 18%, 135px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 1px rgb(26 30 45 / 18%));
+  transform: rotate(-6deg);
 }
 .artbook:has(input:not([value="group"]):checked) .groupSheet {
   display: none;
@@ -162,12 +157,14 @@
 .artbook:has(input[value="miku"]:checked) [data-sheet="miku"],
 .artbook:has(input[value="elaina"]:checked) [data-sheet="elaina"],
 .artbook:has(input[value="bocchi"]:checked) [data-sheet="bocchi"] {
-  display: grid;
+  display: block;
 }
 .bookmarks {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
-  gap: 4px;
+  gap: 0;
   min-width: 0;
   min-inline-size: 0;
   margin: 0;
@@ -184,12 +181,31 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.captionLabel {
-  margin-right: auto;
-  padding-right: 6px;
-  color: var(--muted);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
+.bookmarks::before {
+  --slot: 0;
+  content: "";
+  position: absolute;
+  z-index: 0;
+  bottom: 3px;
+  left: 0;
+  width: 25%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 20%,
+    var(--accent-deep) 20% 80%,
+    transparent 80%
+  );
+  transform: translateX(calc(var(--slot) * 100%));
+}
+.bookmarks:has([value="miku"]:checked)::before {
+  --slot: 1;
+}
+.bookmarks:has([value="elaina"]:checked)::before {
+  --slot: 2;
+}
+.bookmarks:has([value="bocchi"]:checked)::before {
+  --slot: 3;
 }
 .bookmarks label {
   position: relative;
@@ -203,8 +219,7 @@
   align-items: center;
   justify-content: center;
   min-width: 44px;
-  border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: 4px;
   padding: 5px 10px;
   color: var(--muted);
   font-size: 0.85rem;
@@ -212,32 +227,50 @@
   white-space: nowrap;
 }
 .bookmarks label:hover > span {
-  border-color: var(--home-rule);
   color: var(--foreground);
 }
 .bookmarks input:checked + span {
-  border-color: var(--foreground);
   color: var(--foreground);
-  font-weight: 650;
-  background: var(--surface);
+  font-weight: 680;
 }
 .bookmarks input:focus-visible + span {
   outline: 2px solid var(--accent-deep);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="off"])) .characterSheet {
-    animation: open-cover 240ms ease-out;
+  :global(html:not([data-motion="off"])) .characterSheet,
+  :global(html:not([data-motion="off"])) .groupSheet {
+    animation: open-cover 470ms cubic-bezier(0.19, 0.73, 0.2, 1);
+  }
+  :global(html:not([data-motion="off"])) .coverSticker {
+    animation: sticker-drop 570ms cubic-bezier(0.2, 0.8, 0.22, 1) both;
+  }
+  :global(html:not([data-motion="off"])) .bookmarks::before {
+    transition: transform 350ms cubic-bezier(0.22, 0.73, 0.2, 1);
   }
 }
 @keyframes open-cover {
   from {
-    opacity: 0.5;
-    transform: translateX(5px);
+    clip-path: polygon(0 0, 40% 0, 12% 100%, 0 100%);
+    transform: translateX(-3px);
   }
   to {
+    clip-path: polygon(0 0, 128% 0, 100% 100%, 0 100%);
+    transform: none;
+  }
+}
+@keyframes sticker-drop {
+  0%,
+  32% {
+    opacity: 0;
+    transform: translateY(8px) rotate(-17deg) scale(0.88);
+  }
+  68% {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateY(-3px) rotate(-2deg) scale(1.04);
+  }
+  to {
+    transform: rotate(-6deg);
   }
 }
 .destinations {
@@ -253,9 +286,9 @@
 }
 .portals > a {
   display: flex;
-  flex-direction: column;
+  min-height: 48px;
+  align-items: center;
   justify-content: center;
-  gap: 4px;
   min-width: 0;
   padding: 13px clamp(9px, 1.15vw, 18px);
   border: 1px solid var(--home-rule);
@@ -275,13 +308,6 @@
   font-size: clamp(1rem, 1.35vw, 1.3rem);
   font-weight: 700;
   line-height: 1.35;
-}
-.linkDetail {
-  font-size: clamp(0.72rem, 0.92vw, 0.84rem);
-  line-height: 1.5;
-}
-.portals a + a .linkDetail {
-  color: var(--muted);
 }
 .personalLinks {
   display: flex;
@@ -367,9 +393,6 @@
   .groupSheet img {
     object-position: 50% 29%;
   }
-  .bookmarks {
-    gap: 1px;
-  }
   .bookmarks label > span {
     padding-inline: 6px;
   }
@@ -393,10 +416,8 @@
   line-height: 1.2;
   text-wrap: balance;
 }
-.featureHeading p {
-  margin: 14px 0 0;
-  color: var(--muted);
-  line-height: 1.6;
+.featureHeading h2 {
+  font-size: clamp(1.8rem, 2.9vw, 2.7rem);
 }
 .gachaHeading {
   margin-bottom: clamp(22px, 3vw, 40px);
@@ -421,10 +442,6 @@
   font-size: clamp(1.7rem, 3.7vw, 3.4rem);
   line-height: 1.18;
   letter-spacing: -0.05em;
-}
-.closing p {
-  margin: 0.55rem 0 0;
-  color: var(--muted);
 }
 .closingActions {
   display: flex;

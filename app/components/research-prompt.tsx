@@ -46,23 +46,16 @@ export function ResearchPrompt({ onOpen }: { onOpen: (noteId: string) => void })
           />
         </div>
         <div>
-          <span className={styles.label}>RESEARCH / {questions.length}</span>
           <h3 id="research-prompt-title">留一个问题给今天。</h3>
-          <p>从正在研究的问题里，抽一张便签。</p>
         </div>
       </div>
 
       <div className={styles.paper}>
-        <div
-          className={styles.question}
-          key={selected ?? "unopened"}
-          data-revealed={selected !== null || undefined}
-        >
-          <span className={styles.number} aria-hidden="true">
-            {selected === null ? "?" : String(selected + 1).padStart(2, "0")}
-          </span>
-          <p>{selected === null ? "今天，想从哪里开始？" : questions[selected]}</p>
-        </div>
+        {selected !== null && (
+          <div className={styles.question} key={selected} data-revealed>
+            <p>{questions[selected]}</p>
+          </div>
+        )}
         <div className={styles.actions}>
           <button className={styles.draw} type="button" onClick={draw}>
             {selected === null ? "抽一道研究问题" : "再抽一道"}

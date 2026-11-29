@@ -27,7 +27,7 @@ export function ControllerCatalog() {
         className={styles.grid}
         aria-label={`${controllerCollection.length} 只手柄收藏`}
       >
-        {controllerCollection.map((entry, index) => (
+        {controllerCollection.map((entry) => (
           <li key={entry.id} data-collection-card={entry.id}>
             <article className={styles.card} aria-labelledby={`${entry.id}-title`}>
               <div className={styles.photo}>
@@ -46,24 +46,18 @@ export function ControllerCatalog() {
                     loading="lazy"
                     unoptimized
                   />
-                  <span className={styles.zoomHint} aria-hidden="true">
-                    查看大图
-                  </span>
                 </button>
               </div>
               <div className={styles.cardBody}>
                 <p className={styles.brand}>
                   {entry.brand}
                   <span>{entry.collaboration ? "角色联名" : "标准款"}</span>
-                  <span className={styles.recordId}>
-                    PAD / {String(index + 1).padStart(2, "0")}
-                  </span>
                 </p>
                 <h3 id={`${entry.id}-title`}>{entry.title}</h3>
                 <p className={styles.edition}>{entry.edition}</p>
                 <p className={styles.note}>{entry.note}</p>
                 <CollectionLink href={`/collections/models/${entry.id}/`}>
-                  查看 3D 模型
+                  3D 模型
                 </CollectionLink>
                 {" · "}
                 <a href={entry.sourceUrl} target="_blank" rel="noreferrer">

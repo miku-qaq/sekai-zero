@@ -150,15 +150,12 @@ export function DimensionalGacha() {
           </p>
         </article>
       </div>
-      <div className={styles.controls}>
+      <div className={styles.controls} data-drawing={busy || undefined}>
         <div className={styles.deck} aria-hidden="true">
           <span />
           <span />
-          <span>
-            <i>好き</i>
-          </span>
+          <span />
         </div>
-        <p>六张原创小签，慢慢遇见。</p>
         <button
           className={styles.draw}
           type="button"
@@ -176,7 +173,6 @@ export function DimensionalGacha() {
               {collected.length} / {dimensionalFortunes.length}
             </b>
           </span>
-          <span className={styles.albumHint}>翻看小签</span>
         </summary>
         <div className={styles.albumGrid}>
           {dimensionalFortunes.map((card, index) =>
