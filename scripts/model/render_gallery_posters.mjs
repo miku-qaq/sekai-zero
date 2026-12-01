@@ -1,6 +1,7 @@
 /**
  * Run the local exhibit site, then render all posters or the listed model IDs.
  *   node scripts/model/render_gallery_posters.mjs http://localhost:3000/ [id ...]
+ *   node scripts/model/render_gallery_posters.mjs http://localhost:3000/ --collectibles [collectible-id ...]
  *   node scripts/model/render_gallery_posters.mjs http://localhost:3000/ --triggers [controller-id ...]
  * Uses sharp and Playwright Chromium. PLAYWRIGHT_MODULE and CHROMIUM_EXECUTABLE
  * can point to an existing Playwright install and browser. Set POSTER_OUTPUT_DIR
@@ -16,11 +17,15 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = new URL(process.argv[2] || "http://localhost:3000/");
 if (!base.pathname.endsWith("/")) base.pathname += "/";
-const modelDir = path.resolve(import.meta.dirname, "../../public/models");
+const collectibles = process.argv.includes("--collectibles");
+const assetDir = collectibles ? "models/collectibles" : "models";
+const modelDir = path.resolve(import.meta.dirname, "../../public", assetDir);
 const outputDir = process.env.POSTER_OUTPUT_DIR || modelDir;
 const modelFiles = (await readdir(modelDir)).filter((name) => name.endsWith(".glb"));
 const triggerDetail = process.argv.includes("--triggers");
-const slugs = process.argv.slice(3).filter((arg) => arg !== "--triggers");
+const slugs = process.argv
+  .slice(3)
+  .filter((arg) => arg !== "--triggers" && arg !== "--collectibles");
 if (!slugs.length)
   slugs.push(
     ...modelFiles
@@ -49,7 +54,7 @@ async function render(context, slug) {
   const section = slug === "astral-miku" ? "devices" : "models";
   const page = await context.newPage();
   try {
-    const modelPath = new URL(`models/${slug}.glb`, base).pathname;
+    const modelPath = new URL(`${assetDir}/${slug}.glb`, base).pathname;
     let modelResponse;
     page.on("response", (response) => {
       if (new URL(response.url()).pathname === modelPath && response.ok()) {

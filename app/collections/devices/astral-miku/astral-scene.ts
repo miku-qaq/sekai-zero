@@ -37,6 +37,7 @@ type ArtworkTarget = {
 };
 
 const artworkTargets: ArtworkTarget[] = [
+  { node: "Portrait_face", angles: [0, 0, 0] },
   {
     node: "Raised_RO_Ji_and_Miku_IO_shroud",
     angles: [0.035, 0.07, 0],
@@ -73,6 +74,30 @@ function boxCorners(bounds: Box3): Vector3[] {
   return result;
 }
 
+// Sample the sculpt itself. The empty corners of a box around twin tails or a
+// wide costume otherwise put the studio shadow visibly below the feet.
+function sampleSilhouette(root: Group): Vector3[] {
+  const meshes: Mesh[] = [];
+  let vertices = 0;
+  root.traverse((part) => {
+    if (part instanceof Mesh && part.geometry.attributes.position) {
+      meshes.push(part);
+      vertices += part.geometry.attributes.position.count;
+    }
+  });
+  const stride = Math.max(1, Math.ceil(vertices / 1600));
+  const points: Vector3[] = [];
+  for (const mesh of meshes) {
+    const positions = mesh.geometry.attributes.position;
+    for (let i = 0; i < positions.count; i += stride) {
+      points.push(
+        new Vector3().fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld),
+      );
+    }
+  }
+  return points;
+}
+
 function findArtwork(root: Group) {
   for (const target of artworkTargets) {
     const part = root.getObjectByName(target.node);
@@ -85,6 +110,8 @@ function findArtwork(root: Group) {
       corner(target.from ?? [0, 0, 0]),
       corner(target.to ?? [1, 1, 1]),
     );
+    if (target.node === "Portrait_face")
+      print.expandByVector(size.multiplyScalar(0.12));
     return {
       center: print.getCenter(new Vector3()),
       corners: boxCorners(print),
@@ -222,6 +249,7 @@ export function mountAstralScene(
   const goal = pivot.quaternion.clone();
   const temp = new Quaternion();
   let corners: Vector3[] = [];
+  let silhouette: Vector3[] | undefined;
   let artwork: ReturnType<typeof findArtwork>;
   let fanAssembly: ReturnType<typeof loadFanAssembly>;
   let triggers: ReturnType<typeof loadControllerTriggers>;
@@ -310,7 +338,7 @@ export function mountAstralScene(
     let left = Infinity,
       right = -Infinity,
       bottom = Infinity;
-    for (const corner of corners) {
+    for (const corner of silhouette ?? corners) {
       projected
         .copy(corner)
         .sub(orbitCenter)
@@ -321,7 +349,7 @@ export function mountAstralScene(
       bottom = Math.min(bottom, projected.y);
     }
     shadow.style.left = (left + right + 2) * 25 + "%";
-    shadow.style.top = Math.min((1 - bottom) * 50 + 3, 97) + "%";
+    shadow.style.top = Math.min((1 - bottom) * 50 + (silhouette ? 0 : 3), 97) + "%";
     shadow.style.width = Math.min((right - left) * 39, 108) + "%";
     renderer.render(scene, camera);
     if (
@@ -340,7 +368,7 @@ export function mountAstralScene(
     // For each corner, solve the perspective projection for a comfortable margin.
     // Narrow end views need to allow for the full length towards the camera.
     fitDistance = 0;
-    for (const corner of detail?.corners ?? corners) {
+    for (const corner of detail?.corners ?? silhouette ?? corners) {
       projected.copy(corner).sub(aim).applyQuaternion(goal);
       const horizontal = Math.abs(projected.x) / (tangent * camera.aspect * 0.89);
       const vertical = Math.abs(projected.y) / (tangent * 0.87);
@@ -544,7 +572,7 @@ export function mountAstralScene(
 
   async function load() {
     const response = await fetch(modelUrl, { signal: events.signal });
-    if (!response.ok) throw new Error("Hardware model unavailable");
+    if (!response.ok) throw new Error("Exhibit model unavailable");
     const gltf = await new GLTFLoader().parseAsync(
       await response.arrayBuffer(),
       modelUrl.slice(0, modelUrl.lastIndexOf("/") + 1),
@@ -581,12 +609,13 @@ export function mountAstralScene(
     const size = bounds.getSize(new Vector3());
     const longest = Math.max(size.x, size.y, size.z);
     if (!Number.isFinite(longest) || longest <= 0)
-      throw new Error("Empty hardware model");
+      throw new Error("Empty exhibit model");
     root.scale.multiplyScalar(3.576 / longest);
     bounds.setFromObject(root);
     const center = bounds.getCenter(new Vector3());
     root.position.sub(center);
     root.updateMatrixWorld(true);
+    if (root.getObjectByName("Portrait_face")) silhouette = sampleSilhouette(root);
     artwork = findArtwork(root);
     triggers = loadControllerTriggers(root);
     corners = boxCorners(bounds.translate(center.negate()));

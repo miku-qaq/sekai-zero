@@ -1,5 +1,6 @@
 "use client";
 
+import { CollectionLink } from "../collection-link";
 import Image from "next/image";
 import catalogStyles from "../catalog.module.css";
 import { useMemo, useState } from "react";
@@ -202,14 +203,22 @@ export function FigureCatalog() {
                     </dl>
 
                     {entry.product ? (
-                      <a
-                        href={entry.product.productUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        商品资料
-                        <span className="sr-only">（将在新标签页打开）</span>
-                      </a>
+                      <div className={styles.cardLinks}>
+                        <CollectionLink
+                          href={`/collections/models/${entry.id}/`}
+                          aria-label={entry.product.title + "的三维模型"}
+                        >
+                          看 3D
+                        </CollectionLink>
+                        <a
+                          href={entry.product.productUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          商品资料
+                          <span className="sr-only">（将在新标签页打开）</span>
+                        </a>
+                      </div>
                     ) : null}
                   </div>
                 </article>

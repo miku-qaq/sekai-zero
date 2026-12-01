@@ -93,6 +93,7 @@ export function AstralViewer({
   angles,
 }: Props) {
   const isCard = slug === "astral-miku";
+  const isCollectible = slug.startsWith("collectibles/");
   const views = isCard ? cardViews : modelViews;
   const initialView = isCard ? "back" : "studio";
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -243,7 +244,7 @@ export function AstralViewer({
               aria-pressed={view === "artwork"}
               onClick={() => controls.current?.showArtwork()}
             >
-              近看联名图案
+              {isCollectible ? "近看表情" : "近看联名图案"}
             </button>
           )}
           {slug === "miku-gs7" && (
@@ -283,7 +284,7 @@ export function AstralViewer({
             className={styles.hdLink}
             href={sitePath(`/models/${slug}-poster-hd.webp`)}
           >
-            查看高清整机图
+            {isCollectible ? "高清模型图" : "查看高清整机图"}
           </a>
         </div>
       </div>

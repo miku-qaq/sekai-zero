@@ -298,14 +298,14 @@
   overflow-wrap: anywhere;
 }
 
-.cardBody > a {
+.cardLinks a {
   display: inline-flex;
   width: fit-content;
   min-height: 44px;
   align-items: center;
   margin-top: 8px;
   color: var(--accent-deep);
-  font-size: 11px;
+  font-size: 0.875rem;
   text-decoration: underline;
   text-decoration-color: var(--border-strong);
   text-underline-offset: 5px;
@@ -382,4 +382,15 @@
     translate: 0 -2px;
     box-shadow: 0 10px 22px rgb(40 29 65 / 12%);
   }
+}
+
+.cardLinks {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cardLinks a:first-child {
+  color: var(--accent-deep);
+  font-weight: 750;
 }

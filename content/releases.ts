@@ -17,6 +17,19 @@ export type Release = {
  */
 export const releaseHistory = [
   {
+    episode: "EP.036",
+    number: "036",
+    date: "2026.12.01",
+    title: "把 Fufu 捧起来看看",
+    summary: "从虎耳到蛇尾，六只 Fufu 和十六件角色手办住进了三维展柜。",
+    body: [
+      "图鉴里的每一款都能转到背面，也可以靠近看看初音的表情。展柜旁保留了对应的商品照片。",
+      "夜神显卡补上了金手指缺口和锁扣尾钩，Xbox 手柄换上整块起伏的混合方向键。AirPods Max 的头梁也能看到交错织线和中间下凹的弧度。",
+    ],
+    decisions: ["按本人收藏逐件建模", "用模型实渲图作封面", "保留原厂商品图供对照"],
+    evidence: "FUFU / FIGURE GALLERY",
+  },
+  {
     episode: "EP.035",
     number: "035",
     date: "2026.12.01",

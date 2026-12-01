@@ -171,8 +171,8 @@ test("server-renders a visitor-first homepage with personal and playful content"
   assert.match(html, /rel="apple-touch-icon"[^>]*href="\/apple-touch-icon\.png"/);
 
   // 首页只给出最新日志入口，完整制作档案仍留在日志页。
-  assert.match(html, /href="\/logs\/#ep-035"/);
-  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.035"]);
+  assert.match(html, /href="\/logs\/#ep-036"/);
+  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.036"]);
   assert.match(html, /动效已开启/);
   assert.match(html, /陪逛已开启/);
   assert.doesNotMatch(html, /aria-label="暂时收起陪逛角色"/);
@@ -400,7 +400,7 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /关于 SEKAI \/ 00 的制作记录/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /35 EPISODES/);
+  assert.match(logs, /36 EPISODES/);
   assert.match(logs, /项目公开入口/);
   assert.match(logs, /打开公开网站/);
   assert.match(logs, /查看 GitHub 仓库/);
@@ -436,9 +436,9 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="ep-001"/);
 
   const episodeIds = [...logs.matchAll(/id="ep-(\d{3})"/g)].map((match) => match[1]);
-  assert.equal(episodeIds.length, 35);
-  assert.deepEqual(episodeIds.slice(0, 3), ["035", "034", "033"]);
-  assert.ok(logs.indexOf('id="ep-035"') < logs.indexOf('id="project-overview"'));
+  assert.equal(episodeIds.length, 36);
+  assert.deepEqual(episodeIds.slice(0, 3), ["036", "035", "034"]);
+  assert.ok(logs.indexOf('id="ep-036"') < logs.indexOf('id="project-overview"'));
   assert.equal(new Set(episodeIds).size, episodeIds.length);
 });
 

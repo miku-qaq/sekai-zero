@@ -20,7 +20,7 @@ import styles from "./collections.module.css";
 
 export const dynamic = "force-static";
 
-const description = `${publicProfile.handle} 的奇妙收藏馆，收录动画、游戏、手办、初音未来 Fufu、手柄、设备与耳机，也能逐件旋转硬件 3D 模型。`;
+const description = `${publicProfile.handle} 的奇妙收藏馆，收录动画、游戏、手办、初音未来 Fufu、手柄、设备与耳机，可以旋转查看 Fufu、手办和硬件模型。`;
 
 export const metadata: Metadata = {
   title: "奇妙收藏馆",

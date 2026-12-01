@@ -225,6 +225,40 @@ def spline(keys, sub=5):
     return Polygon(curve).buffer(0)
 
 
+def thumb_cap(mesh, x, y, z, profile):
+    # Average the meridian tangents on the soft rubber so a light reflection
+    # travels continuously across the lip and down into the concave top.
+    curve = np.asarray(profile)
+    delta = np.diff(curve, axis=0)
+    delta /= np.linalg.norm(delta, axis=1)[:, None]
+    tangent = np.vstack((delta[0], delta[:-1] + delta[1:], delta[-1]))
+    tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+    tangent[0], tangent[-1] = (1, 0), (-1, 0)
+
+    def sample(row, angle):
+        r, h = curve[row]
+        dr, dh = tangent[row]
+        cs, sn = math.cos(angle), math.sin(angle)
+        return (x + r * cs, y + r * sn, z + h), (dh * cs, dh * sn, -dr)
+
+    for row in range(len(curve) - 1):
+        for i in range(72):
+            a, b = i * TAU / 72, (i + 1) * TAU / 72
+            strip = [
+                sample(row, a),
+                sample(row, b),
+                sample(row + 1, b),
+                sample(row + 1, a),
+            ]
+            for indices in [(0, 1, 2), (0, 2, 3)]:
+                if (row == 0 and indices[1] == 1) or (
+                    row == len(curve) - 2 and indices[1] == 2
+                ):
+                    continue
+                pts, normals = zip(*(strip[j] for j in indices))
+                mesh.triangle(pts, normals)
+
+
 class Controller:
     def __init__(self, v):
         self.v = v
@@ -274,6 +308,7 @@ class Controller:
                 alpha=True,
             )
         if self.xbox:
+            self.m.material("Graphite directional dish", "414347", 0.22, 0.38)
             self.m.material(
                 "Xbox guide lens", "ffffff", 0.08, 0.32, ART / "xbox-guide.jpg"
             )
@@ -334,6 +369,12 @@ class Controller:
             xx[:, :, None], yy[:, :, None], za[None, None, :]
         )
         field = np.maximum(field, -pocket)
+        if self.xbox:
+            # Cut the USB-C receiver before extracting the upper housing. Width,
+            # depth and the rounded ends leave room for its independent metal sleeve.
+            half_straight = np.maximum(np.abs(xx[:, :, None]) - 3.05, 0)
+            socket = np.hypot(half_straight, za[None, None, :] + 1.0) - 2.12
+            field = np.maximum(field, -np.maximum(socket, 40.5 - yy[:, :, None]))
         v, faces, _, _ = marching_cubes(field, 0, allow_degenerate=False)
         gr = np.gradient(field, xa, ya, za)
         norm = np.array([map_coordinates(axis, v.T, order=1) for axis in gr]).T
@@ -344,6 +385,21 @@ class Controller:
                 for coords, axis in zip(v.T, (xa, ya, za))
             ]
         )
+        if self.xbox:
+            # The sharp socket cut must not pull the surrounding flat housing
+            # normals into a faceted halo. Recover the uncut wall gradient
+            # beyond the sleeve, where the upper roll has a vertical tangent.
+            x, y, z = pos.T
+            radius = np.hypot(np.maximum(np.abs(x) - 3.05, 0), z + 1)
+            outer = (
+                (y > 47.6) & (np.abs(x) < 8) & (np.abs(z + 1) < 4.5) & (radius > 2.2)
+            )
+            gradients = np.gradient(-dist, xa, ya)
+            wall = np.column_stack(
+                [map_coordinates(g, v[outer, :2].T, order=1) for g in gradients]
+            )
+            norm[outer, :2] = wall / np.linalg.norm(wall, axis=1, keepdims=True)
+            norm[outer, 2] = 0
         # Split triangles on paint boundaries, otherwise larger shoulder facets leave sawteeth.
         rules = []
         if self.two:
@@ -502,6 +558,46 @@ class Controller:
             48,
         )
         r = 9.55 if self.fly else 8.9
+        if self.xbox:
+            # The Carbon Black cap has a shallow thumb bowl and a rounded
+            # knurled crown. Follow its curved profile to seat each moulded rib.
+            profile = [
+                (0, 7),
+                (6.9, 7),
+                (8.05, 7.38),
+                (8.63, 8.00),
+                (8.87, 8.63),
+                (8.84, 9.55),
+                (8.54, 10.28),
+                (8.02, 10.85),
+                (7.48, 11.12),
+                (6.88, 11.15),
+                (6.28, 10.91),
+                (5.75, 10.42),
+                (5.12, 9.98),
+                (4.1, 9.55),
+                (2.80, 9.22),
+                (1.3, 9.03),
+                (0, 8.99),
+            ]
+            thumb_cap(self.m.groups[n]["Elastomer"], x, y, z, profile)
+            for i in range(72):
+                t = i * TAU / 72
+                ridge = [
+                    (
+                        x + radius * math.cos(t + turn),
+                        y + radius * math.sin(t + turn),
+                        z + height,
+                    )
+                    for radius, height, turn in [
+                        (8.84, 9.55, 0),
+                        (8.54, 10.28, 0.013),
+                        (8.02, 10.85, 0.028),
+                        (7.48, 11.12, 0.041),
+                    ]
+                ]
+                hose(self.m, n, "Elastomer", ridge, 0.09, 4)
+            return
         lathe(
             self.m.groups[n]["Elastomer"],
             x,
@@ -577,6 +673,57 @@ class Controller:
         if legend:
             self.lens(node, ink, x, y, z + h + 0.93, r * 1.67, r * 1.67, legend)
 
+    def xbox_dish(self, x, y, z):
+        # One dished moulding. The central square and eight surrounding
+        # facets share their boundary heights, including the four diagonal corners.
+        group = self.m.groups["Directional control"]
+        radius, arm = 12.0, 3.85
+        lathe(
+            group["Seam"],
+            x,
+            y,
+            [
+                (0, z - 0.15),
+                (12.82, z - 0.15),
+                (13.05, z + 0.72),
+                (12.73, z + 1.16),
+                (12.27, z + 1.24),
+                (0, z + 1.24),
+            ],
+            72,
+        )
+        disk = Point(0, 0).buffer(radius, quad_segs=24)
+        spans = [-radius - 1, -arm, arm, radius + 1]
+
+        def level(a, b):
+            return z + 1.97 + 0.245 * (max(abs(a) - arm, 0) + max(abs(b) - arm, 0))
+
+        mesh = group["Graphite directional dish"]
+        for left, right in zip(spans, spans[1:]):
+            for low, high in zip(spans, spans[1:]):
+                face = disk.intersection(rect(left, low, right, high))
+                plate(
+                    mesh, face, 0, 0, axes=lambda a, b, _: (x + a, y + b, level(a, b))
+                )
+        outline = list(disk.exterior.coords)
+        # Shapely's buffered circle runs clockwise. Reverse to face outwards.
+        if not disk.exterior.is_ccw:
+            outline.reverse()
+        for (ax, ay), (bx, by) in zip(outline, outline[1:]):
+            top_a, top_b = level(ax, ay), level(bx, by)
+            mesh.quad(
+                (x + ax * 0.986, y + ay * 0.986, z + 1.22),
+                (x + bx * 0.986, y + by * 0.986, z + 1.22),
+                (x + bx * 1.008, y + by * 1.008, top_b - 0.24),
+                (x + ax * 1.008, y + ay * 1.008, top_a - 0.24),
+            )
+            mesh.quad(
+                (x + ax * 1.008, y + ay * 1.008, top_a - 0.24),
+                (x + bx * 1.008, y + by * 1.008, top_b - 0.24),
+                (x + bx, y + by, top_b),
+                (x + ax, y + ay, top_a),
+            )
+
     def keys(self):
         if self.nin:
             # Fine inset outline separates the Pro control deck from the integral handle mouldings.
@@ -642,8 +789,10 @@ class Controller:
         x, y = self.v.dpad
         z = self.front(x, y)
         name = "Directional control"
-        if self.xbox or self.fly:
-            r = 12.8 if self.xbox else 13.3
+        if self.xbox:
+            self.xbox_dish(x, y, z)
+        if self.fly:
+            r = 13.3
             lathe(
                 self.m.groups[name]["Seam"],
                 x,
@@ -657,7 +806,7 @@ class Controller:
                 ],
                 40,
             )
-            # Individual angled facets form Xbox's hybrid bowl and Flydigi's pale segmented pad.
+            # Individual angled facets form Flydigi's pale segmented pad.
             for a in range(8):
                 verts = []
                 for t in np.linspace((a - 0.5) * TAU / 8, (a + 0.5) * TAU / 8, 5):
@@ -669,7 +818,7 @@ class Controller:
                         )
                     )
                 center = (x, y, z + 2.3)
-                mesh = self.m.groups[name]["ABS button" if a % 2 or self.fly else "Rim"]
+                mesh = self.m.groups[name]["ABS button"]
                 for p, q in zip(verts, verts[1:]):
                     mesh.triangle([center, p, q])
         arm = 3.35 if self.nin else 3.95
@@ -682,7 +831,8 @@ class Controller:
         )
         if self.nin:
             self.surface(name, "Seam", cross.buffer(0.73), 0.0, 1.18)
-        self.surface(name, "ABS button", cross, 1.12, 3.65 if self.nin else 3.85)
+        if not self.xbox:
+            self.surface(name, "ABS button", cross, 1.12, 3.65 if self.nin else 3.85)
         if self.nin:
             mesh = self.m.groups[name]["Rim"]
             for j in range(4):
@@ -839,20 +989,51 @@ class Controller:
         # USB-C receptacle and pairing switch worked into the upper edge.
         socket = "Upper edge controls and receptacle"
         yp = 50.8 if self.fly else 47.8
-        for part, w, h, d0, d1, c in [
-            ("frame", 9.2, 4.4, yp - 0.9, yp + 0.55, "Rim"),
-            ("mouth", 7.7, 3.12, yp + 0.56, yp + 0.6, "Recess"),
-            ("tongue", 5.65, 0.72, yp + 0.61, yp + 0.84, "Steel"),
-        ]:
+        if self.xbox:
+            opening = rounded(-4.26, -0.51, 4.26, 2.51, 1.48)
+            sleeve = opening.buffer(0.27)
+            panel(self.m, socket, "Recess", sleeve, 40.75, 41.28, xz_top)
             panel(
                 self.m,
                 socket,
-                c,
-                rounded(-w / 2, 1 - h / 2, w / 2, 1 + h / 2, min(h * 0.40, 1.5)),
-                d0,
-                d1,
+                "Steel",
+                sleeve.difference(opening),
+                41.10,
+                yp + 0.50,
                 xz_top,
             )
+            flange = rounded(-5.43, -1.27, 5.43, 3.27, 2.17)
+            panel(
+                self.m,
+                socket,
+                "Lower casting",
+                flange.difference(sleeve),
+                yp - 0.27,
+                yp + 0.46,
+                xz_top,
+            )
+            tongue = rounded(-3.15, 0.64, 3.15, 1.36, 0.34)
+            panel(self.m, socket, "Secondary plastic", tongue, 41.22, 46.49, xz_top)
+            for pin in range(12):
+                u = (pin - 5.5) * 0.48
+                for v in [0.625, 1.368]:
+                    contact = rect(u - 0.10, v - 0.012, u + 0.10, v + 0.012)
+                    panel(self.m, socket, "Contact", contact, 43.6, 46.15, xz_top)
+        else:
+            for w, h, d0, d1, c in [
+                (9.2, 4.4, yp - 0.9, yp + 0.55, "Rim"),
+                (7.7, 3.12, yp + 0.56, yp + 0.6, "Recess"),
+                (5.65, 0.72, yp + 0.61, yp + 0.84, "Steel"),
+            ]:
+                panel(
+                    self.m,
+                    socket,
+                    c,
+                    rounded(-w / 2, 1 - h / 2, w / 2, 1 + h / 2, min(h * 0.40, 1.5)),
+                    d0,
+                    d1,
+                    xz_top,
+                )
         panel(
             self.m,
             socket,

@@ -1,7 +1,11 @@
 .museum {
   padding-top: clamp(5.5rem, 7.3vw, 6.6rem);
   color: var(--foreground);
-  background: var(--background);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 7%, transparent),
+    transparent 40rem
+  );
 }
 .crumb,
 .index,
@@ -282,5 +286,51 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   :global(html:not([data-motion="off"])) .tile:hover .photo img {
     transform: scale(1.045);
+  }
+}
+.toyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 1.1rem;
+  margin-top: 1.1rem;
+}
+.toyTile {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  text-decoration: none;
+}
+.toyPhoto {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1.35;
+  background: #edf3f0;
+}
+.toyPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.toyTile strong {
+  display: block;
+  padding: 0.8rem 0.95rem 1rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.toyTile:is(:hover, :focus-visible) {
+  border-color: var(--accent-deep);
+}
+@media (max-width: 680px) {
+  .toyGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+  .toyTile strong {
+    padding: 0.65rem 0.7rem 0.8rem;
+    font-size: 0.92rem;
   }
 }

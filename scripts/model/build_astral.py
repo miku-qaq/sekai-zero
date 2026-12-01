@@ -9,6 +9,7 @@ import sys
 
 import numpy as np
 from shapely import union_all
+from shapely.affinity import scale
 from shapely.geometry import LineString, Point, Polygon, box as rect
 
 from fan_geometry import axial_blades
@@ -29,6 +30,7 @@ finmetal = model.material("Blackened alloy cooling fins", "323b40", .48, .49)
 aluminum = model.material("Machined aluminium", "adbabd", .82, .26)
 nickel = model.material("Nickel plated heat pipes", "9a958b", .84, .23)
 board = model.material("Eight-layer graphite PCB", "223433", .12, .56)
+laminate = model.material("Exposed edge laminate", "8d754b", .04, .64)
 gold = model.material("Hard gold edge fingers", "dbac5c", .7, .30)
 pink = model.material("Magenta silk-screen", "f51c9b", .3, .32)
 light = model.material("Pink light guide", "ff7bcc", .18, .22, glow=[.72,.026,.30])
@@ -70,8 +72,8 @@ def build_shroud():
 
     fans = union_all([disk(x,0,.542 if i<2 else .565) for i,x in enumerate(N)])
     apertures = [shape(c) for c in [
-        [(471,18),(525,18),(497,41)],
-        [(655,23),(678,23),(678,69)],
+        [(467,19),(553,19),(510,66)],
+        [(631,20),(678,20),(678,76)],
         [(650,232),(677,201),(677,235),(665,242)],
         [(57,40),(61,33),(89,33),(56,70)],
     ]]
@@ -81,6 +83,16 @@ def build_shroud():
     main = shape([(38,12),(50,0),(418,0),(502,82),(552,191),
                   (665,251),(668,260),(50,260),(38,249)]).intersection(PERIMETER)
     plate(part("Front cast frame",mint),main.difference(windows),.299,.323)
+    # The first inlet drops into darker cast corner pockets. A narrow ground
+    # edge catches light around the rim; the blades still turn clear of it.
+    for outline in [
+        [(54,72),(54,42),(64,31),(112,31),(87,60),(65,87)],
+        [(54,182),(72,205),(127,233),(63,233),(54,223)],
+    ]:
+        island=shape(outline).difference(windows)
+        plate(part("Stepped intake shoulders",deep),island,.323,.329)
+        lip=island.difference(island.buffer(-.007,join_style="mitre"))
+        plate(part("Stepped intake shoulders",blackmetal),lip,.329,.332)
     # The front bumper rises above the main skin; three angled facets catch different
     # highlights. Keeping the rail in section also makes it visible from the I/O end.
     def outer_loop(inset):
@@ -108,15 +120,19 @@ def build_shroud():
           [(.533,.337),(.532,.338),(.529,.336),(.526,.335)])
     for group,mat,coords,width,z in [
         ("Upper rail",matte,[(48,71),(48,21),(55,12),(419,12)],.04,.337),
-        ("Upper rail",pink,[(68,15),(151,15)],.014,.339),
-        ("Upper rail",pink,[(182,15),(293,15)],.014,.339),
-        ("Upper rail",pink,[(322,15),(430,15)],.014,.339),
         ("Lower rail",ink,[(51,191),(51,235),(58,243),(650,243)],.047,.337),
         ("Lower rail",deep,[(57,252),(665,252)],.011,.333),
         ("Tip relief",blackmetal,[(465,40),(465,25),(475,22),(675,22),(685,32),(685,224),(678,231)],.012,.312),
     ]:
         strip=path([front(*c) for c in coords],width).difference(windows)
         plate(part(group,mat),strip,z-.005,z)
+    # Three separate pink enamel inserts with scarf joints on the upper rail.
+    for a,b in [(69,155),(183,296),(323,430)]:
+        insert=shape([(a,12),(b-5,12),(b,18),(a+2,18)])
+        plate(part("Segmented magenta upper trim",deep),insert.buffer(.004),.337,.342)
+        plate(part("Segmented magenta upper trim",pink),insert,.342,.352)
+        edge=shape([(a+1,12),(b-5,12),(b-4,13),(a+2,13)])
+        plate(part("Segmented magenta upper trim",light),edge,.352,.353)
     for y in [44,204]:
         strip=path([front(84,y),front(433,y)],.0035).intersection(main).difference(fans)
         plate(part("Panel engraving",deep),strip,.323,.324)
@@ -222,11 +238,24 @@ def build_cooler():
         tube(part("Heat pipe terminal caps",aluminum),(1.681,y,z),(1.69,y,z),.019,12)
     pcb=Polygon([(-1.59,-.62),(.50,-.62),(.58,-.55),(.58,.48),(.48,.59),(-1.59,.59)])
     plate(part("PCB and edge connector",board),pcb,-.264,-.225)
-    for x0,x1,count in [(-1.18,-1.075,11),(-1.056,-.376,69)]:
-        box(part("PCB and edge connector",board),x0-.005,-.754,-.254,x1+.005,-.589,-.23)
+    # The FR-4 tongue has an open key slot, bevelled insertion edge and a
+    # projecting retention hook, all visible in silhouette on both elevations.
+    tongue=Polygon([(-1.208,-.608),(-1.208,-.686),(-1.191,-.686),(-1.191,-.736),
+                    (-1.181,-.754),(-1.077,-.754),(-1.077,-.697),(-1.057,-.697),
+                    (-1.057,-.754),(-.367,-.754),(-.356,-.742),(-.356,-.690),
+                    (-.335,-.690),(-.331,-.724),(-.293,-.724),(-.273,-.714),
+                    (-.257,-.680),(-.303,-.680),(-.303,-.609)])
+    plate(part("Keyed PCIe tongue and latch hook",board),tongue,-.255,-.229)
+    for x0,x1 in [(-1.179,-1.081),(-1.053,-.373)]:
+        box(part("Exposed laminate edge",laminate),x0,-.7541,-.250,x1,-.751,-.234)
+    for x0,x1,count in [(-1.180,-1.078,11),(-1.054,-.371,71)]:
         for x in np.linspace(x0,x1,count,endpoint=False):
             width=(x1-x0)/count*.80
-            box(part("Gold PCIe 5.0 pads",gold),x,-.748,-.2555,x+width,-.691,-.2285)
+            for back_face in (False, True):
+                bottom=-.733 if abs(x-(x1-(x1-x0)/count))<.001 and back_face else -.747
+                pad=chamfer_box(x,bottom,x+width,-.688,.0015)
+                depth=(-.256,-.255) if back_face else (-.229,-.228)
+                plate(part("Gold PCIe 5.0 pads",gold),pad,*depth)
     for x0,x1,y0,y1 in [(-1.52,.45,-.52,-.48),(-1.52,.45,.47,.51)]:
         box(part("PCB shoulder",matte),x0,y0,-.255,x1,y1,-.19)
 
@@ -300,37 +329,48 @@ def build_frame():
 def build_back():
     rear="Flow-through backplate"
     hole=disk(N[2],0,.51)
-    panel=PERIMETER.difference(hole)
+    cx=-.575
+    opening=chamfer_box(cx-.125,-.178,cx+.125,.178,.027)
+    panel=PERIMETER.difference(hole.union(opening))
     # A notch rising from the upper long edge gives access to the cable latch.
     notch=chamfer_box(.393,.55,.645,.72,.018)
     panel=panel.difference(notch)
     plate(part(rear,mint),panel,-.348,-.296)
     # Anodized plate supports an independent illustrated layer, with the rear fan open.
-    coords=[(-1.61,-.65,-.352),(-1.61,.65,-.352),(1.75,.65,-.352),(1.75,-.65,-.352)]
-    artwork=textured("RO Ji and Hatsune Miku printed backplate","backplate-cn.png",.02,.78)
-    if artwork:
-        decal(part("Backplate character and model marks",artwork),coords)
     def back(x,y,z):
         return x,-y,-z
+    artwork=textured("RO Ji and Hatsune Miku printed backplate","backplate-cn.png",.02,.78)
+    if artwork:
+        plate(part("Backplate character and model marks",artwork),
+              scale(panel,xfact=1,yfact=-1,origin=(0,0)),.352,.352,back,
+              uv=lambda x,y:((x+1.61)/3.36,(.65-y)/1.30))
     # In the rear elevation the PCIe fingers point up; the card is flipped around X.
     blacktip=Polygon([(.45,-.65),(1.69,-.65),(1.75,-.59),(1.75,.59),
                       (1.68,.65),(1.49,.65),(.98,.14)])
     plate(part(rear,ink),blacktip.intersection(panel).difference(disk(N[2],0,.55)),-.351,-.348)
-    # Actual central fastener retention frame with corner sockets and exposed chip package.
-    cx=-.575
+    # The retention spring surrounds a true service window with visible board
+    # underneath. Its enamelled centre sits below the four raised screw bosses.
     star=[(-.28,-.337),(-.176,-.337),(-.119,-.223),(.112,-.223),(.168,-.337),(.281,-.337),
           (.221,-.158),(.221,.16),(.281,.34),(.174,.34),(.114,.222),(-.119,.222),
           (-.176,.34),(-.281,.34),(-.223,.155),(-.223,-.155)]
     bracket=Polygon([(cx+x,y) for x,y in star])
-    opening=chamfer_box(cx-.144,-.202,cx+.144,.202,.034)
     plate(part("Rear GPU retention assembly",ink),bracket.difference(opening),.355,.366,back)
-    plate(part("Rear GPU retention assembly",deep),bracket.buffer(-.014).difference(opening.buffer(.013)),
-          .366,.368,back)
-    plate(part("Rear GPU retention assembly",matte),chamfer_box(cx-.109,-.158,cx+.109,.158,.025),.354,.359,back)
-    for ix in range(2):
-        for iy in range(4):
-            extent=rect(cx-.077+ix*.083,-.115+iy*.061,cx-.008+ix*.083,-.074+iy*.061)
-            plate(part("Rear regulator packages",blackmetal),extent,.359,.364,back)
+    plate(part("Rear GPU retention assembly",mint),bracket.buffer(-.016).difference(opening.buffer(.012)),
+          .366,.370,back)
+    plate(part("Recessed package substrate",matte),opening.buffer(.004),.304,.311,back)
+    for x,y,w,h in [(-.050,.056,.070,.096),(.044,.088,.080,.052),
+                    (.044,.016,.080,.070),(-.050,-.057,.065,.096),(.044,-.077,.080,.076)]:
+        chip=chamfer_box(cx+x-w/2,y-h/2,cx+x+w/2,y+h/2,.004)
+        plate(part("Rear regulator packages",blackmetal),chip,.312,.327,back)
+        for side in [-1,1]:
+            for s in np.linspace(-.34,.34,4):
+                pin=rect(cx+x+s*w-.0024,y+side*h/2-.003,cx+x+s*w+.0024,y+side*h/2+.003)
+                plate(part("Package solder joints",silver),pin,.311,.315,back)
+    for x in [cx-.107,cx+.106]:
+        for y in np.linspace(-.140,.142,10):
+            cap=rect(x-.005,y-.008,x+.005,y+.008)
+            plate(part("Package decoupling banks",nickel),cap,.311,.316,back)
+            plate(part("Package decoupling banks",ink),cap.buffer(-.002),.316,.318,back)
     for x in [-.224,.224]:
         for y in [-.288,.288]:
             screw(cx+x,y,.37,.028,back)

@@ -115,42 +115,64 @@ def overhead(kind):
     top = 91.7 if apple else 100
     yc = top - radius
     if apple:
-        # Twin sprung rails and a concave open-knit canopy, visible through the actual apertures.
-        def canopy(t, s):
-            taper = 0.16 + 0.84 * cos(t) ** 0.82
-            return np.array(
-                [
-                    radius * sin(t),
-                    yc + radius * cos(t) - (1 - s * s) * 4.0 * taper,
-                    s * 12.8 * taper,
-                ]
-            )
+        # The two sprung rails fork around a broad, suspended knit panel. As the
+        # arch approaches each telescoping arm its branches curl into one stem.
+        panel_end = 1.18
+        fork_end = 1.35
 
+        def span(t):
+            x = min(1, max(0, (fork_end - abs(t)) / 0.82))
+            return 18.4 * x * x * (3 - 2 * x)
+
+        def canopy(t, across):
+            half_width = span(t)
+            sag = 11.6 * half_width / 18.4 * (1 - across * across)
+            return np.array([
+                (radius - sag) * sin(t),
+                yc + (radius - sag) * cos(t),
+                across * half_width,
+            ])
+
+        rail_t = np.linspace(-fork_end, fork_end, 89)
         for side in [-1, 1]:
             tube(
-                part("Open arch suspension rails", band),
-                [canopy(t, side) for t in theta],
-                2.35,
-                2.6,
-                segments=14,
+                part("Forked spring rail", band),
+                [canopy(t, side) for t in rail_t],
+                [3.05 + 1.4 * (1 - span(t) / 18.4) for t in rail_t],
+                [2.85 + 1.15 * (1 - span(t) / 18.4) for t in rail_t],
+                segments=18,
             )
-        for t in np.linspace(-1.445, 1.445, 94):
-            qs = np.linspace(-1, 1, 11)
+            stem_t = np.linspace(fork_end, 1.53, 13) * side
             tube(
-                part("Knit canopy transverse threads", band),
-                [canopy(t + 0.014 * s, s) for s in qs],
-                0.35,
-                0.36,
-                reference=(0, 1, 0),
-                segments=5,
+                part("Moulded suspension stem", band),
+                [canopy(t, 1) for t in stem_t], 4.48, 4.02, segments=18,
             )
-        for s in np.linspace(-0.92, 0.92, 12):
+
+        # Two diagonal yarn families cross over and under one another. The
+        # diamond apertures are open from either side, even at close range.
+        grid_t = np.linspace(-panel_end, panel_end, 137)
+        pitch = grid_t[1] - grid_t[0]
+        for direction, yarn in [(-1, band), (1, mesh_thread)]:
+            for row, t in enumerate(grid_t):
+                stitch = []
+                for column, across in enumerate(np.linspace(-1, 1, 17)):
+                    offset = direction * across * 4 * pitch
+                    angle = t + offset
+                    if abs(angle) > panel_end:
+                        continue
+                    point = canopy(angle, across)
+                    lift = direction * 0.14 * cos((row + column) * pi)
+                    point += np.array([sin(angle), cos(angle), 0]) * lift
+                    stitch.append(point)
+                if len(stitch) >= 2:
+                    tube(part("Bias knit canopy", yarn), stitch, 0.31, 0.29,
+                         reference=(0, 1, 0), segments=5)
+        for side in [-1, 1]:
+            t = side * panel_end
             tube(
-                part("Knit canopy warp", mesh_thread),
-                [canopy(t, s) for t in theta],
-                0.28,
-                0.29,
-                segments=5,
+                part("Bound canopy hem", band),
+                [canopy(t, v) for v in np.linspace(-1, 1, 19)],
+                1.1, 1.1, reference=(0, 1, 0), segments=10,
             )
     else:
         width = 12.7 if xm6 else 8

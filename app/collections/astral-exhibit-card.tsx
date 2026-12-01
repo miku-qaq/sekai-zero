@@ -1,12 +1,12 @@
 import { astralExhibit as exhibit } from "@/content/astral-miku";
-import { hardwareExhibits, rogExhibitCount } from "@/content/hardware-exhibits";
+
 import { CollectionLink } from "./collection-link";
 import { ModelImage } from "./model-image";
 import styles from "./astral-exhibit.module.css";
 
 export function AstralExhibitCard() {
   return (
-    <section className={styles.card} aria-label="硬件 3D 收藏馆">
+    <section className={styles.card} aria-label="3D 收藏馆">
       <CollectionLink
         href={exhibit.path}
         className={styles.picture}
@@ -23,12 +23,9 @@ export function AstralExhibitCard() {
       <div className={styles.copy}>
         <div>
           <h2>
-            <CollectionLink href="/collections/models/">硬件 3D 收藏馆</CollectionLink>
+            <CollectionLink href="/collections/models/">3D 收藏馆</CollectionLink>
           </h2>
-          <p>
-            {rogExhibitCount} 件 RO姬 × 初音未来联名硬件，
-            {hardwareExhibits.length - rogExhibitCount} 件日常设备。
-          </p>
+          <p>初音的 Fufu 和角色手办，也和 RO姬 × 初音未来联名硬件一起入柜。</p>
         </div>
       </div>
     </section>

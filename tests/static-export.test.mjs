@@ -670,7 +670,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /35 EPISODES/);
+  assert.match(logs, /36 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -701,9 +701,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 35);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 36);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-035"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-036"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);
@@ -1200,4 +1200,72 @@ test("controller triggers rotate independently at their authored hinges and rese
   assert.equal(assembly.update(1), false);
   assert.ok(trigger.quaternion.equals(rest));
   geometry.dispose();
+});
+
+test("every figure and Fufu has its own self-contained model, rendered cover and exhibit", async () => {
+  const base = normalizedBasePath();
+  const index = await readExportedPage("collections/models/index.html");
+  const seen = new Set();
+  const digests = new Set();
+  for (const [room, count] of [
+    ["fufu", 6],
+    ["figures", 16],
+  ]) {
+    const catalog = await readExportedPage(`collections/${room}/index.html`);
+    const ids = [...catalog.matchAll(/data-collection-card="([^"]+)"/g)].map(
+      (m) => m[1],
+    );
+    assert.equal(ids.length, count, room);
+    for (const id of ids) {
+      assert.ok(!seen.has(id), id);
+      seen.add(id);
+      const route = `collections/models/${id}/`;
+      const asset = "collectibles/" + id;
+      for (const parent of [catalog, index])
+        assert.ok(parent.includes(`href="${base}/${route}"`), route);
+      const page = await readExportedPage(route + "index.html");
+      const download = `/models/${asset}.glb`;
+      assert.ok(page.includes(`href="${base}${download}`), download);
+      assert.ok(page.includes(`href="${base}/collections/${room}/"`), room);
+      assert.ok(page.includes("原型参考"), route);
+      await assertImageRenditions(
+        asset,
+        [
+          ["-poster", 960],
+          ["-poster-hd", 2400],
+        ],
+        index,
+        page,
+      );
+      const bytes = await readFile(
+        new URL("../dist/pages" + download, import.meta.url),
+      );
+      assert.equal(bytes.toString("ascii", 0, 4), "glTF", id);
+      assert.equal(bytes.readUInt32LE(4), 2, id);
+      assert.equal(bytes.readUInt32LE(8), bytes.length, id);
+      const scene = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+      assert.ok(
+        scene.nodes.some((node) => node.name === "Portrait_face"),
+        "Missing portrait on " + id,
+      );
+      assert.ok(
+        scene.buffers.every((buffer) => !buffer.uri),
+        id,
+      );
+      assert.ok(
+        (scene.images ?? []).every((im) => im.bufferView != null && !im.uri),
+        id,
+      );
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      assert.ok(!digests.has(digest), "Duplicate collectible mesh: " + id);
+      digests.add(digest);
+    }
+  }
+  const assets = await readdir(
+    new URL("../dist/pages/models/collectibles/", import.meta.url),
+  );
+  assert.deepEqual(
+    assets.filter((name) => name.endsWith(".glb")).sort(),
+    [...seen].map((id) => id + ".glb").sort(),
+  );
 });

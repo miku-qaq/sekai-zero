@@ -1,0 +1,90 @@
+"""Generate the gallery's hand-authored, reference-inspired character miniatures.
+
+Run with the same NumPy, Shapely 2.1+ and Pillow environment as build_astral.py.
+An optional list of catalog numbers limits regeneration to the selected miniatures.
+"""
+
+import argparse
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from build_figures_aegis_costumes import detail_aegis
+from build_figures_character import Figure
+from build_figures_concert import concert, shrine
+from build_figures_hair import tresses
+from build_figures_props import EDITIONS
+
+TITLES = {
+    1: "Racing Miku 2024",
+    2: "Hatsune Miku feat. Mai Yoneyama",
+    4: "Jibril: Great War",
+    5: "Kanade Tachibana: Coreful",
+    6: "Shiro: Aqua Float Girls",
+    7: "OMGkawaiiAngel: POP UP PARADE",
+    8: "Elaina: Witch Outfit",
+    9: "Hu Tao: Fragrance in Thaw",
+    10: "Hatsune Miku: The Land of the Eternal",
+    11: "Pyra",
+    12: "Mythra",
+    13: "Roxy Migurdia",
+    14: "Frieren: The Magic of the Eventide Glow",
+    15: "Racing Miku 2023",
+    16: "Hatsune Miku Symphony: 5th Anniversary",
+    17: "Sakura Miku: Hanami Outfit",
+}
+DEST = Path(__file__).resolve().parents[2] / "public/models/collectibles"
+
+
+def build(number, temporary):
+    f = Figure(number, temporary)
+    if number == 2:
+        f.pose = (
+            *f.pose[:2],
+            ((-0.42, 2.11, 0.06), (-0.27, 2.54, 0.16)),
+            ((0.36, 1.90, 0.04), (0.32, 1.59, 0.14)),
+        )
+    elif number == 16:
+        f.pose = (
+            *f.pose[:2],
+            ((-0.57, 2.11, -0.10), (-0.82, 2.03, -0.15)),
+            ((0.28, 1.95, -0.26), (0.08, 1.81, -0.37)),
+        )
+    f.stance()
+    f.garments()
+    f.head()
+    tresses(f)
+    EDITIONS[number](f)
+    if number == 2:
+        shrine(f)
+    elif number in (11, 12):
+        detail_aegis(f)
+    elif number == 16:
+        concert(f)
+    # Set one common origin without disturbing the named portrait geometry used by the close-up camera.
+    all_parts = [p for group in f.model.groups.values() for p in group.values()]
+    ymin = min(row[1] for p in all_parts for row in p.vertices)
+    for p in all_parts:
+        for row in p.vertices:
+            row[1] -= ymin
+    dest = DEST / f"figure-{number:03d}.glb"
+    f.model.write(
+        dest,
+        title=TITLES[number],
+        credit="SEKAI ZERO original stylised digital miniature. Character and physical figure designs belong to their respective creators.",
+        metres_per_unit=0.075,
+    )
+    print(dest.name, f"{dest.stat().st_size / 1048576:.2f} MiB", flush=True)
+
+
+if __name__ == "__main__":
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument(
+        "numbers", nargs="*", type=int, help="Catalog number, excluding 003 (a plush)."
+    )
+    numbers = args.parse_args().numbers or list(TITLES)
+    if any(n not in TITLES for n in numbers):
+        args.error("An unknown figure was requested.")
+    DEST.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory() as tmp:
+        for n in numbers:
+            build(n, tmp)

@@ -1,3 +1,9 @@
+import {
+  collectibleExhibits,
+  collectibleRooms,
+  collectiblePath,
+  collectibleAssetKey,
+} from "@/content/collectible-exhibits";
 import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import {
@@ -14,8 +20,8 @@ import { ModelImage } from "../model-image";
 import styles from "./models.module.css";
 
 export const dynamic = "force-static";
-const title = "硬件 3D 收藏馆";
-const description = `逐件旋转 RO姬 × 初音未来的 ${rogExhibitCount} 件联名硬件，以及 ${publicProfile.handle} 收藏的主机、移动设备、手柄和耳机。`;
+const title = "Mirena 的 3D 收藏馆";
+const description = `${publicProfile.handle} 的三维展厅，陈列 Fufu 毛绒、角色手办、${rogExhibitCount} 件 RO姬 × 初音未来联名硬件和日常设备。`;
 export const metadata: Metadata = {
   title,
   description,
@@ -26,7 +32,7 @@ export const metadata: Metadata = {
     images: [absoluteSiteUrl(posterPath("astral-miku"))],
   },
 };
-export default function HardwareMuseum() {
+export default function ModelMuseum() {
   return (
     <main id="main-content" className={styles.museum}>
       <div className="section-shell">
@@ -37,11 +43,26 @@ export default function HardwareMuseum() {
         </nav>
         <header className={styles.intro}>
           <h1>
-            硬件 <span>3D</span> 收藏馆
+            <span>3D</span> 收藏馆
           </h1>
-          <p>我的 {hardwareExhibits.length} 件硬件收藏。</p>
+          <p>
+            {collectibleRooms
+              .map(
+                (r) =>
+                  collectibleExhibits.filter((e) => e.room === r.id).length +
+                  (r.id === "fufu" ? " 只 Fufu" : " 件手办"),
+              )
+              .join("、")}
+            ，还有我的 {hardwareExhibits.length} 件硬件。
+          </p>
         </header>
         <nav className={styles.index} aria-label="展柜目录">
+          {collectibleRooms.map((r) => (
+            <a key={r.id} href={"#" + r.id}>
+              {r.name}
+              <small>{collectibleExhibits.filter((e) => e.room === r.id).length}</small>
+            </a>
+          ))}
           {rooms.map((r) => (
             <a key={r.id} href={"#" + r.id}>
               {r.name}{" "}
@@ -49,6 +70,34 @@ export default function HardwareMuseum() {
             </a>
           ))}
         </nav>
+        {collectibleRooms.map((r) => (
+          <section key={r.id} id={r.id} className={styles.room}>
+            <header className={styles.roomTitle}>
+              <h2>{r.name}</h2>
+            </header>
+            <div className={styles.toyGrid}>
+              {collectibleExhibits
+                .filter((e) => e.room === r.id)
+                .map((item) => (
+                  <CollectionLink
+                    href={collectiblePath(item.id)}
+                    key={item.id}
+                    className={styles.toyTile}
+                  >
+                    <span className={styles.toyPhoto}>
+                      <ModelImage
+                        slug={collectibleAssetKey(item.id)}
+                        alt=""
+                        sizes="(max-width: 680px) 46vw, (max-width: 980px) 29vw, 255px"
+                        loading="lazy"
+                      />
+                    </span>
+                    <strong>{item.name}</strong>
+                  </CollectionLink>
+                ))}
+            </div>
+          </section>
+        ))}
         {rooms.map((r) => {
           const entries = hardwareExhibits.filter((e) => e.group === r.id);
           return (

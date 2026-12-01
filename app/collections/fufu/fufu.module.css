@@ -688,3 +688,13 @@
     box-shadow: 0 12px 25px rgb(40 29 65 / 12%);
   }
 }
+
+.modelLink {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--accent-deep);
+  text-underline-offset: 0.25em;
+}

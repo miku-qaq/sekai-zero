@@ -1,3 +1,9 @@
+import { CollectibleDisplay } from "../collectible-display";
+import {
+  collectibleAssetKey,
+  collectibleExhibits,
+  collectiblePath,
+} from "@/content/collectible-exhibits";
 import { FanDetail } from "../../devices/astral-miku/fan-detail";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -20,30 +26,45 @@ type Props = { params: Promise<{ slug: string }> };
 export const dynamic = "force-static";
 const exhibits = hardwareExhibits.filter((e) => e.id !== "astral-miku");
 export function generateStaticParams() {
-  return exhibits.map((e) => ({ slug: e.id }));
+  return [...exhibits, ...collectibleExhibits].map((e) => ({ slug: e.id }));
 }
 async function getExhibit({ params }: Props) {
   const { slug } = await params;
-  const exhibit = exhibits.find((e) => e.id === slug);
-  if (!exhibit) notFound();
-  return exhibit;
+  const item =
+    collectibleExhibits.find((e) => e.id === slug) ??
+    exhibits.find((e) => e.id === slug);
+  if (!item) notFound();
+  return item;
 }
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const e = await getExhibit(props);
-  const title = e.name + " · 3D 展柜";
+  const item = await getExhibit(props);
+  const collectible = "room" in item;
+  const title = item.name + " · 3D 展柜";
+  const description = collectible
+    ? [item.name, item.maker, "Mirena 的三维收藏"].join(" · ")
+    : item.detail;
   return {
     title,
-    description: e.detail,
-    alternates: { canonical: absoluteSiteUrl(exhibitPath(e.id)) },
+    description,
+    alternates: {
+      canonical: absoluteSiteUrl(
+        collectible ? collectiblePath(item.id) : exhibitPath(item.id),
+      ),
+    },
     openGraph: {
       title,
-      description: e.detail,
-      images: [absoluteSiteUrl(posterPath(e.id))],
+      description,
+      images: [
+        absoluteSiteUrl(
+          posterPath(collectible ? collectibleAssetKey(item.id) : item.id),
+        ),
+      ],
     },
   };
 }
 export default async function ModelPage(props: Props) {
   const e = await getExhibit(props);
+  if ("room" in e) return <CollectibleDisplay item={e} />;
   const triggerDetail =
     e.group === "controllers" ? sitePath(`/models/${e.id}-trigger-detail.webp`) : null;
   const room = rooms.find((r) => r.id === e.group)!;

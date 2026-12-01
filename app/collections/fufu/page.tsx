@@ -7,6 +7,7 @@ import { absoluteSiteUrl } from "@/lib/site-url";
 import { JourneyNavigation } from "../../components/journey-navigation";
 import { PageMasthead } from "../../components/page-masthead";
 import { SiteFooter } from "../../components/site-footer";
+import { CollectionLink } from "../collection-link";
 import { CollectionCredit } from "../collection-credit";
 import { CollectionNavigation } from "../collection-navigation";
 import styles from "./fufu.module.css";
@@ -102,7 +103,13 @@ export default function CollectionsFufuPage() {
             <div className={styles.largeCopy}>
               <span>THE BIG ONE / MIKU FUFU</span>
               <h3 id={`${largeFufu.id}-title`}>{largeFufu.title}</h3>
-              <p>毛绒小队里的大个子。</p>
+              <CollectionLink
+                className={styles.modelLink}
+                href={`/collections/models/${largeFufu.id}/`}
+                aria-label="大 Fufu 的三维模型"
+              >
+                看 3D
+              </CollectionLink>
             </div>
           </article>
         ) : null}
@@ -152,6 +159,13 @@ export default function CollectionsFufuPage() {
                   <div className={styles.fufuBody}>
                     <p>ZODIAC / {entry.zodiac}</p>
                     <h3 id={titleId}>{entry.title}</h3>
+                    <CollectionLink
+                      className={styles.modelLink}
+                      href={`/collections/models/${entry.id}/`}
+                      aria-label={entry.motif + "年 Fufu 的三维模型"}
+                    >
+                      看 3D
+                    </CollectionLink>
                   </div>
                 </article>
               </li>
