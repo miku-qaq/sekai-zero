@@ -12,6 +12,7 @@ import {
 } from "@/lib/character-channel";
 import { sitePath } from "@/lib/site-path";
 import styles from "./favorite-channels.module.css";
+import { AlbumScene } from "./album-scene";
 import { CharacterAlbum } from "./character-album";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
@@ -119,7 +120,11 @@ export function FavoriteChannels() {
 
   return (
     <div className={styles.gallery}>
-      <div className={styles.spotlight} data-direction={transition?.direction}>
+      <div
+        className={styles.spotlight}
+        data-direction={transition?.direction}
+        data-character={active.id}
+      >
         <a
           className={styles.artwork}
           href={sitePath(active.image)}
@@ -184,20 +189,10 @@ export function FavoriteChannels() {
                   aria-pressed={selected}
                   onClick={() => selectChannel(channel.id)}
                 >
-                  <Image
-                    className={styles.thumbnail}
-                    src={sitePath(channel.image)}
-                    alt=""
-                    width={1024}
-                    height={1536}
-                    sizes="52px"
-                  />
-                  <span className={styles.optionName}>
-                    <strong>{channel.name}</strong>
-                    <span className={styles.selected} aria-hidden="true">
-                      {selected ? "✓" : ""}
-                    </span>
+                  <span className={styles.thumbnail} aria-hidden="true">
+                    <AlbumScene character={channel.id} sizes="220px" />
                   </span>
+                  <span className={styles.optionName}>{channel.name}</span>
                 </button>
               );
             })}

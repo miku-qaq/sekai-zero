@@ -3,7 +3,7 @@ import { Instrument_Serif } from "next/font/google";
 import { publicProfile } from "@/content/profile";
 import { favoriteChannels, rooftopCover } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
-import { CoverArtbook } from "./components/cover-artbook";
+import { CoverArtbook, CoverRadio } from "./components/cover-artbook";
 import { CurrentBroadcast } from "./components/current-broadcast";
 import { DimensionalGacha } from "./components/dimensional-gacha";
 import { ShareButton } from "./components/share-button";
@@ -21,6 +21,32 @@ const signature = Instrument_Serif({
   fallback: ["Georgia", "serif"],
 });
 
+function RooftopPrint({
+  className,
+  main = false,
+}: {
+  className?: string;
+  main?: boolean;
+}) {
+  return (
+    <picture className={className} data-sheet={main ? "group" : undefined}>
+      <source
+        srcSet={`${sitePath(rooftopCover.smallSrc)} 800w, ${sitePath(rooftopCover.src)} ${rooftopCover.width}w`}
+        sizes="(max-width: 720px) 100vw, (max-width: 1440px) 94vw, 1360px"
+      />
+      <Image
+        src={sitePath(rooftopCover.src)}
+        alt={main ? rooftopCover.alt : ""}
+        width={rooftopCover.width}
+        height={rooftopCover.height}
+        loading={main ? "eager" : "lazy"}
+        fetchPriority={main ? "high" : undefined}
+        unoptimized
+      />
+    </picture>
+  );
+}
+
 // The homepage has no request-time data. Declaring the contract explicitly
 // keeps Vinext's conservative static analyzer from skipping Pages export.
 export const dynamic = "force-static";
@@ -31,22 +57,13 @@ export default function Home() {
       <section id="top" className={styles.cover} aria-labelledby="hero-title">
         <div className={`section-shell ${styles.spread}`}>
           <CoverArtbook>
-            <div className={styles.sheets}>
-              <picture className={styles.groupSheet} data-sheet="group">
-                <source
-                  srcSet={`${sitePath(rooftopCover.smallSrc)} 800w, ${sitePath(rooftopCover.src)} ${rooftopCover.width}w`}
-                  sizes="(max-width: 720px) 100vw, (max-width: 1440px) 94vw, 1360px"
-                />
-                <Image
-                  src={sitePath(rooftopCover.src)}
-                  alt={rooftopCover.alt}
-                  width={rooftopCover.width}
-                  height={rooftopCover.height}
-                  loading="eager"
-                  fetchPriority="high"
-                  unoptimized
-                />
-              </picture>
+            <div className={styles.sheets} data-ambient-motion="">
+              <RooftopPrint className={styles.groupSheet} main />
+              <span className={styles.breeze} aria-hidden="true">
+                <span className={styles.scoreLeaf}>
+                  <RooftopPrint />
+                </span>
+              </span>
               {favoriteChannels.map((channel) => (
                 <div
                   className={styles.characterSheet}
@@ -90,18 +107,29 @@ export default function Home() {
               </div>
               <fieldset className={styles.bookmarks}>
                 <legend>切换封面插画</legend>
-                <label>
-                  <input type="radio" name="home-cover" value="group" defaultChecked />
+                <label htmlFor="home-cover-group">
+                  <CoverRadio value="group" />
                   <span className={styles.bookmark}>
-                    <i aria-hidden="true" className={styles.groupSwatch} />
+                    <span aria-hidden="true" className={styles.frame}>
+                      <RooftopPrint />
+                    </span>
                     合照
                   </span>
                 </label>
                 {favoriteChannels.map((channel) => (
-                  <label key={channel.id}>
-                    <input type="radio" name="home-cover" value={channel.id} />
+                  <label key={channel.id} htmlFor={`home-cover-${channel.id}`}>
+                    <CoverRadio value={channel.id} />
                     <span className={styles.bookmark} data-character={channel.id}>
-                      <i aria-hidden="true" />
+                      <span aria-hidden="true" className={styles.frame}>
+                        <Image
+                          src={sitePath(`/artwork/stamps/${channel.id}.webp`)}
+                          alt=""
+                          width={144}
+                          height={144}
+                          loading="lazy"
+                          unoptimized
+                        />
+                      </span>
                       {channel.name}
                     </span>
                   </label>

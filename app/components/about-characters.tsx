@@ -11,6 +11,7 @@ import {
   type ChannelId,
 } from "@/lib/character-channel";
 import { sitePath } from "@/lib/site-path";
+import { AlbumScene } from "./album-scene";
 import { CharacterAlbum } from "./character-album";
 import styles from "./about-characters.module.css";
 
@@ -57,6 +58,12 @@ export function AboutCharacters() {
                 width={1024}
                 height={1536}
                 sizes="(max-width: 620px) 65vw, (max-width: 1200px) 32vw, 395px"
+              />
+            </span>
+            <span className={styles.scene} aria-hidden="true">
+              <AlbumScene
+                character={character.id}
+                sizes="(max-width: 620px) 80vw, 360px"
               />
             </span>
             <h3>{character.name}</h3>

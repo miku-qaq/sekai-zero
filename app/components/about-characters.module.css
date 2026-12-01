@@ -6,97 +6,74 @@
 }
 
 .print {
-  --paper: #d6ece4;
-  --ink: #22564c;
+  --paper: #e7f3eb;
+  --ink: #244c45;
   position: relative;
-  display: grid;
-  align-content: end;
+  display: block;
   isolation: isolate;
-  overflow: hidden;
   min-width: 0;
-  aspect-ratio: 4 / 5;
+  padding: 6px;
+  background: var(--surface);
   color: var(--ink);
-  background: var(--paper);
-  border-radius: 5px 30px 5px 5px;
+  border: 1px solid var(--border);
+  box-shadow: 2px 3px 0 var(--paper);
   text-decoration: none;
 }
 .print[data-portrait="elaina"] {
-  --paper: #e5e0ef;
-  --ink: #50435e;
-  margin-top: clamp(12px, 2.3vw, 32px);
+  --paper: #eee7f4;
+  --ink: #51415f;
+  margin-top: clamp(10px, 1.8vw, 24px);
 }
 .print[data-portrait="bocchi"] {
-  --paper: #f6e1e4;
-  --ink: #713b52;
+  --paper: #f8e8ea;
+  --ink: #713d50;
 }
-:global([data-theme="dark"]) .print {
-  --paper: #253e3b;
-  --ink: #ddf3eb;
-}
-:global([data-theme="dark"]) .print[data-portrait="elaina"] {
-  --paper: #383343;
-  --ink: #f0e9fa;
-}
-:global([data-theme="dark"]) .print[data-portrait="bocchi"] {
-  --paper: #49323c;
-  --ink: #f9e6ee;
-}
-.art {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+.art,
+.scene {
+  display: block;
   overflow: hidden;
 }
-.art img {
+.art {
+  aspect-ratio: 1.12;
+}
+.art img,
+.scene img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 23%;
+  object-position: 50% 21%;
 }
-.art::after {
-  content: "";
-  position: absolute;
-  inset: 48% 0 0;
-  background: linear-gradient(
-    to top,
-    var(--paper) 3%,
-    color-mix(in srgb, var(--paper) 91%, transparent) 18%,
-    transparent 78%
-  );
+.print[data-portrait="elaina"] .art img {
+  object-position: 50% 28%;
+}
+.scene {
+  margin-top: 4px;
+  aspect-ratio: 3;
+}
+.scene img {
+  object-position: center;
 }
 .print h3 {
-  margin: 0;
-  padding: 0 clamp(17px, 2.2vw, 31px) clamp(14px, 1.8vw, 24px);
-  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
-  font-size: clamp(22px, 2.4vw, 37px);
-  line-height: 1.25;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-}
-.print::after {
-  content: "";
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 26px;
-  aspect-ratio: 1;
-  background: linear-gradient(
-    135deg,
-    transparent 48%,
-    var(--paper) 50%,
-    color-mix(in srgb, var(--ink) 22%, var(--paper)) 76%,
-    var(--background) 78%
-  );
-  transform: scale(0);
-  transform-origin: 100% 100%;
+  z-index: 1;
+  left: 6px;
+  bottom: calc(6px + (100% - 20px) * 0.27);
+  margin: 0;
+  padding: 6px 17px 6px 10px;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 100%, 0 100%);
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    650 clamp(20px, 2vw, 32px)/1.15 "Songti SC",
+    "STSong",
+    "Noto Serif CJK SC",
+    serif;
+  letter-spacing: 0.04em;
 }
 .print:focus-visible {
   outline: 3px solid var(--accent-deep);
   outline-offset: 4px;
-}
-.print:focus-visible::after {
-  transform: scale(1);
 }
 
 @media (max-width: 620px) {
@@ -105,50 +82,56 @@
     gap: 10px;
   }
   .print {
-    aspect-ratio: 2.7;
-    min-height: 104px;
-    border-radius: 4px 22px 4px 4px;
-    align-content: center;
-    justify-items: end;
+    display: grid;
+    grid-template-columns: 25% 1fr;
+    gap: 4px;
+    padding: 4px;
   }
   .print[data-portrait="elaina"] {
     margin-top: 0;
   }
-  .art {
-    width: 71%;
+  .art,
+  .scene {
+    aspect-ratio: auto;
+    height: clamp(100px, 26vw, 143px);
   }
   .art img {
-    object-position: 50% 10%;
+    object-position: center 13%;
   }
-  .print[data-portrait="elaina"] img {
-    object-position: 50% 18%;
+  .print[data-portrait="elaina"] .art img {
+    object-position: center 18%;
   }
-  .art::after {
-    inset: 0 -1px 0 56%;
-    background: linear-gradient(to right, transparent, var(--paper) 94%);
+  .scene {
+    margin: 0;
   }
   .print h3 {
-    width: 42%;
-    padding: 0 10px;
-    text-align: center;
-    font-size: clamp(22px, 6vw, 33px);
+    left: 4px;
+    bottom: 4px;
+    max-width: 80%;
+    padding: 4px 14px 4px 6px;
+    font-size: clamp(19px, 4.7vw, 24px);
   }
 }
+
 @media (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="off"])) .print .art:global(.scene-enter) {
-    animation: ink-in 480ms cubic-bezier(0.19, 0.74, 0.24, 1) backwards;
+  :global(html:not([data-motion="off"])) .art:global(.scene-enter) + .scene {
+    animation: panel-wipe 520ms cubic-bezier(0.18, 0.74, 0.24, 1) backwards;
   }
-  :global(html:not([data-motion="off"])) .print:nth-child(2) .art:global(.scene-enter) {
+  :global(html:not([data-motion="off"]))
+    .print:nth-child(2)
+    .art:global(.scene-enter)
+    + .scene {
     animation-delay: 55ms;
   }
-  :global(html:not([data-motion="off"])) .print:nth-child(3) .art:global(.scene-enter) {
+  :global(html:not([data-motion="off"]))
+    .print:nth-child(3)
+    .art:global(.scene-enter)
+    + .scene {
     animation-delay: 100ms;
   }
-
   :global(html:not([data-motion="off"])) .print,
-  :global(html:not([data-motion="off"])) .print img,
-  :global(html:not([data-motion="off"])) .print::after {
-    transition: transform 380ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  :global(html:not([data-motion="off"])) .art img {
+    transition: transform 300ms cubic-bezier(0.2, 0.75, 0.25, 1);
   }
   :global(html:not([data-motion="off"])) .print:active {
     transform: scale(0.985);
@@ -156,23 +139,17 @@
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   :global(html:not([data-motion="off"])) .print:hover {
-    transform: translateY(-4px);
+    transform: translateY(-4px) rotate(-0.65deg);
   }
-  :global(html:not([data-motion="off"])) .print:is(:hover, :focus-visible) img {
-    transform: scale(1.04);
-  }
-  :global(html:not([data-motion="off"])) .print:hover::after {
-    transform: scale(1);
+  :global(html:not([data-motion="off"])) .print:hover .art img {
+    transform: scale(1.035);
   }
 }
-
-@keyframes ink-in {
+@keyframes panel-wipe {
   from {
-    opacity: 0.6;
-    clip-path: inset(0 24% 0 0 round 0 30px 0 0);
+    clip-path: polygon(0 0, 8% 0, 0 100%, 0 100%);
   }
   to {
-    opacity: 1;
-    clip-path: inset(0);
+    clip-path: polygon(0 0, 110% 0, 100% 100%, 0 100%);
   }
 }

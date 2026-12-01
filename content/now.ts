@@ -4,6 +4,8 @@ export type CurrentSignal = {
   status: "学习笔记" | "游戏平台" | "常用网站";
   title: string;
   copy: string;
+  compactTitle: string;
+  illustration: string;
   href: string;
   action: string;
   tone: "blue" | "mint" | "violet";
@@ -28,6 +30,8 @@ export const currentBroadcast = {
       code: "01",
       status: "学习笔记",
       title: "大模型分布式训练系统",
+      compactTitle: "分布式训练",
+      illustration: "/artwork/clubroom/study.webp",
       copy: "从多维并行到 MoE，沿着源码与实验继续深入。",
       href: "/study/#distributed-training-transformer-tp",
       action: "阅读笔记",
@@ -37,6 +41,8 @@ export const currentBroadcast = {
       code: "02",
       status: "游戏平台",
       title: "Nintendo Switch · Steam",
+      compactTitle: "游戏收藏",
+      illustration: "/artwork/clubroom/play.webp",
       copy: "Steam 游戏已收进收藏馆。",
       href: "/collections/games/",
       action: "逛游戏收藏",
@@ -46,6 +52,8 @@ export const currentBroadcast = {
       code: "03",
       status: "常用网站",
       title: "哔哩哔哩",
+      compactTitle: "哔哩哔哩",
+      illustration: "/artwork/clubroom/screen.webp",
       copy: "我最喜欢的视频平台。",
       href: "/links/#route-bilibili",
       action: "打开导航终端",

@@ -5,13 +5,28 @@
    original homepage stylesheet. They intentionally reuse global design tokens.
    -------------------------------------------------------------------------- */
 
-.desktop-navigation a[aria-current="page"] {
+.desktop-navigation a::after {
+  position: absolute;
+  right: 10px;
+  bottom: 7px;
+  left: 10px;
+  height: 2px;
+  content: "";
+  background: var(--accent-deep);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.desktop-navigation a:is(:hover, :focus-visible, [aria-current="page"]) {
   color: var(--foreground);
   background: transparent;
-  text-decoration: underline;
-  text-decoration-color: var(--accent-deep);
-  text-underline-offset: 7px;
-  text-decoration-thickness: 2px;
+}
+.desktop-navigation a:is(:hover, :focus-visible, [aria-current="page"])::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .desktop-navigation a::after {
+    transition: transform 200ms ease-out;
+  }
 }
 
 .mobile-navigation a[aria-current="page"] {

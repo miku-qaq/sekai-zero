@@ -1,114 +1,128 @@
 .lightbox {
-  width: min(1080px, calc(100vw - 48px));
+  --film: #171d25;
+  --perforation: #87919c;
+  --light: #f5f5ef;
+  width: min(1100px, calc(100vw - 48px));
   max-width: none;
   max-height: calc(100dvh - 40px);
   margin: auto;
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--border-strong);
-  border-radius: 28px;
+  border: 1px solid rgb(255 255 255 / 17%);
+  border-radius: 5px;
   color: var(--foreground);
   background: var(--surface);
-  box-shadow: 0 40px 120px rgb(18 12 40 / 28%);
+  box-shadow: 0 25px 95px rgb(12 15 24 / 40%);
 }
 .lightbox::backdrop {
-  background: rgb(24 19 39 / 55%);
-  backdrop-filter: blur(14px);
+  background: rgb(18 19 29 / 69%);
+  backdrop-filter: blur(7px);
 }
 .topline {
   position: sticky;
-  z-index: 2;
+  z-index: 3;
   top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 12px 18px 12px 28px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-.topline > span {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--foreground);
-  font-size: 14px;
-  font-weight: 650;
+  gap: 16px;
+  padding: 3px 8px 3px 22px;
+  background: var(--film);
+  color: var(--light);
 }
 .pageCount {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   font:
-    500 12px/1 var(--font-geist-mono),
+    450 0.875rem/1.4 var(--font-geist-mono),
     monospace;
-  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  color: #c6cbd3;
+}
+.pageCount strong {
+  color: white;
 }
 .close {
   display: grid;
   width: 44px;
   height: 44px;
-  flex: none;
   place-items: center;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--foreground);
+  background: transparent;
+  color: var(--light);
   cursor: pointer;
-  transition:
-    background 180ms,
-    transform 180ms;
 }
 .close svg {
-  width: 18px;
+  width: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1.6;
   stroke-linecap: round;
 }
 .spread {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  grid-template-columns: minmax(0, 1.8fr) minmax(255px, 0.85fr);
 }
 .visual {
+  position: relative;
   min-width: 0;
-  padding: 20px;
-  border-right: 1px solid var(--border);
-  background: color-mix(in srgb, var(--accent-soft) 20%, var(--surface-muted));
+  padding: 0 14px 14px;
+  background: var(--film);
 }
 .stage {
+  --travel: 100%;
+  --track: 15px;
   position: relative;
   isolation: isolate;
-  height: clamp(280px, 59dvh, 620px);
-  perspective: 1000px;
-  --binding: left center;
-  --fold: -68deg;
-  --arrive: 4%;
+  height: clamp(280px, 58dvh, 615px);
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background:
-    radial-gradient(ellipse at 10% 10%, var(--accent-soft), transparent 60%),
-    radial-gradient(ellipse at 100% 100%, var(--violet-soft), transparent 60%),
-    var(--surface);
+  border-block: 1px solid #414753;
+  background: #202832;
+  touch-action: pan-y pinch-zoom;
+}
+.stage::before,
+.stage::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset-inline: -20px;
+  height: 8px;
+  border-block: 2px solid var(--film);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--film) 0 7px,
+    var(--perforation) 7px 13px,
+    var(--film) 13px 15px
+  );
+  pointer-events: none;
+}
+.stage::before {
+  top: 0;
+}
+.stage::after {
+  bottom: 0;
 }
 .stage[data-direction="previous"] {
-  --binding: right center;
-  --fold: 68deg;
-  --arrive: -4%;
+  --travel: -100%;
+  --track: -15px;
 }
 .imageScene {
-  position: relative;
   display: grid;
+  position: relative;
+  isolation: isolate;
   width: 100%;
   height: 100%;
   place-items: center;
-  padding: 20px;
+  padding: 18px 12px;
 }
 .previousScene {
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: var(--surface);
-  transform-origin: var(--binding);
+  background: #202832;
   pointer-events: none;
 }
 :global(html[data-motion="off"]) .previousScene {
@@ -126,9 +140,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: blur(36px);
-  opacity: 0.17;
-  transform: scale(1.1);
+  filter: blur(32px);
+  opacity: 0.23;
   pointer-events: none;
 }
 .artwork {
@@ -139,15 +152,14 @@
   max-height: 100%;
   min-height: 0;
   object-fit: contain;
-  border-radius: 10px;
-  box-shadow: 0 12px 28px rgb(33 21 55 / 12%);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 22%);
 }
 .pageRail {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(3px, 1.2vw, 15px);
-  margin-top: 12px;
+  gap: clamp(3px, 1.4vw, 18px);
+  padding-top: 12px;
 }
 .pageButton {
   display: grid;
@@ -156,9 +168,12 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: transparent;
-  color: var(--foreground);
+  color: var(--light);
   cursor: pointer;
+}
+.pageButton,
+.filmstrip button {
+  background: transparent;
 }
 .pageButton span {
   width: 10px;
@@ -171,47 +186,37 @@
   transform: rotate(-135deg);
 }
 .pageButton[aria-disabled="true"] {
-  color: var(--border-strong);
+  color: #727987;
   cursor: default;
-}
-.pageButton[aria-disabled="false"]:hover {
-  background: var(--accent-soft);
 }
 .filmstrip {
   display: flex;
   justify-content: center;
-  gap: 9px;
+  gap: 5px;
   min-width: 0;
 }
 .filmstrip button {
-  position: relative;
   display: grid;
-  width: 54px;
-  height: 68px;
-  flex: 0 1 54px;
+  width: 49px;
+  height: 56px;
+  min-width: 0;
+  flex: 0 1 49px;
   overflow: hidden;
-  padding: 3px;
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--foreground);
-  opacity: 0.62;
+  padding: 2px;
+  border: 1px solid #5c636e;
+  border-radius: 2px;
+  opacity: 0.68;
   cursor: pointer;
-  transition:
-    opacity 180ms,
-    translate 180ms,
-    border-color 180ms;
 }
 .filmstrip img {
   width: 100%;
   height: 100%;
   min-height: 0;
   object-fit: cover;
-  border-radius: 5px;
 }
 .filmstrip button[aria-pressed="true"] {
-  border-color: var(--accent-deep);
-  box-shadow: 0 0 0 1px var(--accent-deep);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
   opacity: 1;
 }
 .details {
@@ -219,104 +224,112 @@
   min-width: 0;
   flex-direction: column;
   justify-content: center;
-  padding: clamp(24px, 4vw, 44px);
-  background:
-    radial-gradient(
-      ellipse at 100% 0%,
-      color-mix(in srgb, var(--pink) 9%, transparent),
-      transparent 60%
-    ),
-    var(--surface);
+  padding: clamp(22px, 3vw, 42px);
+  background: var(--surface);
 }
 .heading h2 {
-  margin: 0 0 12px;
-  font-size: clamp(24px, 2.5vw, 34px);
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  line-height: 1.4;
+  margin: 0 0 10px;
+  font:
+    650 clamp(1.55rem, 2.4vw, 2.2rem)/1.35 "Songti SC",
+    "STSong",
+    "Noto Serif CJK SC",
+    serif;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 .heading p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
-.credit {
-  margin-top: 26px;
+.credit,
+.story {
   border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 12px;
+  font-size: 0.875rem;
 }
-.credit summary {
+.credit {
+  margin-top: 24px;
+}
+.story {
+  margin-top: 12px;
+}
+.credit summary,
+.story summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   min-height: 44px;
-  align-content: center;
+  gap: 12px;
   cursor: pointer;
   list-style: none;
 }
-.credit summary::-webkit-details-marker {
+.credit summary::-webkit-details-marker,
+.story summary::-webkit-details-marker {
   display: none;
 }
-.credit summary:hover,
-.credit[open] summary {
-  color: var(--accent-deep);
+.credit summary::after,
+.story summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 4px;
+  border-inline-end: 1px solid currentColor;
+  border-block-end: 1px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
 }
-.credit > div {
-  padding-bottom: 8px;
+.credit[open] summary::after,
+.story[open] summary::after {
+  transform: rotate(225deg);
 }
-.credit p {
-  margin: 0 0 8px;
-  font-size: 11px;
+.credit > div,
+.storyPage {
+  padding-block: 2px 10px;
+}
+.credit p,
+.storyPage p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
   line-height: 1.7;
+}
+.storyPage p {
+  white-space: pre-wrap;
 }
 .credit a {
   display: inline-flex;
-  min-height: 32px;
+  min-height: 36px;
   align-items: center;
-  border-bottom: 1px solid var(--border-strong);
   color: var(--accent-deep);
-  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.story {
-  margin-top: 24px;
-  border-top: 1px solid var(--border);
-  font-size: 12px;
-}
-.story summary {
-  min-height: 44px;
-  align-content: center;
-  cursor: pointer;
-}
-.storyPage {
-  padding: 8px 0;
-  color: var(--muted);
-  line-height: 1.9;
-}
-.storyPage p {
-  margin: 0;
-  white-space: pre-wrap;
-}
-.lightbox button:focus-visible,
-.lightbox a:focus-visible,
-.credit summary:focus-visible {
+.lightbox :is(button, a, summary):focus-visible {
   outline: 2px solid var(--accent-deep);
   outline-offset: 3px;
 }
+.visual button:focus-visible,
+.close:focus-visible {
+  outline-color: #bcefe7;
+}
 @media (hover: hover) {
-  .close:hover {
-    background: var(--accent-soft);
+  .close:hover,
+  .pageButton[aria-disabled="false"]:hover {
+    background: #303843;
   }
   .filmstrip button:hover {
     opacity: 1;
   }
+  .details summary:hover {
+    color: var(--accent-deep);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   :global(html:not([data-motion="off"])) .lightbox[open] {
-    animation: album-open 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: album-open 300ms cubic-bezier(0.19, 0.7, 0.3, 1) both;
   }
   :global(html:not([data-motion="off"])) .lightbox::backdrop {
-    animation: backdrop-in 300ms ease both;
+    animation: backdrop-in 250ms ease both;
   }
   :global(html:not([data-motion="off"]))
     .stage[data-turn="loading"]
@@ -326,24 +339,14 @@
   :global(html:not([data-motion="off"]))
     .stage[data-turn="turning"]
     .imageScene:last-child {
-    animation: sheet-arrive 400ms cubic-bezier(0.18, 0.65, 0.25, 1) both;
+    animation: film-in 395ms cubic-bezier(0.5, 0.03, 0.18, 1) both;
   }
   :global(html:not([data-motion="off"])) .stage[data-turn="turning"] .previousScene {
-    animation: sheet-fold 400ms cubic-bezier(0.36, 0.06, 0.52, 0.88) both;
+    animation: film-out 395ms cubic-bezier(0.5, 0.03, 0.18, 1) both;
   }
-  :global(html:not([data-motion="off"]))
-    .stage[data-turn="turning"]
-    .previousScene::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, #38554a3b, #fff8e938 45%, transparent);
-    animation: paper-shade 400ms ease both;
-  }
-  :global(html:not([data-motion="off"]))
-    .stage[data-direction="previous"]
-    .previousScene::after {
-    scale: -1 1;
+  :global(html:not([data-motion="off"])) .stage[data-turn="turning"]::before,
+  :global(html:not([data-motion="off"])) .stage[data-turn="turning"]::after {
+    animation: advance-track 395ms steps(6, end) both;
   }
   :global(html:not([data-motion="off"])) .heading {
     animation: caption-arrive 300ms ease-out;
@@ -358,21 +361,21 @@
 @keyframes album-open {
   from {
     opacity: 0;
-    transform: translateY(24px) scale(0.96);
+    transform: translateY(14px) scale(0.983);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 @keyframes album-close {
   from {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
   to {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: translateY(10px) scale(0.986);
   }
 }
 @keyframes backdrop-in {
@@ -383,39 +386,35 @@
     opacity: 1;
   }
 }
-@keyframes sheet-fold {
-  0% {
-    opacity: 1;
-    transform: rotateY(0);
-  }
-  42% {
-    opacity: 0.88;
-  }
-  100% {
-    opacity: 0;
-    transform: rotateY(var(--fold));
-  }
-}
-@keyframes sheet-arrive {
+@keyframes film-in {
   from {
-    transform: translateX(var(--arrive)) scale(0.985);
+    transform: translateX(var(--travel));
+  }
+  75% {
+    transform: translateX(calc(var(--travel) * -0.008));
   }
   to {
     transform: none;
   }
 }
-@keyframes paper-shade {
+@keyframes film-out {
   from {
-    opacity: 0;
+    transform: none;
   }
+  75%,
   to {
-    opacity: 1;
+    transform: translateX(calc(-1 * var(--travel)));
+  }
+}
+@keyframes advance-track {
+  to {
+    background-position-x: calc(-4 * var(--track));
   }
 }
 @keyframes caption-arrive {
   from {
-    opacity: 0.5;
-    translate: 0 5px;
+    opacity: 0.6;
+    translate: 0 4px;
   }
   to {
     opacity: 1;
@@ -424,46 +423,41 @@
 }
 @media (max-width: 700px) {
   .lightbox {
-    width: calc(100vw - 20px);
-    max-height: calc(100dvh - 24px);
-    border-radius: 22px;
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
   }
   .topline {
-    padding: 8px 12px 8px 18px;
+    padding: 1px 3px 0 14px;
   }
   .spread {
     grid-template-columns: 1fr;
   }
   .visual {
-    padding: 12px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
+    padding: 0 5px 8px;
   }
   .stage {
-    height: clamp(200px, 42dvh, 440px);
-    border-radius: 14px;
+    height: clamp(175px, 46dvh, 465px);
   }
   .imageScene {
-    padding: 12px;
+    padding: 13px 5px;
+  }
+  .pageRail {
+    padding-top: 8px;
   }
   .filmstrip {
     gap: 3px;
   }
   .filmstrip button {
-    width: 42px;
-    height: 50px;
-    flex-basis: 42px;
+    height: 47px;
   }
   .details {
-    padding: 20px;
+    padding: 16px 19px 8px;
   }
   .heading h2 {
-    font-size: 22px;
+    margin-bottom: 3px;
   }
-  .heading p {
-    font-size: 12px;
-  }
-  .credit {
-    margin-top: 14px;
+  .credit,
+  .story {
+    margin-top: 8px;
   }
 }

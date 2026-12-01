@@ -21,6 +21,7 @@
 .sheets {
   position: relative;
   isolation: isolate;
+  overflow: hidden;
   touch-action: pan-y pinch-zoom;
   width: 100%;
   aspect-ratio: 2.5;
@@ -108,7 +109,48 @@
   object-fit: cover;
 }
 .groupSheet img {
-  object-position: 50% 44%;
+  object-position: 50% 34%;
+}
+.breeze {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.scoreLeaf {
+  position: absolute;
+  width: clamp(32px, 6vw, 90px);
+  aspect-ratio: 144 / 105;
+  overflow: hidden;
+  clip-path: polygon(
+    43.7% 1.8%,
+    52% 10%,
+    63.5% 18%,
+    76% 25.8%,
+    88% 30%,
+    98.5% 30%,
+    91% 34.8%,
+    80% 42%,
+    70% 54%,
+    55% 83%,
+    42% 89%,
+    24% 92.4%,
+    1.5% 98%,
+    12% 83%,
+    22% 64%,
+    28.5% 44%,
+    36.5% 20%
+  );
+}
+/* One painted sheet of music already in the sky, sampled from the same cover. */
+.scoreLeaf img {
+  position: absolute;
+  max-width: none;
+  width: 1066.6667%;
+  height: 975.2381%;
+  left: -950%;
+  top: -127.619%;
 }
 .characterSheet {
   display: none;
@@ -169,13 +211,12 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: center;
-  gap: 0;
+  align-items: start;
+  gap: clamp(4px, 0.7vw, 11px);
   min-width: 0;
   min-inline-size: 0;
   margin: 0;
-  padding: 9px 0 2px;
-  border-bottom: 1px solid var(--home-rule);
+  padding: 12px 0 0;
   border: 0;
 }
 .bookmarks legend,
@@ -188,107 +229,192 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.bookmarks::before {
-  --slot: 0;
-  content: "";
-  position: absolute;
-  z-index: 0;
-  bottom: 3px;
-  left: 0;
-  width: 25%;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent 20%,
-    var(--accent-deep) 20% 80%,
-    transparent 80%
-  );
-  transform: translateX(calc(var(--slot) * 100%));
-}
-.bookmarks:has([value="miku"]:checked)::before {
-  --slot: 1;
-}
-.bookmarks:has([value="elaina"]:checked)::before {
-  --slot: 2;
-}
-.bookmarks:has([value="bocchi"]:checked)::before {
-  --slot: 3;
-}
 .bookmarks label {
   position: relative;
-  display: grid;
-  align-items: center;
-  min-height: 44px;
+  min-width: 0;
   cursor: pointer;
 }
-.bookmarks label .bookmark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 44px;
-  border-radius: 2px;
-  padding: 5px;
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.5;
+.bookmark {
+  --frame-tint: #bcece2;
+  --frame-ink: var(--accent-deep);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  min-height: 44px;
+  font-size: 0.89rem;
+  line-height: 1.4;
   white-space: nowrap;
+  color: var(--muted);
 }
-.bookmark i {
-  width: 9px;
-  height: 9px;
-  flex: none;
-  transform: skew(-12deg);
-  background: #21bea9;
+.bookmark[data-character="miku"] {
+  --frame-ink: #168577;
 }
-.bookmark[data-character="elaina"] i {
-  background: #a18dc9;
+.bookmark[data-character="elaina"] {
+  --frame-tint: #e1d5f0;
+  --frame-ink: #8466a4;
 }
-.bookmark[data-character="bocchi"] i {
-  background: #eb8aa6;
+.bookmark[data-character="bocchi"] {
+  --frame-tint: #f5d3df;
+  --frame-ink: #b05f86;
 }
-.bookmark .groupSwatch {
-  width: 13px;
+.frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: clamp(29px, 2.4vw, 36px);
+  border-radius: 2px;
   background: linear-gradient(
-    90deg,
-    #28bba9 0 31%,
-    transparent 31% 36%,
-    #a18dc9 36% 64%,
-    transparent 64% 69%,
-    #eb8aa6 69%
+    100deg,
+    var(--frame-tint),
+    color-mix(in srgb, var(--frame-tint) 35%, white)
   );
+  box-shadow: 0 1px 0 var(--home-rule);
 }
-.bookmarks label:hover > span {
+.frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 39%;
+}
+.bookmark[data-character] .frame img {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  object-fit: contain;
+  transform: translateY(-3px);
+}
+.bookmarks input:checked + .bookmark .frame {
+  box-shadow: 0 3px 0 var(--frame-ink);
+}
+.bookmarks input:checked + .bookmark {
+  font-weight: 670;
   color: var(--foreground);
 }
-.bookmarks input:checked + span {
+.bookmarks label:is(:hover, :focus-within) .bookmark {
   color: var(--foreground);
-  font-weight: 680;
 }
-.bookmarks input:focus-visible + span {
+.bookmarks input:focus-visible + .bookmark {
   outline: 2px solid var(--accent-deep);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="off"])) .characterSheet,
-  :global(html:not([data-motion="off"])) .groupSheet {
-    animation: open-cover 470ms cubic-bezier(0.19, 0.73, 0.2, 1);
+  :global(html:not([data-motion="off"]))
+    .artbook:has([value="group"]:checked)
+    .sheets[data-ambient-paused]
+    .breeze {
+    display: block;
+    animation: rooftop-gust 12s linear infinite both;
+    animation-play-state: var(--wind-state, running);
+  }
+  :global(html:not([data-motion="off"])) .scoreLeaf {
+    animation: score-flutter 12s linear infinite both;
+    animation-play-state: var(--wind-state, running);
+  }
+  .sheets[data-ambient-paused="true"] {
+    --wind-state: paused;
+  }
+  :global(html:not([data-motion="off"]))
+    .artbook[data-turn]
+    [data-sheet]:not([data-leaving]) {
+    z-index: 1;
+    animation: next-sheet 0.52s cubic-bezier(0.22, 0.73, 0.22, 1) both;
+  }
+  :global(html:not([data-motion="off"]))
+    .artbook[data-turn="previous"]
+    [data-sheet]:not([data-leaving]) {
+    animation-name: previous-sheet;
+  }
+  :global(html:not([data-motion="off"])) .artbook .sheets > [data-sheet][data-leaving] {
+    z-index: 0;
+    display: block;
+    pointer-events: none;
   }
   :global(html:not([data-motion="off"])) .coverSticker {
     animation: sticker-drop 570ms cubic-bezier(0.2, 0.8, 0.22, 1) both;
   }
-  :global(html:not([data-motion="off"])) .bookmarks::before {
-    transition: transform 350ms cubic-bezier(0.22, 0.73, 0.2, 1);
+  :global(html:not([data-motion="off"])) .frame {
+    transition:
+      transform 0.26s cubic-bezier(0.2, 0.8, 0.25, 1),
+      box-shadow 0.2s;
+  }
+  :global(html:not([data-motion="off"])) .bookmarks input:checked + .bookmark .frame {
+    transform: translateY(-2px);
   }
 }
-@keyframes open-cover {
+@keyframes rooftop-gust {
+  0%,
+  72%,
+  100% {
+    opacity: 0;
+    transform: translate3d(-12%, 90%, 0);
+  }
+  8% {
+    opacity: 1;
+    transform: translate3d(1%, 85%, 0);
+  }
+  21% {
+    opacity: 1;
+    transform: translate3d(25%, 76%, 0);
+  }
+  33% {
+    opacity: 1;
+    transform: translate3d(43%, 82%, 0);
+  }
+  43% {
+    opacity: 1;
+    transform: translate3d(59%, 74%, 0);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(80%, 79%, 0);
+  }
+  67% {
+    opacity: 1;
+    transform: translate3d(103%, 66%, 0);
+  }
+  70% {
+    opacity: 0;
+    transform: translate3d(110%, 63%, 0);
+  }
+}
+@keyframes score-flutter {
+  0%,
+  100% {
+    transform: rotate(-16deg) skewY(-8deg) scale(0.55);
+  }
+  20% {
+    transform: rotate(12deg) skewY(8deg) scale(0.79);
+  }
+  33% {
+    transform: rotate(28deg) scale(0.9, 0.4);
+  }
+  44% {
+    transform: rotate(-16deg) skewX(-5deg) scale(1.05);
+  }
+  56% {
+    transform: rotate(-30deg) scale(1, 0.58);
+  }
+  70% {
+    transform: rotate(15deg) scale(0.72);
+  }
+}
+@keyframes next-sheet {
   from {
-    clip-path: polygon(0 0, 40% 0, 12% 100%, 0 100%);
-    transform: translateX(-3px);
+    clip-path: polygon(100% 0, 100% 0, 100% 100%, 111% 100%);
   }
   to {
-    clip-path: polygon(0 0, 128% 0, 100% 100%, 0 100%);
-    transform: none;
+    clip-path: polygon(-11% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+@keyframes previous-sheet {
+  from {
+    clip-path: polygon(0 0, 0 0, -11% 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 111% 0, 100% 100%, 0 100%);
   }
 }
 @keyframes sticker-drop {
@@ -446,13 +572,11 @@
     font-size: 0.93rem;
   }
   .bookmarks {
-    margin: 3px var(--page-gutter) 0;
+    margin: 10px var(--page-gutter) 0;
     padding-top: 0;
   }
-  .bookmarks label .bookmark {
-    gap: 5px;
-    font-size: 0.85rem;
-    padding-inline: 2px;
+  .bookmark {
+    font-size: 0.84rem;
   }
   .destinations {
     display: block;
@@ -475,10 +599,6 @@
   }
   .portals {
     gap: 7px;
-  }
-  .bookmark i {
-    width: 7px;
-    height: 7px;
   }
 }
 .favorites {

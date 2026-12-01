@@ -181,11 +181,9 @@ export function CollectionLightbox({
       }}
     >
       <div className={styles.topline}>
-        <span>
-          藏品画册{" "}
-          <span className={styles.pageCount}>
-            {index + 1} / {items.length}
-          </span>
+        <span className={styles.pageCount}>
+          <span className="sr-only">藏品画册，第 </span>
+          <strong>{index + 1}</strong> / {items.length}
         </span>
         <button
           className={styles.close}

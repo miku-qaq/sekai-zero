@@ -11,6 +11,12 @@ import styles from "./gallery.module.css";
 const PAGE_SIZE = 24;
 const URL_EVENT = "sekai-gallery-url";
 const itemsById = new Map(collectionItems.map((item) => [item.id, item]));
+const exhibitionArtwork = {
+  mint: "/artwork/interludes/miku.webp",
+  violet: "/artwork/interludes/elaina.webp",
+  pink: "/games/steam-1451940.webp",
+} as const;
+
 const rooms = [
   { id: "all", label: "全部" },
   { id: "anime", label: "动画" },
@@ -139,6 +145,34 @@ export function GalleryCatalog() {
 
   return (
     <div className={styles.gallery} data-catalog="gallery">
+      <div className={styles.exhibitions} role="group" aria-label="主题小展">
+        {collectionExhibitions.map((entry) => {
+          const active = exhibition?.id === entry.id;
+          return (
+            <button
+              key={entry.id}
+              className={styles.exhibition}
+              type="button"
+              data-tone={entry.tone}
+              aria-pressed={active}
+              onClick={() =>
+                updateUrl({ exhibit: active ? null : entry.id, item: null })
+              }
+            >
+              <span className={styles.exhibitionWindow}>
+                <Image
+                  src={sitePath(exhibitionArtwork[entry.tone])}
+                  alt=""
+                  fill
+                  sizes="(max-width: 700px) 32vw, 395px"
+                  unoptimized
+                />
+              </span>
+              <span className={styles.exhibitionName}>{entry.title}</span>
+            </button>
+          );
+        })}
+      </div>
       <div className={styles.controls}>
         <div
           ref={roomTabsRef}
@@ -166,7 +200,7 @@ export function GalleryCatalog() {
         >
           <label className={styles.searchField}>
             <span className="sr-only">搜索收藏画册</span>
-            <span aria-hidden="true">⌕</span>
+            <span aria-hidden="true" className={styles.searchIcon} />
             <input
               type="search"
               value={query}
@@ -175,22 +209,6 @@ export function GalleryCatalog() {
               }
               placeholder="搜索名称、角色或作品"
             />
-          </label>
-          <label className={styles.exhibitionField}>
-            <span className="sr-only">主题小展</span>
-            <select
-              value={exhibition?.id ?? ""}
-              onChange={(event) =>
-                updateUrl({ exhibit: event.target.value || null, item: null })
-              }
-            >
-              <option value="">全部主题</option>
-              {collectionExhibitions.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.title}
-                </option>
-              ))}
-            </select>
           </label>
           {hasFilters ? (
             <button className={styles.clear} type="button" onClick={resetFilters}>
@@ -202,7 +220,6 @@ export function GalleryCatalog() {
           <p role="status" aria-live="polite" aria-atomic="true">
             <strong>{visibleItems.length}</strong> / {filtered.length} 件
           </p>
-          {exhibition ? <span>{exhibition.title}</span> : null}
         </div>
       </div>
 
@@ -235,7 +252,6 @@ export function GalleryCatalog() {
           </ol>
           {remaining > 0 ? (
             <div className={styles.more}>
-              <span>还有 {remaining} 件</span>
               <button
                 className="button button-primary"
                 type="button"

@@ -4,12 +4,19 @@ import {
   useEffect,
   useRef,
   useSyncExternalStore,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { usePathname } from "next/navigation";
 import { siteConfig } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
 import { CharacterMark } from "./character-mark";
+
+const menuPrints = {
+  "--menu-miku-print": `url("${sitePath("/artwork/clubroom/study.webp")}")`,
+  "--menu-elaina-print": `url("${sitePath("/artwork/clubroom/screen.webp")}")`,
+  "--menu-bocchi-print": `url("${sitePath("/artwork/clubroom/play.webp")}")`,
+} as CSSProperties;
 
 const THEME_STORAGE_KEY = "sekai-theme";
 const THEME_CHANGE_EVENT = "sekai-theme-change";
@@ -252,29 +259,35 @@ export function SiteHeader() {
               id="mobile-navigation"
               className="mobile-navigation"
               aria-label="移动端导航"
+              style={menuPrints}
             >
-              {siteConfig.navigation.map((item) => (
+              <span className="menu-illustration" aria-hidden="true" />
+              <div className="menu-destinations">
+                {siteConfig.navigation.map((item) => (
+                  <a
+                    key={item.href}
+                    href={sitePath(item.href)}
+                    onClick={closeMenu}
+                    aria-current={
+                      isCurrentNavigationPath(currentPath, item.href)
+                        ? "page"
+                        : undefined
+                    }
+                  >
+                    {item.label}
+                  </a>
+                ))}
                 <a
-                  key={item.href}
-                  href={sitePath(item.href)}
+                  className="mobile-lab-link"
+                  href={sitePath("/infra/")}
                   onClick={closeMenu}
                   aria-current={
-                    isCurrentNavigationPath(currentPath, item.href) ? "page" : undefined
+                    isCurrentNavigationPath(currentPath, "/infra/") ? "page" : undefined
                   }
                 >
-                  {item.label}
+                  <strong>MIKU AI Infra Lab</strong>
                 </a>
-              ))}
-              <a
-                className="mobile-lab-link"
-                href={sitePath("/infra/")}
-                onClick={closeMenu}
-                aria-current={
-                  isCurrentNavigationPath(currentPath, "/infra/") ? "page" : undefined
-                }
-              >
-                <strong>MIKU AI Infra Lab</strong>
-              </a>
+              </div>
             </nav>
           </details>
         </div>

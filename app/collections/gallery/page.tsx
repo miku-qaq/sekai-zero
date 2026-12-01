@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { absoluteSiteUrl } from "@/lib/site-url";
 import { JourneyNavigation } from "../../components/journey-navigation";
-import { PageMasthead } from "../../components/page-masthead";
 import { SiteFooter } from "../../components/site-footer";
 import { CollectionLink } from "../collection-link";
 import { GalleryCatalog } from "./gallery-catalog";
@@ -23,20 +22,15 @@ export const metadata: Metadata = {
 export default function CollectionGalleryPage() {
   return (
     <main id="main-content" className="subpage-main">
-      <PageMasthead
-        currentHref="/collections/"
-        subpageLabel="画册"
-        animate={false}
-        title="收藏画册"
-        lead="把喜欢，一页页翻开。"
-      />
-      <section
-        className={`section-shell section-pad ${styles.archive}`}
-        aria-label="收藏画册"
-      >
-        <CollectionLink className={styles.backLink} href="/collections/">
-          收藏馆
-        </CollectionLink>
+      <header id="top" className={`section-shell ${styles.opening}`}>
+        <nav aria-label="当前位置" className={styles.breadcrumb}>
+          <CollectionLink href="/">首页</CollectionLink>
+          <span aria-hidden="true">/</span>
+          <CollectionLink href="/collections/">奇妙收藏馆</CollectionLink>
+        </nav>
+        <h1>收藏画册</h1>
+      </header>
+      <section className={`section-shell ${styles.archive}`} aria-label="收藏画册">
         <GalleryCatalog />
       </section>
       <JourneyNavigation currentHref="/collections/" />

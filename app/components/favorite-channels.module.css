@@ -2,198 +2,194 @@
   min-width: 0;
 }
 .spotlight {
+  --mat: color-mix(in srgb, var(--accent-soft) 35%, var(--surface));
+  --turn: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(135px, 0.75fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(122px, 0.87fr);
   align-items: center;
-  gap: clamp(16px, 3vw, 45px);
+  gap: clamp(14px, 2.7vw, 38px);
+}
+.spotlight[data-direction="previous"] {
+  --turn: -1;
 }
 .artwork {
   position: relative;
   display: block;
-  overflow: hidden;
   isolation: isolate;
-  border-radius: 5px;
-  background: var(--accent-soft);
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--foreground) 8%, transparent);
+  min-width: 0;
+  padding: clamp(5px, 0.8vw, 9px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow:
+    3px 3px var(--mat),
+    3px 4px var(--border-strong),
+    6px 6px var(--mat),
+    6px 7px var(--border),
+    0 8px 21px color-mix(in srgb, var(--foreground) 9%, transparent);
 }
 .artwork::after {
   content: "";
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 20px;
-  height: 20px;
-  background: linear-gradient(
-    135deg,
-    transparent 48%,
-    color-mix(in srgb, var(--accent-soft) 59%, white) 50% 69%,
-    white 95%
-  );
-  filter: drop-shadow(-1px -1px 1px rgb(20 34 40 / 20%));
+  z-index: 2;
+  top: -4px;
+  left: 10%;
+  width: clamp(26px, 5vw, 50px);
+  height: clamp(10px, 1.5vw, 17px);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 3px,
+      rgb(255 255 255 / 25%) 3px 4px
+    ),
+    color-mix(in srgb, var(--accent) 32%, #fffaf0);
+  opacity: 0.91;
+  transform: rotate(-7deg);
   pointer-events: none;
 }
 .portrait {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4/5;
+  aspect-ratio: 0.78;
   object-fit: cover;
-  object-position: 50% 27%;
-}
-.currentPortrait {
-  position: relative;
+  object-position: 50% 26%;
 }
 .currentPortrait[data-loading] {
   opacity: 0;
 }
 .previousPortrait {
   position: absolute;
-  inset: 0;
+  inset: clamp(5px, 0.8vw, 9px);
   pointer-events: none;
+  transform-origin: left center;
+}
+.spotlight[data-direction="previous"] .previousPortrait {
+  transform-origin: right center;
 }
 .side {
   min-width: 0;
 }
 .options {
   display: grid;
-  gap: clamp(0px, 0.5vw, 8px);
+  gap: clamp(5px, 0.85vw, 10px);
 }
 .option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 48px;
-  padding: 6px 0;
+  position: relative;
+  display: grid;
+  place-items: end start;
+  isolation: isolate;
+  width: 100%;
+  min-height: 49px;
+  aspect-ratio: 3;
   border: 0;
-  border-bottom: 1px solid var(--home-rule);
-  background: transparent;
-  color: var(--muted);
+  padding: 0;
+  background: var(--mat);
+  color: var(--foreground);
   text-align: left;
   cursor: pointer;
 }
-.option[aria-pressed="true"] {
-  color: var(--foreground);
-  border-bottom-color: var(--accent-deep);
-}
 .thumbnail {
-  display: block;
-  width: clamp(28px, 3.5vw, 48px);
-  height: auto;
-  aspect-ratio: 1;
-  flex: none;
-  border-radius: 50%;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+}
+.thumbnail img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  object-position: center 14%;
 }
 .optionName {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 1;
-  justify-content: space-between;
-}
-.optionName strong {
+  display: block;
+  max-width: 100%;
+  padding: 2px 12px 2px 5px;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 100%, 0 100%);
+  color: var(--foreground);
+  background: var(--surface);
+  font:
+    630 clamp(0.88rem, 1.15vw, 1.08rem)/1.5 "Songti SC",
+    "STSong",
+    "Noto Serif CJK SC",
+    serif;
   white-space: nowrap;
-  font-size: clamp(14px, 1.15vw, 19px);
-  font-weight: 550;
 }
-.option[aria-pressed="true"] strong {
-  font-weight: 700;
+.option[aria-pressed="true"] {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
 }
-.selected {
+.option[aria-pressed="true"] .optionName {
+  background: var(--accent-soft);
   color: var(--accent-deep);
-  font-size: 14px;
 }
 .program {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  margin-top: 10px;
+  margin-top: 5px;
   color: var(--accent-deep);
   text-underline-offset: 5px;
   text-decoration: underline;
-  font-size: 14px;
+  font-size: 0.9rem;
 }
 .artwork:focus-visible,
 .option:focus-visible,
 .program:focus-visible {
-  outline: 2px solid var(--accent-deep);
-  outline-offset: 3px;
+  outline: 3px solid var(--foreground);
+  outline-offset: 4px;
 }
+
 @media (max-width: 600px) {
   .spotlight {
-    grid-template-columns: minmax(0, 1.5fr) minmax(112px, 0.85fr);
-    gap: 12px;
+    grid-template-columns: minmax(0, 1.45fr) minmax(102px, 0.85fr);
+    gap: clamp(13px, 4vw, 23px);
   }
   .option {
-    gap: 5px;
+    aspect-ratio: 2.55;
   }
   .program {
-    margin-top: 3px;
+    margin: 0;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="off"])) .spotlight {
-    --page-direction: 1;
-  }
-  :global(html:not([data-motion="off"])) .spotlight[data-direction="previous"] {
-    --page-direction: -1;
+  :global(html:not([data-motion="off"])) .artwork[data-turning] .previousPortrait {
+    animation: turn-leaf 410ms cubic-bezier(0.31, 0.18, 0.26, 0.98) both;
   }
   :global(html:not([data-motion="off"])) .artwork[data-turning] .currentPortrait {
-    animation: page-in 410ms cubic-bezier(0.2, 0.67, 0.22, 1) both;
+    animation: under-leaf 410ms ease-out both;
   }
-  :global(html:not([data-motion="off"])) .artwork[data-turning] .previousPortrait {
-    animation: page-out 410ms ease-out both;
-  }
-  :global(html:not([data-motion="off"])) .option[aria-pressed="true"] .thumbnail {
-    animation: choose 350ms ease-out;
-  }
-  :global(html:not([data-motion="off"])) .artwork::after {
-    transition:
-      width 200ms ease,
-      height 200ms ease;
-  }
-  :global(html:not([data-motion="off"])) .artwork:is(:active, :focus-visible)::after {
-    width: 35px;
-    height: 35px;
+  :global(html:not([data-motion="off"])) .option[aria-pressed="true"] .optionName {
+    animation: tip-in 300ms cubic-bezier(0.2, 0.78, 0.3, 1);
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="off"])) .artwork:hover::after {
-    width: 35px;
-    height: 35px;
+  :global(html:not([data-motion="off"])) .option img {
+    transition: transform 300ms ease;
+  }
+  :global(html:not([data-motion="off"])) .option:hover img {
+    transform: scale(1.06);
   }
 }
-@keyframes page-in {
+@keyframes turn-leaf {
   from {
-    opacity: 0.35;
-    transform: translateX(calc(var(--page-direction) * 26px)) scale(1.05);
+    transform: perspective(720px) rotateY(0);
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.85;
   }
   to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes page-out {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
+    transform: perspective(720px) rotateY(calc(var(--turn) * 78deg));
     opacity: 0;
-    transform: translateX(calc(var(--page-direction) * -20px))
-      rotate(calc(var(--page-direction) * -1deg));
   }
 }
-@keyframes choose {
-  0% {
-    transform: scale(0.92);
+@keyframes under-leaf {
+  from {
+    filter: brightness(0.82);
   }
-  55% {
-    transform: scale(1.09) rotate(-6deg);
-  }
-  to {
-    transform: none;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0.5;
+    transform: translateX(-6px);
   }
 }

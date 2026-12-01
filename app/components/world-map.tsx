@@ -34,7 +34,7 @@ export function WorldMap() {
           <span>动画收藏</span>
         </a>
       </div>
-      <nav className={styles.routes} aria-label="站内目录">
+      <nav className={styles.routes} aria-label="站内目录" data-scene-reveal>
         {worldRoutes.map((route) => (
           <a className={styles.route} href={sitePath(route.href)} key={route.href}>
             <h3>{route.title}</h3>

@@ -4,15 +4,10 @@ import Image from "next/image";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { favoriteChannels } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
+import { AlbumScene, sceneDescriptions } from "./album-scene";
 import styles from "./page-masthead.module.css";
 
 type CharacterId = (typeof favoriteChannels)[number]["id"];
-
-const sceneDescriptions: Record<CharacterId, string> = {
-  miku: "窗边的音乐教室里，初音未来正给合成器接线。",
-  elaina: "伊蕾娜坐在沿湖行驶的电车里，低头查看手里的地图。",
-  bocchi: "演出后台，波奇靠着黑色吉他，在笔记本上写谱。",
-};
 
 export function CharacterPostcard({
   featuredCharacter,
@@ -71,22 +66,21 @@ export function CharacterPostcard({
           onKeyDown={(event) => move(event, index)}
           onClick={() => setSelected(character.id)}
         >
-          <Image
-            src={sitePath(
-              variant === "scene"
-                ? `/artwork/interludes/${character.id}.webp`
-                : character.image,
-            )}
-            alt=""
-            width={variant === "scene" ? 1254 : 1024}
-            height={variant === "scene" ? 414 : 1536}
-            sizes={
-              variant === "scene"
-                ? "(max-width: 760px) 72vw, (max-width: 1400px) 40vw, 500px"
-                : "(max-width: 760px) 55vw, 300px"
-            }
-            draggable={false}
-          />
+          {variant === "scene" ? (
+            <AlbumScene
+              character={character.id}
+              sizes="(max-width: 760px) 72vw, (max-width: 1400px) 40vw, 500px"
+            />
+          ) : (
+            <Image
+              src={sitePath(character.image)}
+              alt=""
+              width={1024}
+              height={1536}
+              sizes="(max-width: 760px) 55vw, 300px"
+              draggable={false}
+            />
+          )}
           <span>{character.name}</span>
         </button>
       ))}

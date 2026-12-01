@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { favoriteChannels } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
+import { AlbumScene } from "./album-scene";
 import styles from "./character-album.module.css";
 
 type ChannelId = (typeof favoriteChannels)[number]["id"];
@@ -160,6 +161,13 @@ export function CharacterAlbum({
           </div>
         </div>
         <div className={styles.details}>
+          <div key={character.id + "-scene"} className={styles.scene}>
+            <AlbumScene
+              character={character.id}
+              sizes="(max-width: 620px) 85vw, 360px"
+              describe
+            />
+          </div>
           <div className={styles.caption} key={character.id}>
             <h2 id={titleId}>{character.name}</h2>
             <p>{character.note}</p>
