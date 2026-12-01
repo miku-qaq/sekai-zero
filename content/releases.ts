@@ -17,6 +17,24 @@ export type Release = {
  */
 export const releaseHistory = [
   {
+    episode: "EP.035",
+    number: "035",
+    date: "2026.12.01",
+    title: "薄荷晴空，樱色晚班车",
+    summary:
+      "从天台滑到湖边，薄荷青慢慢过渡到樱粉。初音、波奇和伊蕾娜在车站等着最后一班车。",
+    body: [
+      "翻开首页，Mirena 的签名落在天台合绘旁。三位角色各有一套天空配色，夜里也有自己的色调。",
+      "今天的次元签变成带系绳的书签，抽出时能看到角色的插画。读到页尾，可以在湖畔车站和三个人再见一面。",
+    ],
+    decisions: [
+      "让渐变贯穿封面、收藏馆和学习页",
+      "给正文和代码留出清晰的纸面",
+      "尊重访客的减少动态设置",
+    ],
+    evidence: "PASTEL SKY / LAKESIDE STATION",
+  },
+  {
     episode: "EP.034",
     number: "034",
     date: "2026.12.01",

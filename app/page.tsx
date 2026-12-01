@@ -32,7 +32,7 @@ function RooftopPrint({
     <picture className={className} data-sheet={main ? "group" : undefined}>
       <source
         srcSet={`${sitePath(rooftopCover.smallSrc)} 800w, ${sitePath(rooftopCover.src)} ${rooftopCover.width}w`}
-        sizes="(max-width: 720px) 100vw, (max-width: 1440px) 94vw, 1360px"
+        sizes="(min-width: 1450px) 840px, (min-width: 1000px) 59vw, (min-width: 721px) 93vw, (min-width: 620px) 580px, 96vw"
       />
       <Image
         src={sitePath(rooftopCover.src)}
@@ -98,6 +98,7 @@ export default function Home() {
                   <span className={`${styles.name} ${signature.className}`}>
                     {publicProfile.handle}
                     <span>.</span>
+                    <i className={styles.flourish} aria-hidden="true" />
                   </span>
                 </h1>
                 <p className={styles.bio}>
@@ -135,43 +136,43 @@ export default function Home() {
                   </label>
                 ))}
               </fieldset>
+              <div className={styles.destinations}>
+                <nav className={styles.portals} aria-label="首页精选入口">
+                  <a href={sitePath("/collections/models/")}>
+                    <span className={styles.portalImage} aria-hidden="true">
+                      <Image
+                        src={sitePath("/models/astral-miku-poster.webp")}
+                        alt=""
+                        width={960}
+                        height={540}
+                        sizes="92px"
+                      />
+                    </span>
+                    <span className={styles.linkTitle}>3D 收藏馆</span>
+                  </a>
+                  <a href={sitePath("/infra/")}>
+                    <span className={styles.portalImage} aria-hidden="true">
+                      <Image
+                        src={sitePath("/characters/companions/miku-v1.webp")}
+                        alt=""
+                        width={512}
+                        height={512}
+                        sizes="74px"
+                      />
+                    </span>
+                    <span className={styles.linkTitle}>AI Infra Lab</span>
+                  </a>
+                </nav>
+                <div className={styles.personalLinks}>
+                  <a href={sitePath("/about/")}>{`认识 ${publicProfile.handle}`}</a>
+                  <a href={sitePath("/study/#distributed-training-transformer-tp")}>
+                    阅读笔记
+                  </a>
+                  <a href="#favorites">角色画册</a>
+                </div>
+              </div>
             </figcaption>
           </CoverArtbook>
-          <div className={styles.destinations}>
-            <nav className={styles.portals} aria-label="首页精选入口">
-              <a href={sitePath("/collections/models/")}>
-                <span className={styles.portalImage} aria-hidden="true">
-                  <Image
-                    src={sitePath("/models/astral-miku-poster.webp")}
-                    alt=""
-                    width={960}
-                    height={540}
-                    sizes="92px"
-                  />
-                </span>
-                <span className={styles.linkTitle}>3D 收藏馆</span>
-              </a>
-              <a href={sitePath("/infra/")}>
-                <span className={styles.portalImage} aria-hidden="true">
-                  <Image
-                    src={sitePath("/characters/companions/miku-v1.webp")}
-                    alt=""
-                    width={512}
-                    height={512}
-                    sizes="74px"
-                  />
-                </span>
-                <span className={styles.linkTitle}>AI Infra Lab</span>
-              </a>
-            </nav>
-            <div className={styles.personalLinks}>
-              <a href={sitePath("/about/")}>{`认识 ${publicProfile.handle}`}</a>
-              <a href={sitePath("/study/#distributed-training-transformer-tp")}>
-                阅读笔记
-              </a>
-              <a href="#favorites">角色画册</a>
-            </div>
-          </div>
         </div>
       </section>
 

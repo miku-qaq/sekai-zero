@@ -5,14 +5,24 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  --background: #faf9f6;
-  --surface: #fffefa;
+  --sky-mint: #a9eadf;
+  --sky-rose: #ffc4de;
+  --sky-blue: #bddffb;
+  --sky-lilac: #d8c7f2;
+  --sky-paper: #fff9fc;
+  --sky-panel: rgb(255 252 255 / 83%);
+  --sky-aura: var(--sky-mint);
+  --sky-bloom: var(--sky-rose);
+  --sky-shade: var(--sky-blue);
+  --sky-ray: rgb(255 255 255 / 39%);
+  --background: var(--sky-paper);
+  --surface: #fffafd;
   --surface-raised: #ffffff;
-  --surface-muted: #f0efea;
-  --foreground: #24282a;
-  --muted: #5b6264;
-  --border: #deded7;
-  --border-strong: #b5b8b3;
+  --surface-muted: #f1edf5;
+  --foreground: #292638;
+  --muted: #555164;
+  --border: #dcd5e1;
+  --border-strong: #b2aabc;
   --shadow: 0 14px 38px rgb(35 42 39 / 7%);
   --accent: #38d8c1;
   --accent-soft: #d9fbf5;
@@ -24,7 +34,7 @@
   --pink: #ff82b4;
   --sky: #91d8ff;
   --lemon: #ffe98c;
-  --header-bg: rgb(250 249 246 / 93%);
+  --header-bg: rgb(255 250 253 / 82%);
   --grid-line: rgb(114 91 148 / 7%);
   --selection: #c8f7ee;
   --radius-small: 8px;
@@ -35,6 +45,9 @@
 }
 
 :root[data-channel="elaina"] {
+  --sky-aura: var(--sky-lilac);
+  --sky-bloom: var(--sky-rose);
+  --sky-shade: var(--sky-blue);
   --accent: #9376f6;
   --accent-soft: #e4ddff;
   --accent-deep: #5b3fc0;
@@ -46,6 +59,9 @@
 }
 
 :root[data-channel="bocchi"] {
+  --sky-aura: var(--sky-rose);
+  --sky-bloom: var(--sky-lilac);
+  --sky-shade: var(--sky-mint);
   --accent: #ff6fa7;
   --accent-soft: #ffe0ec;
   --accent-deep: #b52963;
@@ -57,7 +73,14 @@
 }
 
 :root[data-theme="dark"] {
-  --background: #171526;
+  --sky-mint: #234b50;
+  --sky-rose: #533250;
+  --sky-blue: #283e5e;
+  --sky-lilac: #453c65;
+  --sky-paper: #191a2e;
+  --sky-panel: rgb(32 30 50 / 90%);
+  --sky-ray: rgb(199 192 255 / 7%);
+  --background: var(--sky-paper);
   --surface: #211e32;
   --surface-raised: #2a263d;
   --surface-muted: #1d1a2e;
@@ -107,6 +130,8 @@ html {
 }
 
 body {
+  position: relative;
+  isolation: isolate;
   margin: 0;
   background: var(--background);
   color: var(--foreground);
@@ -117,6 +142,60 @@ body {
   transition:
     background-color 220ms ease,
     color 220ms ease;
+}
+
+.site-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 0% 4%, var(--sky-aura), transparent 54%),
+    radial-gradient(ellipse at 100% 25%, var(--sky-bloom), transparent 55%),
+    radial-gradient(ellipse at 38% 105%, var(--sky-shade), transparent 60%),
+    linear-gradient(
+      145deg,
+      var(--sky-paper) 35%,
+      color-mix(in srgb, var(--sky-lilac) 55%, var(--sky-paper))
+    );
+}
+.site-sky::after {
+  position: absolute;
+  inset: -6% -9% 28%;
+  content: "";
+  mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+  background: linear-gradient(
+    153deg,
+    transparent 35%,
+    var(--sky-ray) 46%,
+    transparent 58%,
+    var(--sky-ray) 61%,
+    transparent 72%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .site-sky::after {
+    animation: sky-light 20s ease-in-out 2 alternate;
+  }
+  :root:not([data-motion="off"]) .site-sky[data-ambient-paused="true"]::after {
+    animation-play-state: paused;
+  }
+}
+@keyframes sky-light {
+  from {
+    transform: translate3d(-4%, -2%, 0);
+    opacity: 0.5;
+  }
+  to {
+    transform: translate3d(4%, 3%, 0);
+    opacity: 1;
+  }
+}
+@media (forced-colors: active) {
+  .site-sky {
+    display: none;
+  }
 }
 
 ::selection {
@@ -197,8 +276,17 @@ main {
   top: 0;
   right: 0;
   left: 0;
-  border-bottom: 1px solid var(--border);
-  background: var(--background);
+  border-bottom: 1px solid color-mix(in srgb, var(--border-strong) 50%, transparent);
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--sky-aura) 42%, transparent),
+      transparent 48%,
+      color-mix(in srgb, var(--sky-bloom) 36%, transparent)
+    ),
+    var(--header-bg);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 
 .header-inner {

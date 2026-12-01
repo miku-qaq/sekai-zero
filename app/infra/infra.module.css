@@ -5,9 +5,10 @@
   --lab-soft: #e7f4ed;
   --lab-muted: #50665f;
   --lab-line: #ccdbd3;
+  --lab-reading-wash: color-mix(in srgb, var(--lab-paper) 91%, transparent);
   padding-top: 75px;
   min-height: 100vh;
-  background: var(--lab-paper);
+  background-color: color-mix(in srgb, var(--lab-paper) 22%, transparent);
   color: var(--lab-ink);
 }
 :global([data-theme="dark"]) .labShell {
@@ -18,9 +19,10 @@
   --lab-muted: #b1c8bd;
   --lab-line: #39564a;
 }
+/* Code blocks and long reading columns retain their own neutral paper. */
 .labNav {
   border-bottom: 1px solid var(--lab-line);
-  background: var(--lab-paper);
+  background: color-mix(in srgb, var(--lab-paper) 70%, transparent);
 }
 .labNav > div,
 .home {

@@ -18,6 +18,36 @@ const ALBUM_EVENT = "sekai-fortune-album-change";
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const ids = dimensionalFortunes.map((card) => card.id);
 const names = { miku: "初音未来", elaina: "伊蕾娜", bocchi: "波奇" };
+const sceneCards = new Set<string>([
+  "miku-rhythm",
+  "elaina-curiosity",
+  "bocchi-next-bar",
+]);
+
+function TicketArt({
+  card,
+  sizes,
+}: {
+  card: (typeof dimensionalFortunes)[number];
+  sizes: string;
+}) {
+  const scene = sceneCards.has(card.id);
+  return (
+    <Image
+      src={sitePath(
+        scene
+          ? `/artwork/interludes/${card.channel}.webp`
+          : `/characters/${card.channel}-v1.webp`,
+      )}
+      alt=""
+      width={scene ? 1254 : 1024}
+      height={scene ? 414 : 1536}
+      sizes={sizes}
+      data-scene={scene || undefined}
+      draggable={false}
+    />
+  );
+}
 let memoryAlbum: string | null = null;
 
 function albumSnapshot() {
@@ -119,52 +149,46 @@ export function DimensionalGacha() {
 
   return (
     <div className={styles.machine}>
-      <div className={styles.stage}>
-        <article
-          className={styles.ticket}
-          data-channel={fortune.channel}
-          data-phase={phase}
-          aria-busy={busy}
-        >
-          <div className={styles.topline}>
-            <span>来自{names[fortune.channel]}的灵感</span>
-            <strong>{fortune.rarity}</strong>
-          </div>
-          <div className={styles.content}>
-            <div className={styles.character} aria-hidden="true">
-              <Image
-                src={sitePath(`/characters/companions/${fortune.channel}-v1.webp`)}
-                alt=""
-                width={512}
-                height={512}
-                sizes="(max-width: 600px) 108px, 160px"
+      <article
+        className={styles.ticket}
+        data-channel={fortune.channel}
+        data-phase={phase}
+        aria-busy={busy}
+      >
+        <div className={styles.stage} aria-hidden="true">
+          <div className={styles.bookmark}>
+            <span className={styles.cord} />
+            <div className={styles.print}>
+              <TicketArt
+                key={fortune.id}
+                card={fortune}
+                sizes="(max-width: 650px) 38vw, 210px"
               />
             </div>
-            <div className={styles.copy}>
-              <h3>{fortune.title}</h3>
-              <p className={styles.message}>{fortune.message}</p>
-            </div>
           </div>
-          <p className={styles.action}>
-            {fortune.action.replace(/^行动指令：/, "今天的小事 · ")}
-          </p>
-        </article>
-      </div>
-      <div className={styles.controls} data-drawing={busy || undefined}>
-        <div className={styles.deck} aria-hidden="true">
-          <span />
-          <span />
-          <span />
         </div>
-        <button
-          className={styles.draw}
-          type="button"
-          onClick={drawFortune}
-          aria-disabled={busy}
-        >
-          抽取下一张
-        </button>
-      </div>
+        <div className={styles.copy}>
+          <div className={styles.heading}>
+            <div className={styles.topline}>
+              <span>{names[fortune.channel]}</span>
+              <span className={styles.rarity}>{fortune.rarity}</span>
+            </div>
+            <h3>{fortune.title}</h3>
+          </div>
+          <p className={styles.message}>{fortune.message}</p>
+          <p className={styles.action}>{fortune.action.replace(/^行动指令：/, "")}</p>
+        </div>
+        <div className={styles.controls}>
+          <button
+            className={styles.draw}
+            type="button"
+            onClick={drawFortune}
+            aria-disabled={busy}
+          >
+            抽取下一张
+          </button>
+        </div>
+      </article>
       <details className={styles.album}>
         <summary>
           <span>
@@ -189,13 +213,7 @@ export function DimensionalGacha() {
                   if (activeId !== card.id) revealRef.current?.reveal(card.id, false);
                 }}
               >
-                <Image
-                  src={sitePath(`/characters/companions/${card.channel}-v1.webp`)}
-                  alt=""
-                  width={512}
-                  height={512}
-                  sizes="80px"
-                />
+                <TicketArt card={card} sizes="(max-width: 600px) 25vw, 140px" />
                 <span>{card.title}</span>
               </button>
             ) : (

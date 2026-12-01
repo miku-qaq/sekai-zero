@@ -163,6 +163,8 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
     assert.match(html, /<html[^>]*lang="zh-CN"/i);
     assert.match(html, /<html[^>]*data-theme="light"/i);
     assert.match(html, page.title);
+    assert.match(html, /class="site-sky"/);
+    assert.ok(html.includes(`src="${basePath}/artwork/lakeside-station.webp"`));
     assert.doesNotMatch(html, /localhost(?::\d+)?/i);
     if (page.path !== "index.html") {
       assert.match(html, /class="journey-navigation section-shell"/);
@@ -178,6 +180,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
     homepage,
     new RegExp(`src="${basePath}/artwork/rooftop-session\\.webp"`),
   );
+  for (const file of ["lakeside-station.webp", "lakeside-station-small.webp"]) {
+    await access(new URL(`../dist/pages/artwork/${file}`, import.meta.url));
+  }
   for (const frame of ["study", "play", "screen"]) {
     const asset = `artwork/clubroom/${frame}.webp`;
     assert.ok(homepage.includes(`src="${basePath}/${asset}"`), asset);
@@ -665,7 +670,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /34 EPISODES/);
+  assert.match(logs, /35 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -696,9 +701,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 34);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 35);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-034"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-035"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);

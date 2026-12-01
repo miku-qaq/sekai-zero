@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { lessonPath } from "@/content/infra/catalog";
 import { sitePath } from "@/lib/site-path";
 import styles from "./lab-cover.module.css";
@@ -13,7 +13,12 @@ export function AddressCard() {
     <fieldset className={styles.exercise}>
       <legend>选一个元素，看看它的地址。</legend>
       <div className={styles.example}>
-        <div className={styles.array} role="group" aria-label="选择数组元素">
+        <div
+          className={styles.array}
+          role="group"
+          aria-label="选择数组元素"
+          style={{ "--cell": index } as CSSProperties}
+        >
           {[0, 1, 2, 3].map((i) => (
             <label key={i}>
               <input

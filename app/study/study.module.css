@@ -572,7 +572,8 @@
   --study-ink: #101722;
 }
 .openNotebook {
-  --sheet: #f8f7ec;
+  --sheet: color-mix(in srgb, var(--sky-paper, #fff9f7) 88%, var(--sky-mint, #bcece3));
+  --wash: var(--sky-mint, #bcece3);
   --rule: #99b1ba42;
   --binding: #c6d2cd;
   --margin-rule: #d79eaa75;
@@ -582,7 +583,8 @@
   margin-bottom: clamp(16px, 2.5vw, 32px);
 }
 :global([data-theme="dark"]) .openNotebook {
-  --sheet: #282d32;
+  --sheet: color-mix(in srgb, var(--sky-paper, #292834) 88%, var(--sky-mint, #365f60));
+  --wash: var(--sky-mint, #365f60);
   --rule: #b4c6d420;
   --binding: #414b52;
   --margin-rule: #9c728870;
@@ -604,6 +606,7 @@
 .notebookPages {
   position: relative;
   isolation: isolate;
+  --spine: var(--binding);
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   align-items: center;
@@ -612,8 +615,9 @@
   gap: clamp(18px, 3vw, 44px);
   color: var(--pencil);
   background:
-    linear-gradient(90deg, transparent 50%, var(--binding) 50.2%, transparent 51.5%),
-    repeating-linear-gradient(transparent 0 24px, var(--rule) 24px 25px), var(--sheet);
+    linear-gradient(90deg, transparent 50%, var(--spine) 50.2%, transparent 51.5%),
+    repeating-linear-gradient(transparent 0 24px, var(--rule) 24px 25px),
+    radial-gradient(ellipse at 92% 30%, var(--wash), transparent 68%), var(--sheet);
   border: 1px solid var(--binding);
   border-radius: 3px 15px 12px 3px;
   box-shadow:
@@ -621,23 +625,25 @@
     0 4px 0 -1px var(--binding);
 }
 .notebookPages:has([data-character="elaina"][aria-pressed="true"]) {
-  --sheet: #f5eff8;
+  --wash: var(--sky-lilac, #c7beeb);
+  --sheet: color-mix(in srgb, var(--sky-paper, #fff9f7) 85%, var(--wash));
   --binding: #c7bed2;
   --margin-rule: #a997b28a;
 }
 .notebookPages:has([data-character="bocchi"][aria-pressed="true"]) {
-  --sheet: #fbf0ef;
+  --wash: var(--sky-rose, #f1c3d6);
+  --sheet: color-mix(in srgb, var(--sky-paper, #fff9f7) 81%, var(--wash));
   --binding: #d4c0c2;
   --margin-rule: #cb8a9a8c;
 }
 :global([data-theme="dark"])
   .notebookPages:has([data-character="elaina"][aria-pressed="true"]) {
-  --sheet: #332d3a;
+  --wash: var(--sky-lilac, #514566);
   --binding: #504854;
 }
 :global([data-theme="dark"])
   .notebookPages:has([data-character="bocchi"][aria-pressed="true"]) {
-  --sheet: #352b31;
+  --wash: var(--sky-rose, #604156);
   --binding: #54434a;
 }
 .notebookPages::before {
@@ -739,8 +745,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 1px;
     padding: 16px 16px 10px 30px;
-    background:
-      repeating-linear-gradient(transparent 0 24px, var(--rule) 24px 25px), var(--sheet);
+    --spine: transparent;
   }
   .notebookPages::before {
     width: 18px;
@@ -770,7 +775,10 @@
 }
 .archive {
   border-block: 1px solid var(--border);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 23%, transparent);
+}
+.archive .note[open] {
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
 }
 .archive > :global(.section-pad) {
   padding-block: clamp(1.3rem, 3.4vw, 3rem) clamp(2rem, 4vw, 4rem);

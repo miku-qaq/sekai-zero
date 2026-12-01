@@ -263,13 +263,11 @@
   position: absolute;
   z-index: -1;
   inset: 65px 0 12px;
-  background:
-    linear-gradient(115deg, var(--background) 37%, transparent 73%),
-    radial-gradient(
-      ellipse at 72% 65%,
-      color-mix(in srgb, var(--ink-wash) 15%, transparent),
-      transparent 70%
-    );
+  background: radial-gradient(
+    ellipse at 72% 65%,
+    color-mix(in srgb, var(--ink-wash) 15%, transparent),
+    transparent 70%
+  );
   pointer-events: none;
 }
 .opening[data-scene] .copy h1,

@@ -191,6 +191,10 @@
   text-decoration-thickness: 2px;
 }
 .article {
+  margin-inline: calc(-1 * min(1rem, 1.6vw));
+  padding: 0.25rem min(1rem, 1.6vw) 1.25rem;
+  border-radius: 4px;
+  background: var(--lab-reading-wash);
   min-width: 0;
   line-height: 1.88;
   font-size: 1.04rem;

@@ -1,17 +1,17 @@
 .home {
-  --home-rule: color-mix(in srgb, var(--foreground) 18%, var(--surface));
-  background: var(--surface);
+  --home-heading: "Songti SC", "Noto Serif CJK SC", "STSong", serif;
+  --home-rule: color-mix(in srgb, var(--foreground) 19%, transparent);
 }
 
 .cover {
-  --cover-paper: var(--surface);
+  --cover-paper: var(--sky-paper, var(--surface));
   --cover-tint: color-mix(in srgb, var(--accent) 11%, var(--cover-paper));
   border-bottom: 1px solid var(--home-rule);
-  background: var(--cover-paper);
+  background: transparent;
 }
 .spread {
-  width: min(1360px, calc(100% - 2 * clamp(14px, 3.3vw, 54px)));
-  padding-block: calc(74px + clamp(17px, 2.2vw, 34px)) clamp(23px, 2.9vw, 44px);
+  width: min(1380px, calc(100% - 2 * clamp(18px, 3.5vw, 56px)));
+  padding-block: calc(74px + clamp(23px, 3.4vw, 52px)) clamp(25px, 3vw, 46px);
 }
 .artbook {
   position: relative;
@@ -24,9 +24,14 @@
   overflow: hidden;
   touch-action: pan-y pinch-zoom;
   width: 100%;
-  aspect-ratio: 2.5;
+  aspect-ratio: 1.82;
   background: var(--cover-tint);
-  border-top: 3px solid var(--foreground);
+  border: clamp(4px, 0.47vw, 7px) solid
+    color-mix(in srgb, var(--sky-panel, var(--surface-raised)) 84%, white);
+  border-radius: 3px;
+  box-shadow:
+    0 2px 5px rgb(35 32 70 / 8%),
+    0 14px 32px -14px rgb(45 31 74 / 28%);
 }
 .caption {
   display: grid;
@@ -40,54 +45,64 @@
   position: relative;
 }
 .title {
-  --fold: clamp(17px, 2.4vw, 34px);
-  position: relative;
-  isolation: isolate;
   display: grid;
   width: fit-content;
-  margin: calc(-1 * clamp(60px, 6.2vw, 88px)) 0 0;
-  padding: clamp(8px, 1vw, 13px) calc(var(--fold) + clamp(15px, 1.8vw, 26px)) 2px
-    clamp(10px, 1.6vw, 26px);
+  margin: 0;
   color: var(--foreground);
   font: inherit;
 }
-.title::before,
-.title::after {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  content: "";
-  pointer-events: none;
-  clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% 100%, 0 100%);
-}
-.title::before {
-  background: var(--accent);
-  transform: translate(5px, -4px);
-}
-.title::after {
-  background: var(--cover-paper);
-}
 .greeting {
-  font-size: clamp(0.86rem, 1.08vw, 1.06rem);
-  font-weight: 650;
-  letter-spacing: 0.06em;
+  font-size: clamp(0.9rem, 1.1vw, 1.08rem);
+  font-weight: 570;
+  letter-spacing: 0.08em;
   line-height: 1.4;
 }
 .name {
+  position: relative;
   display: block;
   width: fit-content;
-  margin-left: -0.025em;
-  font-size: clamp(4.8rem, 7.2vw, 7.5rem);
+  margin-left: -0.028em;
+  font-size: clamp(5.2rem, 8.25vw, 8.4rem);
   font-weight: 400;
   font-style: italic;
-  line-height: 0.94;
+  line-height: 0.97;
   letter-spacing: -0.047em;
 }
 .name > span {
   color: var(--accent-deep);
 }
+.flourish {
+  position: absolute;
+  inset-inline: 10% -6%;
+  bottom: -0.11em;
+  height: 0.26em;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--accent-deep);
+}
+.flourish::before,
+.flourish::after {
+  content: "";
+  position: absolute;
+  left: 2%;
+  width: 94%;
+  height: 85%;
+  border-top: 0.027em solid currentColor;
+  border-radius: 50%;
+  transform: rotate(-3deg);
+}
+.flourish::before {
+  top: 39%;
+}
+.flourish::after {
+  top: 56%;
+  left: 62%;
+  width: 34%;
+  transform: rotate(-9deg);
+  opacity: 0.65;
+}
 .bio {
-  margin: 8px 0 0 clamp(10px, 1.6vw, 26px);
+  margin: 1.3rem 0 0;
   color: var(--muted);
   font-size: clamp(0.94rem, 1.14vw, 1.1rem);
   line-height: 1.65;
@@ -270,7 +285,7 @@
     var(--frame-tint),
     color-mix(in srgb, var(--frame-tint) 35%, white)
   );
-  box-shadow: 0 1px 0 var(--home-rule);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sky-paper, white) 70%, transparent);
 }
 .frame img {
   display: block;
@@ -342,6 +357,19 @@
   }
   :global(html:not([data-motion="off"])) .bookmarks input:checked + .bookmark .frame {
     transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="off"])) .flourish {
+    animation: sign-cover 920ms cubic-bezier(0.38, 0.04, 0.18, 1) 140ms backwards;
+  }
+}
+@keyframes sign-cover {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
   }
 }
 @keyframes rooftop-gust {
@@ -432,29 +460,33 @@
   }
 }
 .destinations {
-  margin-top: 14px;
+  grid-column: 1/-1;
   display: flex;
-  flex-direction: row-reverse;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 10px 30px;
-  padding-left: clamp(10px, 1.6vw, 26px);
+  gap: 6px 20px;
+  margin-top: 14px;
 }
 .portals {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(8px, 1.1vw, 16px);
-  width: min(100%, 470px);
+  gap: clamp(7px, 0.8vw, 13px);
+  width: min(100%, 405px);
 }
 .portals > a {
   display: flex;
   align-items: center;
   min-width: 0;
-  height: clamp(47px, 4.4vw, 64px);
+  height: clamp(46px, 3.9vw, 58px);
   overflow: hidden;
   border: 1px solid var(--home-rule);
   border-radius: 4px;
-  background: var(--surface-raised);
+  background: color-mix(
+    in srgb,
+    var(--sky-panel, var(--surface-raised)) 76%,
+    transparent
+  );
 }
 .portalImage {
   flex: 0 0 38%;
@@ -485,7 +517,7 @@
 .linkTitle {
   flex: 1;
   padding: 0 5px;
-  font-size: clamp(0.92rem, 1.2vw, 1.15rem);
+  font-size: clamp(0.88rem, 1.08vw, 1.05rem);
   text-align: center;
   font-weight: 690;
   white-space: nowrap;
@@ -530,57 +562,87 @@
     bottom: 14%;
   }
 }
-@media (max-width: 820px) and (min-width: 721px) {
+@media (min-width: 1000px) {
+  .artbook {
+    display: grid;
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.33fr);
+    grid-template-rows: 1fr auto auto 1fr auto;
+    column-gap: clamp(30px, 4vw, 66px);
+  }
+  .caption {
+    display: contents;
+  }
   .sheets {
-    aspect-ratio: 1.95;
+    grid-column: 2;
+    grid-row: 1 / 5;
+    aspect-ratio: 1.63;
+  }
+  .intro,
+  .destinations {
+    grid-column: 1;
+    padding-left: clamp(10px, 1.8vw, 32px);
+  }
+  .intro {
+    grid-row: 2;
   }
   .destinations {
-    gap: 16px;
+    grid-row: 3;
+    display: block;
+    margin-top: clamp(18px, 2.3vw, 33px);
+  }
+  .bookmarks {
+    grid-column: 2;
+    grid-row: 5;
+    width: min(100%, 500px);
+    justify-self: center;
+    padding-top: 15px;
+  }
+  .personalLinks {
+    margin-top: 6px;
+  }
+}
+@media (min-width: 721px) and (max-width: 999px) {
+  .caption {
+    padding: 16px 4px 0;
+  }
+  .bio {
+    margin-top: 12px;
+  }
+  .bookmarks {
+    align-self: center;
   }
 }
 @media (max-width: 720px) {
   .spread {
-    width: min(100%, 580px);
-    padding-block: calc(68px + 7px) 12px;
+    width: min(calc(100% - 22px), 580px);
+    padding-block: calc(68px + 15px) 14px;
   }
   .sheets {
-    aspect-ratio: 1.5;
-    border-top-width: 2px;
+    aspect-ratio: 1.52;
   }
   .caption {
     display: block;
-  }
-  .intro {
-    padding: 0 var(--page-gutter);
-  }
-  .title {
-    margin-top: -32px;
-    padding: 5px 28px 2px 0;
-  }
-  .title::before,
-  .title::after {
-    left: calc(-1 * var(--page-gutter));
+    padding: 14px 8px 0;
   }
   .greeting {
-    font-size: 0.82rem;
+    font-size: 0.86rem;
   }
   .name {
-    font-size: clamp(3.9rem, 13.5vw, 5.55rem);
+    font-size: clamp(3.9rem, 14vw, 5.5rem);
   }
   .bio {
-    margin: 5px 0 0;
-    font-size: 0.93rem;
+    margin-top: 11px;
+    font-size: 0.94rem;
   }
   .bookmarks {
-    margin: 10px var(--page-gutter) 0;
-    padding-top: 0;
+    margin: 12px 0 0;
+    padding: 0;
   }
   .bookmark {
-    font-size: 0.84rem;
+    font-size: 0.86rem;
   }
   .destinations {
     display: block;
-    padding: 0 var(--page-gutter);
     margin: 9px 0 0;
   }
   .portals {
@@ -590,10 +652,13 @@
     gap: 17px;
   }
   .linkTitle {
-    font-size: 0.95rem;
+    font-size: 0.94rem;
   }
 }
 @media (max-width: 355px) {
+  .sheets {
+    aspect-ratio: 1.39;
+  }
   .linkTitle {
     font-size: 0.86rem;
   }
@@ -603,7 +668,12 @@
 }
 .favorites {
   border-block: 1px solid var(--home-rule);
-  background: color-mix(in srgb, var(--accent-soft) 20%, var(--surface));
+  background: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--sky-rose, var(--pink)) 14%, transparent),
+    transparent 52%,
+    color-mix(in srgb, var(--sky-lilac, var(--secondary)) 13%, transparent)
+  );
 }
 .favoriteSpread {
   display: grid;
@@ -614,8 +684,9 @@
 .featureHeading h2,
 .gachaHeading h2 {
   margin: 0;
+  font-family: var(--home-heading);
   font-size: clamp(1.8rem, 3.5vw, 3.2rem);
-  font-weight: 690;
+  font-weight: 680;
   letter-spacing: -0.055em;
   line-height: 1.2;
   text-wrap: balance;
@@ -643,6 +714,7 @@
 }
 .closing h2 {
   margin: 0;
+  font-family: var(--home-heading);
   font-size: clamp(1.7rem, 3.7vw, 3.4rem);
   line-height: 1.18;
   letter-spacing: -0.05em;

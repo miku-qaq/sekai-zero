@@ -106,6 +106,7 @@ export default function RootLayout({
         <a className="skip-link" href="#main-content">
           跳到主要内容
         </a>
+        <div className="site-sky" aria-hidden="true" data-ambient-motion />
         <SiteHeader />
         <SiteMotion />
         <RoamingTracker />
