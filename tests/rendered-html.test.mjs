@@ -140,7 +140,10 @@ test("server-renders a visitor-first homepage with personal and playful content"
   assert.match(html, /哔哩哔哩/);
   assert.match(html, /href="\/study\/#distributed-training-transformer-tp"/);
   assert.match(html, /href="\/links\/#route-bilibili"/);
-  assert.match(html, /https:\/\/miku-qaq\.github\.io\/sekai-zero\/og-v5\.jpg/);
+  assert.match(
+    html,
+    /https:\/\/miku-qaq\.github\.io\/sekai-zero\/artwork\/rooftop-share\.jpg/,
+  );
   assert.doesNotMatch(html, /chatgpt\.site/);
 
   assert.match(html, /站内目录/);
@@ -163,13 +166,13 @@ test("server-renders a visitor-first homepage with personal and playful content"
   assert.match(html, /漫游手帐/);
   assert.match(html, /清除本机印记/);
   assert.match(html, /先让明天发出声音/);
-  assert.match(html, /hero-anime-v3\.webp/);
+  assert.match(html, /rooftop-session\.webp/);
   assert.match(html, /rel="icon"[^>]*href="\/favicon\.svg"/);
   assert.match(html, /rel="apple-touch-icon"[^>]*href="\/apple-touch-icon\.png"/);
 
   // 首页只给出最新日志入口，完整制作档案仍留在日志页。
-  assert.match(html, /href="\/logs\/#ep-032"/);
-  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.032"]);
+  assert.match(html, /href="\/logs\/#ep-033"/);
+  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.033"]);
   assert.match(html, /动效已开启/);
   assert.match(html, /陪逛已开启/);
   assert.doesNotMatch(html, /aria-label="暂时收起陪逛角色"/);
@@ -397,7 +400,7 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /关于 SEKAI \/ 00 的制作记录/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /32 EPISODES/);
+  assert.match(logs, /33 EPISODES/);
   assert.match(logs, /项目公开入口/);
   assert.match(logs, /打开公开网站/);
   assert.match(logs, /查看 GitHub 仓库/);
@@ -433,9 +436,9 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="ep-001"/);
 
   const episodeIds = [...logs.matchAll(/id="ep-(\d{3})"/g)].map((match) => match[1]);
-  assert.equal(episodeIds.length, 32);
-  assert.deepEqual(episodeIds.slice(0, 3), ["032", "031", "030"]);
-  assert.ok(logs.indexOf('id="ep-032"') < logs.indexOf('id="project-overview"'));
+  assert.equal(episodeIds.length, 33);
+  assert.deepEqual(episodeIds.slice(0, 3), ["033", "032", "031"]);
+  assert.ok(logs.indexOf('id="ep-033"') < logs.indexOf('id="project-overview"'));
   assert.equal(new Set(episodeIds).size, episodeIds.length);
 });
 

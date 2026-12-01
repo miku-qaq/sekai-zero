@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Instrument_Serif } from "next/font/google";
 import { publicProfile } from "@/content/profile";
-import { characterBanner, favoriteChannels } from "@/content/site";
+import { favoriteChannels, rooftopCover } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
 import { CoverArtbook } from "./components/cover-artbook";
 import { CurrentBroadcast } from "./components/current-broadcast";
@@ -30,32 +30,18 @@ export default function Home() {
     <main id="main-content" className={styles.home}>
       <section id="top" className={styles.cover} aria-labelledby="hero-title">
         <div className={`section-shell ${styles.spread}`}>
-          <div className={styles.intro}>
-            <h1 id="hero-title" className={styles.title}>
-              <span className={styles.greeting}>你好，我是</span>
-              <span className={`${styles.name} ${signature.className}`}>
-                {publicProfile.handle}
-                <span>.</span>
-              </span>
-            </h1>
-            <p className={styles.bio}>
-              {publicProfile.academicStatus}，喜欢{publicProfile.interests.join("和")}。
-            </p>
-          </div>
           <CoverArtbook>
             <div className={styles.sheets}>
               <picture className={styles.groupSheet} data-sheet="group">
                 <source
-                  media="(min-width: 361px)"
-                  srcSet={sitePath(characterBanner.src)}
-                  width={characterBanner.width}
-                  height={characterBanner.height}
+                  srcSet={`${sitePath(rooftopCover.smallSrc)} 800w, ${sitePath(rooftopCover.src)} ${rooftopCover.width}w`}
+                  sizes="(max-width: 720px) 100vw, (max-width: 1440px) 94vw, 1360px"
                 />
                 <Image
-                  src={sitePath("/hero-anime-v3.webp")}
-                  alt={characterBanner.alt}
-                  width={1024}
-                  height={1536}
+                  src={sitePath(rooftopCover.src)}
+                  alt={rooftopCover.alt}
+                  width={rooftopCover.width}
+                  height={rooftopCover.height}
                   loading="eager"
                   fetchPriority="high"
                   unoptimized
@@ -88,17 +74,36 @@ export default function Home() {
                 </div>
               ))}
             </div>
-            <figcaption>
+            <figcaption className={styles.caption}>
+              <div className={styles.intro}>
+                <h1 id="hero-title" className={styles.title}>
+                  <span className={styles.greeting}>你好，我是</span>
+                  <span className={`${styles.name} ${signature.className}`}>
+                    {publicProfile.handle}
+                    <span>.</span>
+                  </span>
+                </h1>
+                <p className={styles.bio}>
+                  {publicProfile.academicStatus}，喜欢
+                  {publicProfile.interests.join("和")}。
+                </p>
+              </div>
               <fieldset className={styles.bookmarks}>
                 <legend>切换封面插画</legend>
                 <label>
                   <input type="radio" name="home-cover" value="group" defaultChecked />
-                  <span>合照</span>
+                  <span className={styles.bookmark}>
+                    <i aria-hidden="true" className={styles.groupSwatch} />
+                    合照
+                  </span>
                 </label>
                 {favoriteChannels.map((channel) => (
                   <label key={channel.id}>
                     <input type="radio" name="home-cover" value={channel.id} />
-                    <span>{channel.name}</span>
+                    <span className={styles.bookmark} data-character={channel.id}>
+                      <i aria-hidden="true" />
+                      {channel.name}
+                    </span>
                   </label>
                 ))}
               </fieldset>
@@ -107,9 +112,27 @@ export default function Home() {
           <div className={styles.destinations}>
             <nav className={styles.portals} aria-label="首页精选入口">
               <a href={sitePath("/collections/models/")}>
+                <span className={styles.portalImage} aria-hidden="true">
+                  <Image
+                    src={sitePath("/models/astral-miku-poster.webp")}
+                    alt=""
+                    width={960}
+                    height={540}
+                    sizes="92px"
+                  />
+                </span>
                 <span className={styles.linkTitle}>3D 收藏馆</span>
               </a>
               <a href={sitePath("/infra/")}>
+                <span className={styles.portalImage} aria-hidden="true">
+                  <Image
+                    src={sitePath("/characters/companions/miku-v1.webp")}
+                    alt=""
+                    width={512}
+                    height={512}
+                    sizes="74px"
+                  />
+                </span>
                 <span className={styles.linkTitle}>AI Infra Lab</span>
               </a>
             </nav>

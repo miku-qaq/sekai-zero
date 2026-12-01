@@ -1,0 +1,60 @@
+.mark {
+  position: relative;
+  display: block;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  isolation: isolate;
+}
+.mark::before {
+  content: "";
+  position: absolute;
+  inset: 7px 3px 3px 4px;
+  z-index: -1;
+  border: 1px solid color-mix(in srgb, var(--accent-deep) 35%, var(--border));
+  border-radius: 50%;
+  background: var(--accent-soft);
+}
+.portrait {
+  position: absolute;
+  inset: -1px 0 2px;
+  background: var(--miku-mark) center / contain no-repeat;
+}
+:global([data-channel="elaina"]) .portrait {
+  background-image: var(--elaina-mark);
+}
+:global([data-channel="bocchi"]) .portrait {
+  background-image: var(--bocchi-mark);
+}
+.pin {
+  position: absolute;
+  bottom: 0;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 14px;
+  border: 1px solid #28433d;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #182e28;
+  font:
+    720 8px/1 var(--font-geist-mono),
+    monospace;
+  letter-spacing: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="off"]))
+    :global(.brand):is(:hover, :focus-visible)
+    .portrait {
+    animation: greet 0.44s ease-out;
+  }
+}
+@keyframes greet {
+  36% {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+  70% {
+    transform: rotate(2deg);
+  }
+}

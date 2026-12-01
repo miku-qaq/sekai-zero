@@ -3,7 +3,7 @@ import { sitePath } from "@/lib/site-path";
 import type { Metadata } from "next";
 import { studyPrinciples } from "@/content/study";
 import { JourneyNavigation } from "../components/journey-navigation";
-import { PageMasthead } from "../components/page-masthead";
+import { CharacterPostcard } from "../components/character-postcard";
 import { SiteFooter } from "../components/site-footer";
 import { StudyNotebook } from "../components/study-notebook";
 import styles from "./study.module.css";
@@ -31,22 +31,28 @@ export const metadata: Metadata = {
 export default function StudyPage() {
   return (
     <main id="main-content" className={`subpage-main ${styles.studyPage}`}>
-      <PageMasthead
-        currentHref="/study/"
-        title="把所学，记成自己的理解。"
-        lead="最近在学大模型分布式训练系统。从计算原理到并行策略，再到源码与性能实验。"
-      />
-      <nav
-        className={`section-shell ${styles.studyEntrances}`}
-        aria-label="选择学习入口"
-      >
-        <a href="#note-search">
-          查找学习笔记 <span aria-hidden="true">↓</span>
-        </a>
-        <a href={sitePath("/infra/")}>
-          进入 MIKU AI Infra Lab <span aria-hidden="true">↗</span>
-        </a>
-      </nav>
+      <header id="top" className={`section-shell ${styles.openNotebook}`}>
+        <nav aria-label="当前位置" className={styles.crumb}>
+          <a href={sitePath("/")}>首页</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">学习笔记</span>
+        </nav>
+        <div className={styles.notebookPages}>
+          <div className={styles.notebookCopy}>
+            <h1>把所学，记成自己的理解。</h1>
+            <p>
+              最近在学大模型分布式训练系统。从计算原理到并行策略，再到源码与性能实验。
+            </p>
+            <nav className={styles.studyEntrances} aria-label="选择学习入口">
+              <a href="#note-search">查找学习笔记</a>
+              <a href={sitePath("/infra/")}>进入 MIKU AI Infra Lab</a>
+            </nav>
+          </div>
+          <div className={styles.bookmarks}>
+            <CharacterPostcard featuredCharacter="miku" variant="bookmarks" />
+          </div>
+        </div>
+      </header>
 
       <section className={styles.archive} aria-labelledby="archive-title">
         <div className="section-shell section-pad">

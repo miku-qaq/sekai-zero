@@ -221,21 +221,6 @@ main {
   letter-spacing: 0.1em;
 }
 
-.brand-mark {
-  display: inline-grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border: 1px solid var(--foreground);
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 1px 2px 0 var(--foreground);
-  color: #07110f;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 10px;
-  transition: background-color 220ms ease;
-}
-
 .desktop-navigation {
   display: flex;
   align-items: center;

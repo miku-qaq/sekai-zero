@@ -1,5 +1,6 @@
 import { siteConfig } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
+import { CharacterMark } from "./character-mark";
 import { MotionToggle } from "./site-motion";
 import { CompanionToggle } from "./character-companion";
 import { RoamingNotebook } from "./roaming-notebook";
@@ -9,9 +10,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer section-shell">
       <div className="footer-brand">
-        <span className="brand-mark" aria-hidden="true">
-          00
-        </span>
+        <CharacterMark />
         <div>
           <strong>{siteConfig.name}</strong>
         </div>

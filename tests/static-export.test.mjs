@@ -174,7 +174,10 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   }
 
   const homepage = exported.get("index.html");
-  assert.match(homepage, new RegExp(`src="${basePath}/hero-anime-v3\\.webp"`));
+  assert.match(
+    homepage,
+    new RegExp(`src="${basePath}/artwork/rooftop-session\\.webp"`),
+  );
   assert.match(homepage, /Mirena/);
   assert.match(homepage, /南京大学 CS 在读/);
   assert.match(homepage, /大模型分布式训练系统/);
@@ -657,7 +660,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /32 EPISODES/);
+  assert.match(logs, /33 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -688,9 +691,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 32);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 33);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-032"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-033"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);
@@ -757,6 +760,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   );
 
   await access(new URL("../dist/pages/og-study.png", import.meta.url));
+  await access(new URL("../dist/pages/artwork/rooftop-share.jpg", import.meta.url));
   await access(new URL("../dist/pages/og-v5.jpg", import.meta.url));
   for (const character of ["miku", "elaina", "bocchi"]) {
     await access(

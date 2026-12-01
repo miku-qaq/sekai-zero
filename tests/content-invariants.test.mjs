@@ -198,7 +198,7 @@ test("keeps eight owner-provided systems chapters current while retaining earlie
   assert.match(study, /https:\/\/cs231n\.github\.io\/convolutional-networks\//);
 });
 
-test("keeps five top-level worlds, seven collection rooms and EP.032 as the latest release", async () => {
+test("keeps five top-level worlds, seven collection rooms and EP.033 as the latest release", async () => {
   const [
     site,
     collections,
@@ -557,10 +557,10 @@ test("keeps five top-level worlds, seven collection rooms and EP.032 as the late
   const episodes = [...releases.matchAll(/episode: "EP\.(\d{3})"/g)].map(
     (match) => match[1],
   );
-  assert.equal(episodes.length, 32);
-  assert.equal(new Set(episodes).size, 32);
-  assert.equal(episodes[0], "032");
-  assert.deepEqual(episodes.slice(0, 3), ["032", "031", "030"]);
+  assert.equal(episodes.length, 33);
+  assert.equal(new Set(episodes).size, 33);
+  assert.equal(episodes[0], "033");
+  assert.deepEqual(episodes.slice(0, 3), ["033", "032", "031"]);
   assert.match(releases, /episode: "EP\.018"[^]*?Mac/);
   assert.match(releases, /episode: "EP\.018"[^]*?(?:GitHub|环境自检)/);
   assert.match(releases, /episode: "EP\.017"[^]*?手办/);

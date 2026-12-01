@@ -9,6 +9,7 @@ import {
 import { usePathname } from "next/navigation";
 import { siteConfig } from "@/content/site";
 import { sitePath } from "@/lib/site-path";
+import { CharacterMark } from "./character-mark";
 
 const THEME_STORAGE_KEY = "sekai-theme";
 const THEME_CHANGE_EVENT = "sekai-theme-change";
@@ -181,9 +182,7 @@ export function SiteHeader() {
           onClick={closeMenu}
           aria-label={`${siteConfig.name} · 返回首页`}
         >
-          <span className="brand-mark" aria-hidden="true">
-            <span className="brand-eyes">00</span>
-          </span>
+          <CharacterMark />
           <span>{siteConfig.name}</span>
         </a>
 

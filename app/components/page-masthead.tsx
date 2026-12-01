@@ -35,6 +35,7 @@ export function PageMasthead({
       className={`section-shell ${styles.opening}`}
       id="top"
       data-artwork={artwork ? true : undefined}
+      data-scene={showPostcard ? featuredCharacter : undefined}
       data-character-visual={showPostcard || undefined}
     >
       <nav className={styles.crumb} aria-label="当前位置">

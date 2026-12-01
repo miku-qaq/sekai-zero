@@ -69,31 +69,43 @@ export default function CollectionsPage() {
               <CollectionLink href="/collections/models/">3D 展厅</CollectionLink>
             </div>
           </div>
-          <div className={styles.jackets} aria-label="画册精选封面" role="group">
-            {jacketIds.map((id) => {
-              const item = itemsById.get(id);
-              return (
-                item && (
-                  <CollectionLink
-                    href={`/collections/gallery/?room=${item.room}&item=${item.id}`}
-                    key={item.id}
-                    className={styles.jacket}
-                    aria-label={`在画册中查看${item.title}`}
-                    title={item.title}
-                  >
-                    <Image
-                      src={sitePath(item.image)}
-                      alt=""
-                      width={300}
-                      height={450}
-                      sizes="(max-width: 700px) 30vw, (max-width: 1100px) 16vw, 200px"
-                      loading="eager"
-                      unoptimized
-                    />
-                  </CollectionLink>
-                )
-              );
-            })}
+          <div className={styles.counter}>
+            <Image
+              className={styles.librarian}
+              unoptimized
+              aria-hidden="true"
+              alt=""
+              width={512}
+              height={512}
+              sizes="(max-width: 700px) 31vw, 18vw"
+              src={sitePath("/characters/companions/elaina-v1.webp")}
+            />
+            <div className={styles.jackets} aria-label="画册精选封面" role="group">
+              {jacketIds.map((id) => {
+                const item = itemsById.get(id);
+                return (
+                  item && (
+                    <CollectionLink
+                      href={`/collections/gallery/?room=${item.room}&item=${item.id}`}
+                      key={item.id}
+                      className={styles.jacket}
+                      aria-label={`在画册中查看${item.title}`}
+                      title={item.title}
+                    >
+                      <Image
+                        src={sitePath(item.image)}
+                        alt=""
+                        width={300}
+                        height={450}
+                        sizes="(max-width: 700px) 30vw, (max-width: 1100px) 16vw, 200px"
+                        loading="eager"
+                        unoptimized
+                      />
+                    </CollectionLink>
+                  )
+                );
+              })}
+            </div>
           </div>
         </div>
       </header>

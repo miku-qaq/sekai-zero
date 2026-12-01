@@ -239,3 +239,94 @@
     object-fit: cover;
   }
 }
+
+/* The index pages open on a wide animation still, with the other two frames in the margin. */
+.opening[data-scene],
+.opening[data-artwork] {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+}
+.opening[data-scene="elaina"] {
+  --ink-wash: #a29bdb;
+}
+.opening[data-scene="bocchi"] {
+  --ink-wash: #f39faa;
+}
+.opening[data-scene="miku"],
+.opening[data-artwork] {
+  --ink-wash: var(--accent);
+}
+.opening[data-scene]::before,
+.opening[data-artwork]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 65px 0 12px;
+  background:
+    linear-gradient(115deg, var(--background) 37%, transparent 73%),
+    radial-gradient(
+      ellipse at 72% 65%,
+      color-mix(in srgb, var(--ink-wash) 15%, transparent),
+      transparent 70%
+    );
+  pointer-events: none;
+}
+.opening[data-scene] .copy h1,
+.opening[data-artwork] .copy h1 {
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  font-weight: 720;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.panels[data-variant="scene"] {
+  position: relative;
+  height: clamp(170px, 17vw, 235px);
+  gap: 3px;
+  --cut: clamp(9px, 1.1vw, 16px);
+}
+.panels[data-variant="scene"] .portrait {
+  flex: 1 1 0;
+}
+.panels[data-variant="scene"] .portrait[aria-pressed="true"] {
+  flex-grow: 5.5;
+}
+.panels[data-variant="scene"] .portrait img {
+  object-position: 50% 50%;
+}
+.panels[data-variant="scene"] .portrait[data-character="miku"] img {
+  object-position: 54% 47%;
+}
+.panels[data-variant="scene"] .portrait::after {
+  inset: 55% 0 0;
+}
+.panels[data-variant="scene"] .portrait span {
+  bottom: 9px;
+  white-space: nowrap;
+  font:
+    600 13px/1.15 "Songti SC",
+    "STSong",
+    serif;
+  text-shadow: 0 1px 4px #242433;
+}
+@media (max-width: 760px) {
+  .opening[data-scene],
+  .opening[data-artwork] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panels[data-variant="scene"] {
+    height: clamp(110px, 33vw, 175px);
+  }
+  .panels[data-variant="scene"] .portrait {
+    min-width: 61px;
+  }
+  .opening[data-scene]::before,
+  .opening[data-artwork]::before {
+    inset: 70px 0 0;
+    background: radial-gradient(
+      ellipse at 85% 72%,
+      color-mix(in srgb, var(--ink-wash) 15%, transparent),
+      transparent 70%
+    );
+  }
+}

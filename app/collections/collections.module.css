@@ -1,18 +1,20 @@
 .collectionPage {
-  --cover-paper: #e6f1e7;
-  --cover-ink: #173c37;
-  --cover-caption: #41685e;
+  --cover-paper: #f7edf1;
+  --cover-ink: #43364f;
+  --cover-caption: #6e546e;
   --cover-button-text: #fff;
-  --cover-dot: #bad3c6;
-  --cover-glow: #bedecf;
+  --cover-dot: #a08aa5;
+  --cover-glow: #decce2;
+  --cover-shelf: #af86a1;
 }
 :global([data-theme="dark"]) .collectionPage {
-  --cover-paper: #213b34;
-  --cover-ink: #e4f1e2;
-  --cover-caption: #b2d0ba;
-  --cover-button-text: #193c33;
-  --cover-dot: #476052;
-  --cover-glow: #425f4d;
+  --cover-paper: #332d3d;
+  --cover-ink: #f6eaf3;
+  --cover-caption: #d9bfd0;
+  --cover-button-text: #3b2b3d;
+  --cover-dot: #765975;
+  --cover-glow: #58425f;
+  --cover-shelf: #856882;
 }
 .opening {
   padding-top: clamp(84px, 8vw, 112px);
@@ -40,19 +42,25 @@
   isolation: isolate;
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1.06fr;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr);
   overflow: hidden;
   color: var(--cover-ink);
   background-color: var(--cover-paper);
-  border-radius: 4px 20px 20px 4px;
-  border-left: 6px solid #508a7e;
+  border-radius: 5px 24px 5px 5px;
+  background-image: linear-gradient(
+    112deg,
+    transparent 54%,
+    var(--cover-glow) 54.15%,
+    var(--cover-glow) 55%,
+    transparent 55.15%
+  );
 }
 .bookCover::before {
   content: "";
   pointer-events: none;
   position: absolute;
   z-index: -1;
-  inset: 0 0 0 48%;
+  inset: 0 0 0 36%;
   background:
     radial-gradient(
       ellipse closest-side at 55% 67%,
@@ -62,16 +70,16 @@
     radial-gradient(var(--cover-dot) 0.85px, transparent 1px);
   background-size:
     auto,
-    8px 8px;
-  mask-image: linear-gradient(to right, transparent, black 28%);
+    6px 6px;
+  mask-image: linear-gradient(118deg, transparent 15%, #0009 45%);
 }
 .introduction {
-  padding: clamp(28px, 3.8vw, 58px);
+  padding: clamp(24px, 3.1vw, 45px) 0 clamp(24px, 3.1vw, 45px) clamp(20px, 3vw, 43px);
   align-self: center;
 }
 .introduction h1 {
   margin: 0;
-  font-size: clamp(44px, 5.3vw, 78px);
+  font-size: clamp(38px, 4.45vw, 64px);
   letter-spacing: -0.065em;
   line-height: 1.15;
 }
@@ -120,13 +128,46 @@
   text-decoration: underline;
   text-underline-offset: 0.28em;
 }
+.counter {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 0.74fr) minmax(0, 1.26fr);
+  gap: 0;
+  align-items: end;
+  align-self: center;
+  padding: clamp(20px, 3vw, 42px) 8% clamp(24px, 3vw, 44px) 0;
+}
+.counter::before {
+  content: "";
+  position: absolute;
+  bottom: 8%;
+  inset-inline: 3% 0;
+  height: 14%;
+  transform: skewX(-24deg);
+  background: linear-gradient(
+    176deg,
+    color-mix(in srgb, var(--cover-shelf) 27%, var(--cover-paper)) 60%,
+    var(--cover-shelf)
+  );
+  border-bottom: 3px solid var(--cover-shelf);
+}
+.librarian {
+  position: relative;
+  width: 119%;
+  max-width: none;
+  margin-left: -7%;
+  height: auto;
+  filter: drop-shadow(
+    2px 4px 0 color-mix(in srgb, var(--cover-shelf) 48%, transparent)
+  );
+}
 .jackets {
   display: flex;
   justify-content: center;
   align-items: center;
   position: relative;
   min-width: 0;
-  padding: 40px 10% 34px 3%;
+  padding: 0 3% 2%;
 }
 .jacket {
   display: block;
@@ -309,17 +350,17 @@
     grid-auto-columns: clamp(128px, 17%, 154px);
   }
   .introduction {
-    padding: 27px;
+    padding: 25px 0 25px 22px;
   }
 }
 @media (max-width: 700px) {
   .bookCover {
     grid-template-columns: minmax(0, 1fr);
-    border-left-width: 4px;
+    background-image: none;
   }
   .bookCover::before {
-    inset: 35% 0 0;
-    mask-image: linear-gradient(transparent, black 48%);
+    inset: 22% 0 0;
+    mask-image: linear-gradient(transparent, #0008 48%);
   }
   .introduction {
     padding: 23px 20px 0;
@@ -337,13 +378,16 @@
     margin-top: 12px;
     gap: 18px;
   }
-  .jackets {
-    width: min(100%, 480px);
+  .counter {
+    width: min(100%, 490px);
     justify-self: center;
-    padding: 24px 9% 20px;
+    padding: 18px 8% 22px 5%;
+  }
+  .counter::before {
+    bottom: 7%;
   }
   .jacket {
-    width: 31%;
+    width: 35%;
   }
   .shelfHeading {
     margin-bottom: 7px;

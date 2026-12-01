@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { characterBanner, siteConfig } from "@/content/site";
+import { rooftopCover, siteConfig } from "@/content/site";
 import { absoluteSiteUrl, resolveSiteUrl } from "@/lib/site-url";
 import { sitePath } from "@/lib/site-path";
 import { SiteHeader } from "./components/site-header";
@@ -27,7 +27,7 @@ const geistMono = Geist_Mono({
 const themeInitializationScript = `try{const theme=localStorage.getItem("sekai-theme");if(theme==="light"||theme==="dark"){document.documentElement.dataset.theme=theme}const channel=localStorage.getItem("sekai-channel");if(channel==="miku"||channel==="elaina"||channel==="bocchi"){document.documentElement.dataset.channel=channel}const motion=localStorage.getItem("sekai-motion");if(motion==="off"||motion==="on"){document.documentElement.dataset.motion=motion}}catch{}`;
 
 const metadataBase = resolveSiteUrl();
-const socialImage = absoluteSiteUrl(characterBanner.socialImage);
+const socialImage = absoluteSiteUrl(rooftopCover.socialImage);
 const favicon = sitePath("/favicon.svg");
 
 export const metadata: Metadata = {
@@ -68,9 +68,9 @@ export const metadata: Metadata = {
     images: [
       {
         url: socialImage,
-        alt: characterBanner.alt,
-        width: characterBanner.width,
-        height: characterBanner.height,
+        alt: rooftopCover.alt,
+        width: 1200,
+        height: 630,
       },
     ],
   },

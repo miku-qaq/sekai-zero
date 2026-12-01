@@ -29,35 +29,37 @@ export default function InfraHome() {
   return (
     <main id="main-content" className={styles.home}>
       <section className={cover.spread} aria-labelledby="lab-title">
-        <div className={cover.introduction}>
-          <h1 id="lab-title" aria-label="MIKU AI Infra Lab">
-            <em>MIKU</em>
-            <span>AI Infra Lab.</span>
-          </h1>
-          <div className={cover.tagline}>
-            <p>从一行 CUDA，到万卡集群。</p>
-            <small lang="en">From a Single Kernel to Massive Intelligence.</small>
+        <div className={cover.keyVisual}>
+          <div className={cover.introduction}>
+            <h1 id="lab-title" aria-label="MIKU AI Infra Lab">
+              <em>MIKU</em>
+              <span>AI Infra Lab.</span>
+            </h1>
+            <div className={cover.tagline}>
+              <p>
+                从一行 CUDA，<span>到万卡集群。</span>
+              </p>
+              <small lang="en">From a Single Kernel to Massive Intelligence.</small>
+            </div>
+            <p className={cover.lead}>
+              从一个内存地址、一个 token 开始，亲手推导 CUDA
+              算子、分布式训练与推理服务中的计算和通信。
+            </p>
+            <div className={cover.links}>
+              <a href="#learning-paths">选择学习路线</a>
+              <a href="#learning-progress">我的学习进度</a>
+            </div>
           </div>
-          <p className={cover.lead}>
-            从一个内存地址、一个 token 开始，亲手推导 CUDA
-            算子、分布式训练与推理服务中的计算和通信。
-          </p>
-          <div className={cover.links}>
-            <a href="#learning-paths">
-              选择学习路线 <span aria-hidden="true">↓</span>
-            </a>
-            <a href="#learning-progress">我的学习进度</a>
+          <div className={cover.portrait}>
+            <Image
+              unoptimized
+              priority
+              src={sitePath("/characters/miku-v1.webp")}
+              width={1024}
+              height={1536}
+              alt="初音未来在手绘音符间回头，伸手邀请读者进入学习路线"
+            />
           </div>
-        </div>
-        <div className={cover.portrait}>
-          <Image
-            unoptimized
-            priority
-            src={sitePath("/characters/miku-v1.webp")}
-            width={1024}
-            height={1536}
-            alt="初音未来在手绘音符间回头，伸手邀请读者进入学习路线"
-          />
         </div>
         <AddressCard />
       </section>
