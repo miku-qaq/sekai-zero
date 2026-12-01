@@ -1,4 +1,5 @@
 import type { ImgHTMLAttributes } from "react";
+import { modelPoster } from "@/lib/model-asset";
 import { sitePath } from "@/lib/site-path";
 
 type Props = Pick<
@@ -13,10 +14,10 @@ type Props = Pick<
 
 export function ModelImage({ slug, kind = "poster", alt, sizes, ...props }: Props) {
   const base = sitePath(`/models/${slug}-${kind}`);
-  const preview = base + ".webp?v=960";
+  const preview = kind === "poster" ? modelPoster(slug) : base + ".webp?v=960";
   const candidates =
     kind === "poster"
-      ? `${preview} 960w, ${base}-hd.webp 2400w`
+      ? `${preview} 960w, ${modelPoster(slug, true)} 2400w`
       : `${preview} 960w, ${base}-1920.webp 1920w, ${base}-4k.webp 3840w`;
   return (
     <picture>

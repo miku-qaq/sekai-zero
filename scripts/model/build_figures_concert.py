@@ -242,7 +242,6 @@ def concert(f):
             n=12,
             metal=0.45,
         )
-    bow_at_waist(f)
     # The original has a broad, dark-edged stage with a gold corner at each foot.
     for name in ("Beveled display plinth", "Plinth inlay", "Ornate base feet"):
         f.model.groups.pop(name, None)

@@ -30,9 +30,24 @@ async function assertImageRenditions(id, variants, ...pages) {
       ["webp", width, (width * 9) / 16],
       url,
     );
-    const query = width === 960 ? "?v=960" : "";
+    const legacy = width === 960 ? "?v=960" : "";
+    let version = "";
+    if (suffix.startsWith("-poster")) {
+      const model = await readFile(
+        new URL(`../dist/pages/models/${id}.glb`, import.meta.url),
+      );
+      version = "?v=" + createHash("sha256").update(model).digest("hex").slice(0, 12);
+    }
+    const candidates = id.startsWith("collectibles/")
+      ? [version]
+      : version
+        ? [legacy, version]
+        : [legacy];
     for (const html of pages)
-      assert.ok(html.includes(`${base}${url}${query} ${width}w`), url);
+      assert.ok(
+        candidates.some((query) => html.includes(`${base}${url}${query} ${width}w`)),
+        url,
+      );
   }
 }
 
@@ -670,7 +685,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /36 EPISODES/);
+  assert.match(logs, /37 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -701,9 +716,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 36);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 37);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-036"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-037"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);
@@ -989,7 +1004,12 @@ test("the hardware museum exports a working exhibit and embedded model for every
       index,
       page,
     );
-    assert.ok(page.includes(`href="${base}/models/${id}-poster-hd.webp"`), id);
+    assert.ok(
+      ["", "?v=" + revision].some((query) =>
+        page.includes(`href="${base}/models/${id}-poster-hd.webp${query}"`),
+      ),
+      id,
+    );
   }
 });
 
@@ -1257,6 +1277,21 @@ test("every figure and Fufu has its own self-contained model, rendered cover and
         id,
       );
       const digest = createHash("sha256").update(bytes).digest("hex");
+      assert.ok(
+        page.includes(`href="${base}${download}?v=${digest.slice(0, 12)}"`),
+        id,
+      );
+      assert.ok(
+        scene.meshes.every((mesh) =>
+          mesh.primitives.every((p) => p.attributes.COLOR_0 !== undefined),
+        ),
+        "Missing baked contact shading in " + id,
+      );
+      if (room === "fufu")
+        assert.ok(
+          scene.materials.some((m) => m.normalTexture),
+          "Missing pile normal map in " + id,
+        );
       assert.ok(!digests.has(digest), "Duplicate collectible mesh: " + id);
       digests.add(digest);
     }

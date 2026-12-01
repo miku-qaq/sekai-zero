@@ -4,7 +4,9 @@ from math import cos, pi, sin
 from pathlib import Path
 
 import numpy as np
-from build_figures_shapes import Sculpt, face_paint, mix, smooth, unit
+from build_figures_anatomy import arm, hand, leg
+from build_figures_portrait import sculpt_portrait
+from build_figures_shapes import Sculpt, mix
 
 SKIN = "ffe2d2"
 WHITE = "f7f4fa"
@@ -18,7 +20,7 @@ PALETTES = {
     4: ("e492c2", "e2a448", "f4cfad", "382640", "e3a035", "e3a544"),
     5: ("c9cced", "ab8b53", "f1e8da", "3e3a4d", "6c637e", "353244"),
     6: ("a0d8ef", "bc525b", "fff3ec", "f7e5e9", "d5596e", SKIN),
-    7: ("dfd2ef", "8b75ba", "adcae9", "adc6e4", "fcf2e6", "a8c9dc"),
+    7: ("eddfc0", "568fcb", "adcae9", "adc6e4", "fcf2e6", "a8c9dc"),
     8: ("cabbcf", "8c78af", "e3d9e0", "4f4654", "bb946a", "3f3849"),
     9: ("553744", "ae4351", "47313c", "3d313b", "c58f57", "41323c"),
     10: ("73c7b7", "489f9c", "312f39", "3c3241", "b99356", "443842"),
@@ -109,7 +111,7 @@ POSE = {
         ((-0.19, 0.89, 0.02), (-0.16, 0.23, -0.02)),
         ((0.15, 0.88, 0.09), (0.32, 0.23, 0.14)),
         ((-0.40, 1.92, 0.02), (-0.39, 1.66, 0.11)),
-        ((0.47, 1.99, 0.08), (0.48, 1.71, 0.12)),
+        ((0.36, 1.99, 0.035), (0.29, 1.79, 0.067)),
     ),
     15: (
         ((-0.18, 0.86, 0.06), (-0.30, 0.23, 0.04)),
@@ -143,76 +145,7 @@ class Figure(Sculpt):
         self.pose = POSE[number]
 
     def head(self):
-        x, y, z = 0, 2.72, 0.012
-        a = np.arange(64) * 2 * pi / 64
-        profile = [
-            (-0.357, 0.01, 0.06, 0.03),
-            (-0.327, 0.091, 0.123, 0.022),
-            (-0.278, 0.17, 0.173, 0.014),
-            (-0.193, 0.240, 0.217, 0.013),
-            (-0.1, 0.276, 0.246, 0.014),
-            (0.01, 0.292, 0.257, 0),
-            (0.12, 0.301, 0.260, -0.01),
-            (0.22, 0.271, 0.24, -0.021),
-            (0.3, 0.212, 0.209, -0.02),
-            (0.357, 0.14, 0.139, -0.018),
-            (0.389, 0.008, 0.012, -0.01),
-        ]
-        profile = smooth(profile, 10)
-        heights = np.linspace(profile[0, 0], profile[-1, 0], 47)
-        rings = []
-        nose = {
-            4: 0.87,
-            5: 0.77,
-            6: 0.74,
-            7: 0.76,
-            12: 1.10,
-            14: 0.91,
-            16: 1.05,
-            17: 0.81,
-        }.get(self.num, 0.94)
-        for h in heights:
-            rx, rz, offset = [
-                np.interp(h, profile[:, 0], profile[:, i]) for i in (1, 2, 3)
-            ]
-            xx = rx * np.sin(a)
-            zz = z + offset + rz * np.cos(a)
-            nose_ridge = 0.019 * np.exp(
-                -(((h + 0.006) / 0.089) ** 2) - (xx / 0.024) ** 2
-            )
-            nose_tip = (
-                0.033 * nose * np.exp(-(((h + 0.078) / 0.028) ** 2) - (xx / 0.029) ** 2)
-            )
-            zz += (nose_ridge + nose_tip) * np.maximum(0, np.cos(a)) ** 8
-            rings.append(np.array([x + xx, np.full_like(a, y + h), zz]).T)
-        rings = np.asarray(rings)
-        tex = self.temp / f"face-{self.num}.png"
-        face_paint(tex, self.eye, self.hair, self.num)
-        m = self.model.material(
-            "Original painted portrait", "ffffff", texture=tex, roughness=0.73
-        )
-        # Full face projected over the shaped cheeks; use a one-pixel plain skin swatch on the nape.
-        uv = np.dstack(
-            (
-                np.clip((rings[:, :, 0] - x) / 0.62 + 0.5, 0.005, 0.995),
-                np.clip(0.5 - (rings[:, :, 1] - y) / 0.754, 0.005, 0.995),
-            )
-        )
-        uv[:, np.cos(a) < -0.01, :] = (0.006, 0.60)
-        self.surface("Portrait_face", m, rings, uv=uv)
-        for s in (-1, 1):
-            self.orb("Ears", SKIN, (s * 0.284, 2.67, 0), (0.066, 0.083, 0.039), n=12)
-        self.loft(
-            "Neck",
-            SKIN,
-            [
-                (2.25, 0.105, 0.093),
-                (2.31, 0.094, 0.092),
-                (2.44, 0.083, 0.088),
-                (2.51, 0.102, 0.096),
-            ],
-            n=18,
-        )
+        sculpt_portrait(self)
         # The cap fits the asymmetrical actual jaw. A lowered nape fully covers the rear hemisphere.
         a = np.arange(72) * 2 * pi / 72
 
@@ -332,8 +265,6 @@ class Figure(Sculpt):
         for idx, side in enumerate((-1, 1)):
             hip = np.array((side * 0.121, 1.61, 0))
             knee, ankle = map(np.array, self.pose[idx])
-            thigh = (hip + knee) * 0.5 + np.array([side * 0.016, 0.03, 0])
-            calf = knee * 0.48 + ankle * 0.52 + np.array([side * 0.01, 0.055, -0.015])
             tights = {1: "f4eff6", 11: "a94a59", 14: "4e4959", 15: "4d4052"}.get(
                 n, SKIN
             )
@@ -348,25 +279,7 @@ class Figure(Sculpt):
                 15: 0.84,
                 17: 0.31,
             }.get(n, 0)
-            if boot:
-                stop = knee * boot + ankle * (1 - boot)
-                self.stroke(
-                    "Leg sculpture",
-                    tights,
-                    [hip, thigh, knee, stop],
-                    [0.111, 0.115, 0.079, 0.073 if boot > 0.52 else 0.055],
-                    [0.109, 0.117, 0.085, 0.074 if boot > 0.52 else 0.054],
-                    n=16,
-                )
-            else:
-                self.stroke(
-                    "Leg sculpture",
-                    tights,
-                    [hip, thigh, knee, calf, ankle],
-                    [0.111, 0.115, 0.079, 0.089, 0.046],
-                    [0.109, 0.117, 0.085, 0.083, 0.046],
-                    n=16,
-                )
+            leg(self, hip, knee, ankle, side, tights, boot)
             if boot:
                 top = knee * boot + ankle * (1 - boot)
                 mid = (top + ankle) * 0.5
@@ -444,19 +357,7 @@ class Figure(Sculpt):
         for idx, side in enumerate((-1, 1)):
             elbow, wrist = map(np.array, self.pose[idx + 2])
             shoulder = np.array([side * 0.265, 2.245, 0])
-            self.stroke(
-                "Arms",
-                SKIN,
-                [
-                    shoulder,
-                    (shoulder + elbow) * 0.5,
-                    elbow,
-                    (elbow + wrist) * 0.5,
-                    wrist,
-                ],
-                [0.10, 0.084, 0.068, 0.066, 0.043],
-                n=14,
-            )
+            arm(self, shoulder, elbow, wrist, side)
             dress_sleeve = n in (1, 5, 7, 8, 9, 10, 13, 14, 15, 17)
             cape = n in (8, 9, 10, 13, 14)
             if dress_sleeve:
@@ -500,46 +401,7 @@ class Figure(Sculpt):
                     n=12,
                     metal=0.24,
                 )
-            direction = unit(wrist - elbow)
-            palm = wrist + direction * 0.065
-            self.stroke(
-                "Sculpted hands",
-                SKIN,
-                [wrist, palm, palm + direction * 0.046],
-                [0.044, 0.052, 0.038],
-                [0.034, 0.034, 0.024],
-                n=12,
-            )
-            lateral = unit(np.cross(direction, np.array([0.0, 0.0, 1.0])))
-            spread = n in (1, 5, 7, 17)
-            for j in range(4):
-                off = (j - 1.5) * 0.020
-                start = palm + direction * 0.032 + lateral * off
-                end = (
-                    start
-                    + direction * (0.073 - abs(j - 1.2) * 0.011)
-                    + lateral * (off * 0.8 if spread else 0)
-                )
-                self.stroke(
-                    "Fingertips",
-                    SKIN,
-                    [start, (start + end) * 0.5 + [0, 0, 0.005], end],
-                    [0.012, 0.012, 0.003],
-                    n=7,
-                    steps=2,
-                )
-            self.stroke(
-                "Thumbs",
-                SKIN,
-                [
-                    palm - lateral * 0.03,
-                    palm - lateral * 0.057 + direction * 0.019,
-                    palm - lateral * 0.06 + direction * 0.056,
-                ],
-                [0.017, 0.015, 0.004],
-                n=7,
-                steps=2,
-            )
+            hand(self, side, elbow, wrist)
 
     def bow(self, g, center, size, c):
         p = np.array(center)

@@ -11,6 +11,7 @@ from shapely.affinity import rotate, translate, scale
 from shapely.geometry import LineString, Point, Polygon, box as rect
 from skimage.measure import marching_cubes
 
+import nintendo_housings as nintendo
 from controller_shoulders import ShoulderSet
 from gltf_mesh import Model, decal, lathe, plate, xy, xz_top
 from power_cooler import hose, rounded, screw, panel, graphic
@@ -298,6 +299,7 @@ class Controller:
             )
             self.m.material("Violet LED", "edb6ff", 0.06, 0.24, glow=(0.16, 0.06, 0.20))
         if self.nin:
+            nintendo.materials(self)
             file = "switch2-mark.png" if self.two else "switch-mark.png"
             self.m.material(
                 "Nintendo Switch logo",
@@ -326,7 +328,7 @@ class Controller:
 
     def front(self, x, y):
         horn = np.exp(-(((abs(x) - 62) / 18.0) ** 2) - ((y + 29) / 23.0) ** 2)
-        return (
+        surface = (
             16.6
             + 2.3 * (1 - (x / 81.0) ** 2)
             + 0.041 * y
@@ -335,9 +337,24 @@ class Controller:
             - 3.9 * horn
         )
 
+        if self.two:
+            edge = nintendo.faceplate_edge(x, y)
+            fade = np.clip((39 - y) / 6, 0, 1)
+            surface += fade * (
+                0.54 * np.tanh(edge / 2) - 0.62 * np.exp(-((edge / 1.4) ** 2))
+            )
+        elif self.nin:
+            surface -= 0.48 * np.exp(-((nintendo.handle_join(x, y) / 1.16) ** 2))
+        return surface
+
     def rear(self, x, y):
         grip = np.exp(-(((abs(x) - 54) / 23.0) ** 2) - ((y + 16) / 46.0) ** 2)
-        return -10.2 - 17.2 * grip - 0.048 * np.maximum(y, 0)
+        surface = -10.2 - 17.2 * grip - 0.048 * np.maximum(y, 0)
+        if self.two:
+            surface += 1.45 * nintendo.key_well(x, y)
+        elif self.nin:
+            surface += 0.39 * np.exp(-((nintendo.handle_join(x, y, True) / 1.15) ** 2))
+        return surface
 
     def body(self):
         # A signed-distance solid rolls the independently traced outline over into the palm grips.
@@ -375,6 +392,9 @@ class Controller:
             half_straight = np.maximum(np.abs(xx[:, :, None]) - 3.05, 0)
             socket = np.hypot(half_straight, za[None, None, :] + 1.0) - 2.12
             field = np.maximum(field, -np.maximum(socket, 40.5 - yy[:, :, None]))
+        if self.two:
+            socket = np.hypot(xx[:, :, None], za[None, None, :] - 1.8) - 1.95
+            field = np.maximum(field, -np.maximum(socket, yy[:, :, None] + 15.5))
         v, faces, _, _ = marching_cubes(field, 0, allow_degenerate=False)
         gr = np.gradient(field, xa, ya, za)
         norm = np.array([map_coordinates(axis, v.T, order=1) for axis in gr]).T
@@ -410,12 +430,15 @@ class Controller:
             )
         if self.fly:
             rules.append(("Yae Miko transfer", norm[:, 2] - 0.55))
-        rules.extend(
-            [
-                ("Pebble mould grip", -0.38 - norm[:, 2]),
-                ("Upper casting", norm[:, 2] - 0.38),
-            ]
-        )
+        if self.nin:
+            rules.extend(nintendo.surfaces(self, pos, norm))
+        else:
+            rules.extend(
+                [
+                    ("Pebble mould grip", -0.38 - norm[:, 2]),
+                    ("Upper casting", norm[:, 2] - 0.38),
+                ]
+            )
         values = np.column_stack([pos, norm, *(values for _, values in rules)])
         skins = [skin for skin, _ in rules] + ["Lower casting"]
         group = self.m.groups["Sculpted housing and grip shells"]
@@ -465,6 +488,11 @@ class Controller:
                 elif skin == "Pebble mould grip":
                     uv = [((x + 83) / 166, (56 - y) / 112) for x, y, _ in pts]
                 group[skin].triangle(pts, ns, uv)
+                if self.nin and not self.two:
+                    thickness = 0.25 + 1.40 * np.clip(
+                        (abs(ns[:, 2:3]) - 0.18) / 0.66, 0, 1
+                    )
+                    group["Inner charcoal liner"].triangle(pts - ns * thickness, ns)
 
         for ids in faces:
             paint(values[ids])
@@ -725,44 +753,6 @@ class Controller:
             )
 
     def keys(self):
-        if self.nin:
-            # Fine inset outline separates the Pro control deck from the integral handle mouldings.
-            deck = spline(
-                [
-                    (-56, 38),
-                    (-49, 44),
-                    (-32, 45.3),
-                    (0, 45.5),
-                    (32, 45.3),
-                    (49, 44),
-                    (56, 38),
-                    (59.8, 31),
-                    (59.7, 19),
-                    (56, 7),
-                    (49, -4),
-                    (42, -12),
-                    (35, -16),
-                    (26, -16.8),
-                    (0, -16.8),
-                    (-26, -16.8),
-                    (-35, -16),
-                    (-42, -12),
-                    (-49, -4),
-                    (-56, 7),
-                    (-59.7, 19),
-                    (-59.8, 31),
-                ],
-                4,
-            )
-            self.surface(
-                "Inset upper control deck",
-                "Seam",
-                deck.difference(deck.buffer(-0.28)).intersection(
-                    self.outline.buffer(-8.4)
-                ),
-                0.18,
-                0.26,
-            )
         for stick in [self.v.stick_l, self.v.stick_r]:
             self.stick(stick)
         x, y = self.v.abxy
@@ -1082,47 +1072,37 @@ class Controller:
                     1.26,
                     True,
                 )
-        if self.nin or self.fly:
-            if self.two or self.fly:
-                for s in (-1, 1):
-                    locs = (
-                        [(s * 42, -5, 3.7, 9.3)]
-                        if self.two
-                        else [(s * 42, -8.0, 2.9, 5.3), (s * 17, -9.4, 4.6, 4.25)]
-                    )
-                    for idx, (x, y, w, h) in enumerate(locs):
-                        shape = rotate(
-                            rounded(x - w, y - h, x + w, y + h, min(2.6, w - 0.2)),
-                            s * (23 if idx == 0 else 3.5),
-                            origin=(x, y),
-                        )
-                        self.surface(n, "Seam", shape.buffer(0.5), 0.05, 0.71, True)
-                        self.surface(n, "Secondary plastic", shape, 0.7, 1.47, True)
-                        if self.two:
-                            frame = lambda u, v, d: (-u, v, self.rear(-u, v) - d)
-                            self.lens(
-                                n,
-                                "Pad ink",
-                                -x,
-                                y,
-                                1.51,
-                                5,
-                                4,
-                                "GL" if s < 0 else "GR",
-                                axes=frame,
-                            )
+        if self.nin:
+            nintendo.rear_mark(self)
+            if self.two:
+                nintendo.secondary_keys(self, spline)
+                nintendo.jack(self)
             else:
-                # Rear grip fasteners and battery service panel, characteristic of the original Pro.
-                self.surface(n, "Seam", rounded(-19, 3, 19, 23, 2), 0.03, 0.48, True)
-                self.surface(
-                    n,
-                    "Lower casting",
-                    rounded(-18.7, 3.35, 18.7, 22.65, 1.8),
-                    0.46,
-                    0.60,
-                    True,
-                )
+                nintendo.beneath_shell(self)
+                low = lambda u, v, d: (u, -d, v)
+                for i in range(4):
+                    x = -5.55 + 3.7 * i
+                    panel(
+                        self.m,
+                        n,
+                        "Secondary plastic",
+                        rounded(x - 0.75, 0.8, x + 0.75, 2.55, 0.3),
+                        21.76,
+                        22.2,
+                        low,
+                    )
+            return
         if self.fly:
+            for s in (-1, 1):
+                locs = [(s * 42, -8.0, 2.9, 5.3), (s * 17, -9.4, 4.6, 4.25)]
+                for idx, (x, y, w, h) in enumerate(locs):
+                    shape = rotate(
+                        rounded(x - w, y - h, x + w, y + h, min(2.6, w - 0.2)),
+                        s * (23 if idx == 0 else 3.5),
+                        origin=(x, y),
+                    )
+                    self.surface(n, "Seam", shape.buffer(0.5), 0.05, 0.71, True)
+                    self.surface(n, "Secondary plastic", shape, 0.7, 1.47, True)
             self.surface(n, "Seam", rounded(-20, -1.6, 20, 22, 0.85), 0.04, 0.4, True)
             self.surface(
                 n,
@@ -1137,7 +1117,7 @@ class Controller:
             axes = lambda u, v, d: (-u, v, self.rear(-u, v) - d)
             screw(self.m, n, -x, y, 0.33, 1.42, axes, "Rim")
         # At the lower bridge the jack faces toward the two grips. First-gen Nintendo has no jack.
-        if self.xbox or self.two:
+        if self.xbox:
             low = lambda u, v, d: (u, -d, v)
             y = 21.3
             for radius, d, mat in [(2.9, y + 0.08, "Rim"), (2.04, y + 0.22, "Recess")]:
@@ -1150,16 +1130,15 @@ class Controller:
                     d,
                     low,
                 )
-            if self.xbox:
-                panel(
-                    self.m,
-                    n,
-                    "Recess",
-                    rounded(7, -0.6, 16, 3.8, 0.86),
-                    y - 0.2,
-                    y + 0.27,
-                    low,
-                )
+            panel(
+                self.m,
+                n,
+                "Recess",
+                rounded(7, -0.6, 16, 3.8, 0.86),
+                y - 0.2,
+                y + 0.27,
+                low,
+            )
 
     def save(self):
         self.keys()

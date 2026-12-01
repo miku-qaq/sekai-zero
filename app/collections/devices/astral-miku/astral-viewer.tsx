@@ -2,8 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ModelImage } from "../../model-image";
-import { sitePath } from "@/lib/site-path";
-import { modelAsset } from "@/lib/model-asset";
+import { modelAsset, modelPoster } from "@/lib/model-asset";
 import type { AstralControls, AstralSelection, AstralView } from "./astral-scene";
 import type { TriggerLabels, TriggerSide, TriggerView } from "./controller-triggers";
 import styles from "./astral-viewer.module.css";
@@ -280,10 +279,7 @@ export function AstralViewer({
               ＋
             </button>
           </span>
-          <a
-            className={styles.hdLink}
-            href={sitePath(`/models/${slug}-poster-hd.webp`)}
-          >
+          <a className={styles.hdLink} href={modelPoster(slug, true)}>
             {isCollectible ? "高清模型图" : "查看高清整机图"}
           </a>
         </div>

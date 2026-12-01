@@ -4,8 +4,10 @@ from math import cos, pi, sin
 
 import numpy as np
 from build_figures_character import GOLD, INK, SKIN
+from build_figures_float import swim_float
 from build_figures_hair import hat
 from build_figures_shapes import mix, unit
+from build_figures_tailoring import parasol_paper
 
 
 def plinth(f, x=0, z=0, r=0.75, rz=None, y=0.007, c="c0becd"):
@@ -81,41 +83,6 @@ def flower(f, center, r, c):
     )
 
 
-def cape(f, c, lining, bottom, spread, *, sweep=0, trim=None):
-    n = 44
-    a = np.linspace(0.76, 2 * pi - 0.76, n)
-
-    def rows(start, end):
-        rr = []
-        for t in np.linspace(start, end, 11):
-            x = (0.25 + (spread - 0.25) * t) * np.sin(a) + sweep * t * t
-            y = (
-                2.25 * (1 - t)
-                + bottom * t
-                + (0.13 * np.cos(3 * a) + 0.10 * np.sin(4 * a)) * (t**2)
-            )
-            z = (
-                (0.146 + 0.20 * t) * np.cos(a)
-                - 0.05
-                - 0.13 * t
-                + 0.11 * np.sin(7 * a + 0.3) * t**2
-            )
-            rr.append(np.stack((x, y, z), axis=-1))
-        return np.array(rr)
-
-    outer = rows(0, 1)
-    f.surface("Draped outer cloak", f.material(c), outer, reverse=True, closed=False)
-    inner = outer.copy()
-    inner[:, :, 2] += 0.014
-    inner[:, :, 0] *= 0.989
-    f.surface("Cloak lining", f.material(lining), inner, closed=False)
-    for j in (0, -1):
-        f.stroke(
-            "Bound cloak seam", trim or lining, outer[:, j, :], 0.013, n=7, steps=1
-        )
-    f.stroke("Cloak hem", trim or lining, outer[-1], 0.011, n=7, steps=1)
-
-
 def feathers(f, root, span, sgn, *, tone="f1eeee"):
     root = np.array(root)
     s = sgn
@@ -155,28 +122,60 @@ def parasol(f, center, r):
     ex = np.array([1, 0.08, 0.02])
     ey = unit(np.array([-0.08, 0.93, 0.36]))
     normal = unit(np.cross(ex, ey))
+    # Alternating crests and valleys in the washi paper catch the light even
+    # when the umbrella is viewed edge on. The bamboo spokes sit on its concave face.
     rings = []
-    a = np.arange(64) * 2 * pi / 64
-    for t in [0.01, 0.22, 0.55, 0.79, 1]:
-        projected = np.outer(np.cos(a), ex) + np.outer(np.sin(a), ey)
-        rings.append(
-            p
-            + r * t * projected
-            + ((0.18 * (1 - t * t) + 0.012 * np.cos(32 * a) * t * t) * r)[:, None]
-            * normal
-        )
-    col = "aa5248"
-    f.surface("Wagasa canopy", f.material(col), rings, reverse=True)
+    angles = np.linspace(0, 2 * pi, 193)
+    radii = np.linspace(0.012, 1, 25)
+    ribs = 32
+    for t in radii:
+        projected = np.outer(np.cos(angles), ex) + np.outer(np.sin(angles), ey)
+        crease = (0.5 + 0.5 * np.cos(ribs * angles)) ** 2
+        rise = 0.205 * (1 - t * t) + 0.024 * crease * t**0.72
+        rings.append(p + r * t * projected + (rise * r)[:, None] * normal)
+    u, v = np.meshgrid(angles / (2 * pi), radii)
+    shade = parasol_paper(f)
     f.surface(
-        "Wagasa underside", f.material("c77660"), np.array(rings) - normal * 0.009
+        "Folded vermilion canopy",
+        shade,
+        rings,
+        reverse=True,
+        uv=np.stack((u, v), axis=-1),
+        closed=False,
     )
-    for a in np.arange(32) * pi / 16:
+    inner = np.array(rings) - normal * 0.009
+    f.surface("Vermilion paper underside", f.material("bd5443"), inner, closed=False)
+    f.stroke("Lacquered umbrella rim", "963e33", rings[-1], 0.008, n=7, steps=1)
+    for a in np.arange(ribs) * 2 * pi / ribs:
         d = ex * cos(a) + ey * sin(a)
-        knots = np.linspace(0.05, 1, 9)
+        knots = np.linspace(0.055, 1, 13)
         curve = [
-            p + r * t * d + (0.18 * (1 - t * t) * r + 0.010) * normal for t in knots
+            p
+            + r * t * d
+            + r * (0.205 * (1 - t * t) + 0.024 * t**0.72) * normal
+            + normal * 0.006
+            for t in knots
         ]
-        f.stroke("Bamboo umbrella ribs", "a25b4c", curve, 0.008, n=7, steps=1)
+        f.stroke(
+            "Exposed bamboo spokes",
+            "d39958",
+            curve,
+            np.linspace(0.009, 0.005, len(curve)),
+            n=7,
+            steps=1,
+        )
+        # Short split stretchers from the shaft to the long spokes on the reverse.
+        f.stroke(
+            "Interior umbrella stretchers",
+            "9b6b47",
+            [
+                p - 0.084 * normal,
+                p + r * 0.21 * d + 0.032 * normal,
+                p + r * 0.49 * d + 0.143 * r * normal,
+            ],
+            [0.010, 0.009, 0.006],
+            n=7,
+        )
     f.orb(
         "Wagasa centre cap",
         "8b5645",
@@ -229,7 +228,6 @@ def racing_flag(f, x, y, z):
 def racing_witch(f):
     hat(f, 0.65, "f4eef8", "dc5599", 0.23, slope=0.10, tilt=-0.13)
     f.bow("Magenta fascinator", (-0.35, 3.07, 0.03), 0.18, "cc518b")
-    cape(f, "f6f0f9", "ce528b", 1.21, 0.79, trim="ddd6e7")
     # Closed race umbrella with an elongated white tip and stacked purple folds.
     p = np.array([-0.98, 2.14, 0.23])
     q = np.array([0.90, 0.64, -0.06])
@@ -446,29 +444,7 @@ def kanade(f):
 
 
 def shiro(f):
-    p = np.array([0, 1.38, -0.01])
-    f.loop(
-        "Inflatable swim ring",
-        "9785c4",
-        p + [0, 0.035, 0],
-        (0.67, 0, 0),
-        (0, 0, 0.53),
-        0.202,
-        n=66,
-    )
-    f.loop(
-        "Float welded seam",
-        "b7a6d8",
-        p + [0, 0.035, 0],
-        (0.866, 0, 0),
-        (0, 0, 0.726),
-        0.009,
-        n=66,
-    )
-    for j in range(16):
-        a = 2 * pi * j / 16
-        p0 = p + [0.70 * cos(a), 0.166, 0.55 * sin(a)]
-        f.orb("Ring print", "d6c4e9", p0, (0.028, 0.013, 0.027), n=8, rows=5)
+    swim_float(f)
     p = np.array([-0.16, 3.04, -0.015])
     f.loop("Golden crown", GOLD, p, (0.14, 0, 0), (0, 0, 0.12), 0.025, metal=0.5)
     for j in range(5):
@@ -547,7 +523,6 @@ def angel(f):
 
 def elaina(f):
     hat(f, 0.66, "494152", "b79caf", 0.51, slope=0.085, tilt=-0.18)
-    cape(f, "494351", "968ca4", 1.44, 0.52, trim="73677a")
     f.bow("Neck ribbon", (0, 2.20, 0.182), 0.095, "ad8d55")
     a = np.array([-1.00, 1.69, 0.11])
     b = np.array([0.88, 1.41, -0.15])
@@ -621,7 +596,6 @@ def hutao(f):
             0.062,
             "bd5764",
         )
-    cape(f, "533742", "935e59", 1.06, 0.45, sweep=0.47, trim="b79061")
     for s in (-1, 1):
         for y in (2.17, 2.09, 2.01):
             f.stroke(
@@ -649,64 +623,10 @@ def hutao(f):
             "df9c69",
             0.28,
         )
-    f.orb("Ghost", "fbf2e8", (0.51, 1.14, 0.12), (0.187, 0.17, 0.12), n=19)
-    f.lock(
-        "Ghost tail",
-        "fbf2e8",
-        [
-            (0.52, 1.07, 0.11),
-            (0.48, 0.94, 0.11),
-            (0.34, 0.89, 0.10),
-            (0.28, 0.95, 0.095),
-        ],
-        [0.139, 0.09, 0.041, 0.003],
-        None,
-        0.63,
-    )
-    for x in (0.45, 0.57):
-        f.orb(
-            "Ghost eyes", "a74e57", (x, 1.18, 0.223), (0.027, 0.033, 0.01), n=10, rows=6
-        )
-    f.orb(
-        "Ghost smile",
-        "c86c70",
-        (0.51, 1.10, 0.231),
-        (0.041, 0.026, 0.008),
-        n=12,
-        rows=6,
-    )
-    for j in range(5):
-        rock(f, -0.47 + j * 0.22, 0.07, -0.02 + 0.13 * cos(j * 2.1), 0.33, "858082")
-    for y, rx, c in [
-        (0.29, 0.143, "58525b"),
-        (0.40, 0.088, "66606b"),
-        (0.55, 0.123, "d7b66a"),
-        (0.68, 0.184, "524954"),
-        (0.74, 0.052, "55505a"),
-    ]:
-        f.loft(
-            "Stone lantern",
-            c,
-            [
-                (y - 0.064, rx * 0.81, rx * 0.81, -0.52, 0.075),
-                (y, rx, rx, -0.52, 0.075),
-                (y + 0.033, rx * 0.65, rx * 0.65, -0.52, 0.075),
-            ],
-            n=6,
-        )
-    for j in range(6):
-        flower(
-            f,
-            (-0.63 + 0.08 * cos(j), 0.21 + 0.074 * sin(j), 0.19 + 0.02 * j),
-            0.064,
-            "c56979",
-        )
-    plinth(f, r=0.84, rz=0.51, c="86bac3")
 
 
 def tokoyo(f):
     parasol(f, (0.12, 2.70, -0.55), 0.78)
-    cape(f, "d8d1c8", "614554", 0.32, 0.65, sweep=0.34, trim="aa8c60")
     for s in (-1, 1):
         f.lock(
             "Kimono panels",
@@ -829,7 +749,6 @@ def aegis(f):
 
 def roxy(f):
     hat(f, 0.56, "514749", "bd944d", 0.40, slope=0.075, tilt=0.06)
-    cape(f, "a97a43", "d6b37c", 1.10, 0.54, sweep=-0.13, trim="715740")
     for s in (-1, 1):
         f.panel(
             "Ochre lapels",
@@ -900,7 +819,6 @@ def frieren(f):
             (0.023, 0.054, 0.016),
             n=9,
         )
-    cape(f, "eddfcb", "b5a18d", 1.80, 0.45, trim=GOLD)
     for j in range(3):
         f.stroke(
             "Striped tunic",

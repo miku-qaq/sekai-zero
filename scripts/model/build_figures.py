@@ -2,6 +2,7 @@
 
 Run with the same NumPy, Shapely 2.1+ and Pillow environment as build_astral.py.
 An optional list of catalog numbers limits regeneration to the selected miniatures.
+Run bake_collectible_occlusion.py with Blender on the result before rendering posters.
 """
 
 import argparse
@@ -10,9 +11,11 @@ from tempfile import TemporaryDirectory
 
 from build_figures_aegis_costumes import detail_aegis
 from build_figures_character import Figure
-from build_figures_concert import concert, shrine
+from build_figures_concert import bow_at_waist, concert, shrine
 from build_figures_hair import tresses
+from build_figures_lantern import lantern_garden
 from build_figures_props import EDITIONS
+from build_figures_tailoring import cloak, uniform, waist_to_head
 
 TITLES = {
     1: "Racing Miku 2024",
@@ -56,10 +59,18 @@ def build(number, temporary):
     EDITIONS[number](f)
     if number == 2:
         shrine(f)
+    elif number == 9:
+        lantern_garden(f)
     elif number in (11, 12):
         detail_aegis(f)
     elif number == 16:
         concert(f)
+    if number in (1, 8, 9, 10, 13):
+        cloak(f)
+    uniform(f)
+    waist_to_head(f)
+    if number == 16:
+        bow_at_waist(f)
     # Set one common origin without disturbing the named portrait geometry used by the close-up camera.
     all_parts = [p for group in f.model.groups.values() for p in group.values()]
     ymin = min(row[1] for p in all_parts for row in p.vertices)
