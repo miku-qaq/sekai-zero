@@ -695,7 +695,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /37 EPISODES/);
+  assert.match(logs, /38 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -726,9 +726,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 37);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 38);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-037"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-038"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);
@@ -914,6 +914,29 @@ test("rendered fragment links from every infra page resolve to exported element 
   assert.deepEqual(problems.sort(), [], "exported links with missing fragment targets");
   assert.ok(infraFragments > 0, "expected rendered fragments within /infra/");
   assert.ok(studyFragments > 0, "expected rendered links into /study/ notes");
+});
+
+test("the illustrated Miku stage exports a local portrait and works under the Pages base path", async () => {
+  const base = normalizedBasePath();
+  const stage = await readExportedPage("miku/index.html");
+  await assertRouteArtifacts("miku/index.html", stage);
+  assert.match(stage, /data-miku-stage/);
+  assert.match(stage, /data-puppet-state="poster"/);
+  const assets = "/characters/companions/";
+  assert.ok(stage.includes(`src="${base}${assets}miku-stage.webp"`));
+  for (const [file, width] of [
+    ["miku-stage.webp", 1024],
+    ["miku-blink.webp", 512],
+  ]) {
+    const bytes = await readFile(
+      new URL(`../dist/pages${assets}${file}`, import.meta.url),
+    );
+    const meta = await sharp(bytes).metadata();
+    assert.deepEqual([meta.width, meta.height, meta.hasAlpha], [width, width, true]);
+  }
+  for (const entry of ["index.html", "collections/index.html"]) {
+    assert.ok((await readExportedPage(entry)).includes(`href="${base}/miku/"`));
+  }
 });
 
 test("the collection and device room lead to a self-contained 3D exhibit with a poster", async () => {

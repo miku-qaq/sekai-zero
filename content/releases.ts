@@ -17,6 +17,19 @@ export type Release = {
  */
 export const releaseHistory = [
   {
+    episode: "EP.038",
+    number: "038",
+    date: "2026.12.08",
+    title: "初音抬起手",
+    summary: "初音有了自己的小舞台。她会眨眨眼，也会看向你。",
+    body: [
+      "点一下初音，她会朝你挥手。转过视线时，两侧的双马尾会慢半拍跟上。",
+      "舞台沿用了页角初音的水彩原画，补画了合眼时的睫毛。想安静看画时，可以按暂停。",
+    ],
+    decisions: ["沿用陪逛初音的原画", "单独绘制闭眼表情", "舞台和页角共用动作"],
+    evidence: "MIKU / 2D STAGE",
+  },
+  {
     episode: "EP.037",
     number: "037",
     date: "2026.12.01",

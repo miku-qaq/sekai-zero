@@ -1,7 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { browserTimers } from "@/lib/browser-timers";
 import {
   companionStorageKeys,
@@ -15,6 +23,9 @@ import styles from "./character-companion.module.css";
 const CHANGE_EVENT = "sekai-companion-change";
 const SUMMON_EVENT = "sekai-companion-summon";
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const MikuPuppet = lazy(() =>
+  import("./miku-puppet").then(({ MikuPuppet }) => ({ default: MikuPuppet })),
+);
 const fallbackStorage = new Map<string, string>();
 const storage: CompanionStorage = {
   getItem(key) {
@@ -84,8 +95,13 @@ function containsKeyboardFocus(root: HTMLElement | null) {
   );
 }
 
-/** One quiet visitor at the page edge; no looping animation or automatic speech. */
 export function CharacterCompanion() {
+  const pathname = usePathname() ?? "/";
+  if (/\/miku(?:\/index\.html|\.html|\/)?$/.test(pathname)) return null;
+  return <CornerVisitor />;
+}
+
+function CornerVisitor() {
   const [appearance, setAppearance] = useState<CompanionAppearance | null>(null);
   const rootRef = useRef<HTMLElement>(null);
   const hovering = useRef(false);
@@ -192,6 +208,18 @@ export function CharacterCompanion() {
 
   if (!appearance || mode !== "on") return null;
   const character = characters[appearance.character];
+  const portrait = (
+    <Image
+      className={styles.portrait}
+      src={sitePath(`/characters/companions/${character.id}-v1.webp`)}
+      alt=""
+      width={512}
+      height={512}
+      sizes="(max-width: 700px) 88px, 124px"
+      loading="eager"
+      draggable={false}
+    />
+  );
 
   function holdPointer(held: boolean, pointerType: string) {
     if (pointerType !== "mouse" && pointerType !== "pen") return;
@@ -232,16 +260,16 @@ export function CharacterCompanion() {
         aria-label={`和${character.name}打个招呼`}
         onClick={() => controllerRef.current?.respond()}
       >
-        <Image
-          className={styles.portrait}
-          src={sitePath(`/characters/companions/${character.id}-v1.webp`)}
-          alt=""
-          width={512}
-          height={512}
-          sizes="(max-width: 700px) 88px, 124px"
-          loading="eager"
-          draggable={false}
-        />
+        {character.id === "miku" ? (
+          <Suspense fallback={portrait}>
+            <MikuPuppet
+              tracking="window"
+              greeting={appearance.phase === "responding"}
+            />
+          </Suspense>
+        ) : (
+          portrait
+        )}
       </button>
     </aside>
   );

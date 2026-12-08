@@ -54,6 +54,7 @@ export function SiteFooter() {
             </a>
           ))}
           <a href={sitePath("/collections/models/")}>3D 展厅</a>
+          <a href={sitePath("/miku/")}>初音小舞台</a>
           <a href={sitePath("/infra/")}>AI Infra Lab</a>
         </nav>
         <div className="footer-settings">

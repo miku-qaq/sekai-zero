@@ -11,6 +11,10 @@
 
 内置工具直接生成透明 alpha，并在第二轮仅清理外部透明边缘，最终原图为 `work/artwork/companions/{miku,elaina,bocchi}-clean-v2.png`。网页文件通过 sharp 等比例适配至 488px 方形容器，再加四周 12px 透明边距，形成 512×512 WebP，保留 alpha；未手工抠图、重绘或变更配色。动画由页面样式提供，图片本身不自动播放。
 
+## 初音小舞台 · 2026-12-08
+
+舞台使用 `public/characters/companions/miku-stage.webp`。它由同一张原画导出至 1024×1024，双眼和手腕的位置与 512px 页角立绘对齐。`miku-blink.webp` 是独立的透明闭眼图层，使用内置 ImageGen 在原画面部局部补画，只保留眼睑周围的像素。两种尺寸共用一套自制 WebGL 网格来表现视线、呼吸、挥手和双马尾的摆动。
+
 ## 完整提示词
 
 ### miku

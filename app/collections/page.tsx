@@ -67,6 +67,7 @@ export default function CollectionsPage() {
             <div className={styles.coverActions}>
               <CollectionLink href="/collections/gallery/">藏品画册</CollectionLink>
               <CollectionLink href="/collections/models/">3D 展厅</CollectionLink>
+              <CollectionLink href="/miku/">初音小舞台</CollectionLink>
             </div>
           </div>
           <div className={styles.counter}>
