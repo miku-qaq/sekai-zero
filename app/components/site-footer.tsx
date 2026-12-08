@@ -11,17 +11,22 @@ import styles from "./site-footer.module.css";
 export function SiteFooter() {
   return (
     <footer className={styles.footer}>
-      <div className={styles.station} data-station data-ambient-motion>
+      <div
+        id="lakeside-station"
+        className={styles.station}
+        data-station
+        data-ambient-motion
+      >
         <picture>
           <source
             media="(max-width: 700px)"
-            srcSet={sitePath("/artwork/lakeside-station-small.webp")}
+            srcSet={sitePath("/artwork/lakeside-station-small.webp?v=07c902001ddf")}
           />
           <Image
-            src={sitePath("/artwork/lakeside-station.webp")}
+            src={sitePath("/artwork/lakeside-station.webp?v=531305b9c9ae")}
             width={2172}
             height={724}
-            alt="湖畔车站的晚霞下，初音未来、背着吉他的波奇和伊蕾娜一起站在樱花树旁。"
+            alt="湖畔车站的晚霞里，初音面向背着吉他的波奇，笑着摊开手，伊蕾娜在一旁捧着书。"
             loading="lazy"
             unoptimized
           />

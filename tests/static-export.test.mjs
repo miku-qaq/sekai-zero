@@ -169,6 +169,18 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   ];
   assert.equal(pages.length, 17, "original personal-site routes remain present");
 
+  const stationSources = [];
+  for (const [attr, file] of [
+    ["src", "lakeside-station.webp"],
+    ["srcset", "lakeside-station-small.webp"],
+  ]) {
+    const bytes = await readFile(
+      new URL(`../dist/pages/artwork/${file}`, import.meta.url),
+    );
+    const rev = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+    stationSources.push(`${attr}="${basePath}/artwork/${file}?v=${rev}"`);
+  }
+
   const exported = new Map();
   for (const page of pages) {
     const html = await readExportedPage(page.path);
@@ -179,7 +191,8 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
     assert.match(html, /<html[^>]*data-theme="light"/i);
     assert.match(html, page.title);
     assert.match(html, /class="site-sky"/);
-    assert.ok(html.includes(`src="${basePath}/artwork/lakeside-station.webp"`));
+    for (const source of stationSources)
+      assert.ok(html.toLowerCase().includes(source), source);
     assert.doesNotMatch(html, /localhost(?::\d+)?/i);
     if (page.path !== "index.html") {
       assert.match(html, /class="journey-navigation section-shell"/);
@@ -195,9 +208,6 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
     homepage,
     new RegExp(`src="${basePath}/artwork/rooftop-session\\.webp"`),
   );
-  for (const file of ["lakeside-station.webp", "lakeside-station-small.webp"]) {
-    await access(new URL(`../dist/pages/artwork/${file}`, import.meta.url));
-  }
   for (const frame of ["study", "play", "screen"]) {
     const asset = `artwork/clubroom/${frame}.webp`;
     assert.ok(homepage.includes(`src="${basePath}/${asset}"`), asset);
