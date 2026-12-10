@@ -32,7 +32,7 @@ async function assertImageRenditions(id, variants, ...pages) {
     );
     const legacy = width === 960 ? "?v=960" : "";
     let version = "";
-    if (suffix.startsWith("-poster")) {
+    if (suffix.startsWith("-poster") || suffix.startsWith("-cooling")) {
       const model = await readFile(
         new URL(`../dist/pages/models/${id}.glb`, import.meta.url),
       );
@@ -695,7 +695,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /38 EPISODES/);
+  assert.match(logs, /39 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -726,9 +726,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 38);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 39);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-038"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-039"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);
@@ -1195,7 +1195,12 @@ test("fan exhibits export loopable shaft rotations and a matching cooling detail
       page,
     );
     assert.ok(
-      page.includes(`href="${normalizedBasePath()}/models/${id}-cooling-4k.webp"`),
+      ["", "?v=" + createHash("sha256").update(bytes).digest("hex").slice(0, 12)].some(
+        (query) =>
+          page.includes(
+            `href="${normalizedBasePath()}/models/${id}-cooling-4k.webp${query}"`,
+          ),
+      ),
       id,
     );
   }
@@ -1336,4 +1341,23 @@ test("every figure and Fufu has its own self-contained model, rendered cover and
     assets.filter((name) => name.endsWith(".glb")).sort(),
     [...seen].map((id) => id + ".glb").sort(),
   );
+});
+
+test("the three Blender exhibits link to their editable project files", async () => {
+  for (const [id, file] of [
+    ["figure-003", "miku-fufu"],
+    ["figure-016", "miku-symphony"],
+    ["miku-ryuo", "rog-miku-ryuo"],
+  ]) {
+    const page = await readExportedPage(`collections/models/${id}/index.html`);
+    const path = `artwork/blender/${file}.blend`;
+    assert.ok(
+      page.includes(
+        `href="https://raw.githubusercontent.com/miku-qaq/sekai-zero/main/${path}"`,
+      ),
+      id,
+    );
+    const project = await readFile(new URL(`../${path}`, import.meta.url));
+    assert.ok(project.length > 0, path);
+  }
 });

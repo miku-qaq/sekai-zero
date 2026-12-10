@@ -6,7 +6,7 @@ import {
   collectibleRooms,
   type CollectibleExhibit,
 } from "@/content/collectible-exhibits";
-import { modelAsset } from "@/lib/model-asset";
+import { blenderSource, modelAsset } from "@/lib/model-asset";
 import { sitePath } from "@/lib/site-path";
 import { SiteFooter } from "../../components/site-footer";
 import { CollectionLink } from "../collection-link";
@@ -19,6 +19,7 @@ export function CollectibleDisplay({ item }: { item: CollectibleExhibit }) {
   const next =
     siblings[(siblings.findIndex((e) => e.id === item.id) + 1) % siblings.length];
   const assetKey = collectibleAssetKey(item.id);
+  const project = blenderSource(assetKey);
   const angles: [number, number, number] =
     item.id === "fufu-zodiac-2025-snake" ? [0.12, -0.5, 0] : [0.07, -0.2, 0];
   return (
@@ -63,6 +64,12 @@ export function CollectibleDisplay({ item }: { item: CollectibleExhibit }) {
             <a href={modelAsset(assetKey)} download={item.id + ".glb"}>
               下载 GLB 模型
             </a>
+            {project && (
+              <>
+                {" · "}
+                <a href={project}>Blender 源文件</a>
+              </>
+            )}
           </div>
         </section>
         <nav className={styles.neighbors} aria-label="继续逛展">

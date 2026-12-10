@@ -43,3 +43,6 @@ yarn-error.log*
 /outputs/
 /work/
 /scripts/model/**/__pycache__/
+
+# Blender creates numbered backups alongside the editable projects.
+/artwork/blender/*.blend[0-9]*

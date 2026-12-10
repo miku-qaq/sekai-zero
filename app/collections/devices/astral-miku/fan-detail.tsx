@@ -1,5 +1,5 @@
 import { ModelImage } from "../../model-image";
-import { sitePath } from "@/lib/site-path";
+import { coolingImage } from "@/lib/model-asset";
 import styles from "./exhibit.module.css";
 
 type CoolingDetail = {
@@ -55,10 +55,7 @@ export function FanDetail({ slug }: { slug: string }) {
   if (!detail) return null;
   return (
     <figure className={styles.coolingPlate}>
-      <a
-        className={styles.coolingImage}
-        href={sitePath(`/models/${slug}-cooling-4k.webp`)}
-      >
+      <a className={styles.coolingImage} href={coolingImage(slug, 3840)}>
         <ModelImage
           slug={slug}
           kind="cooling"

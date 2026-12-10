@@ -1,5 +1,5 @@
 import type { ImgHTMLAttributes } from "react";
-import { modelPoster } from "@/lib/model-asset";
+import { coolingImage, modelPoster } from "@/lib/model-asset";
 import { sitePath } from "@/lib/site-path";
 
 type Props = Pick<
@@ -14,11 +14,11 @@ type Props = Pick<
 
 export function ModelImage({ slug, kind = "poster", alt, sizes, ...props }: Props) {
   const base = sitePath(`/models/${slug}-${kind}`);
-  const preview = kind === "poster" ? modelPoster(slug) : base + ".webp?v=960";
+  const preview = kind === "poster" ? modelPoster(slug) : coolingImage(slug, 960);
   const candidates =
     kind === "poster"
       ? `${preview} 960w, ${modelPoster(slug, true)} 2400w`
-      : `${preview} 960w, ${base}-1920.webp 1920w, ${base}-4k.webp 3840w`;
+      : `${preview} 960w, ${coolingImage(slug, 1920)} 1920w, ${coolingImage(slug, 3840)} 3840w`;
   return (
     <picture>
       <source type="image/webp" srcSet={candidates} sizes={sizes} />

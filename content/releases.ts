@@ -17,6 +17,20 @@ export type Release = {
  */
 export const releaseHistory = [
   {
+    episode: "EP.039",
+    number: "039",
+    date: "2026.12.10",
+    title: "从双马尾到音乐盒",
+    summary:
+      "交响乐初音、大 Fufu 和龙王水冷回到了 Blender 工作台。三件展品都可以下载源文件，自己转转看。",
+    body: [
+      "同样是双马尾，交响乐初音的发梢沿着裙摆回旋，大 Fufu 的布发束则向下垂落。把两件展品转到侧面，可以看到不同的厚薄和走向。",
+      "从龙王水冷的泵头向后看，两根软管接到冷排。打开风扇视角，三枚叶轮可以一起转动，也可以暂停近看。",
+    ],
+    decisions: ["在 Blender 里调整立体轮廓", "保留可编辑工程", "用同一机位对照改动"],
+    evidence: "BLENDER / COLLECTION",
+  },
+  {
     episode: "EP.038",
     number: "038",
     date: "2026.12.08",

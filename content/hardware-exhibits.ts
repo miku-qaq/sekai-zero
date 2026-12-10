@@ -77,7 +77,7 @@ const collaboration: HardwareExhibit[] = [
       "cooling/cpu-liquid-coolers/rog-ryuo/rog-ryuo-iv-360-argb-hatsune-miku-edition/",
     angles: [0.15, 0.2, 0.01],
     detail:
-      "沿双编织管从三风扇冷排转向冷头，曲面屏采用华硕中国展示的双人预设画面。稍微侧转，可以看到画面随屏幕一起弯曲。",
+      "沿着两根编织管转到泵头，曲面屏上是国行预设里的 RO姬与初音。稍稍俯视，能看见青色边框下的散热片。翻到背面，铜底四角各有一组弹簧螺丝。",
   },
   {
     id: "miku-thor",

@@ -15,7 +15,7 @@ import {
   rooms,
 } from "@/content/hardware-exhibits";
 import { absoluteSiteUrl } from "@/lib/site-url";
-import { modelAsset } from "@/lib/model-asset";
+import { blenderSource, modelAsset } from "@/lib/model-asset";
 import { sitePath } from "@/lib/site-path";
 import { SiteFooter } from "../../../components/site-footer";
 import { CollectionLink } from "../../collection-link";
@@ -65,6 +65,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function ModelPage(props: Props) {
   const e = await getExhibit(props);
   if ("room" in e) return <CollectibleDisplay item={e} />;
+  const project = blenderSource(e.id);
   const triggerDetail =
     e.group === "controllers" ? sitePath(`/models/${e.id}-trigger-detail.webp`) : null;
   const room = rooms.find((r) => r.id === e.group)!;
@@ -140,6 +141,12 @@ export default async function ModelPage(props: Props) {
               下载 3D 模型（GLB）
             </a>{" "}
             ·{" "}
+            {project && (
+              <>
+                <a href={project}>Blender 源文件</a>
+                {" · "}
+              </>
+            )}
             {e.artSource && (
               <>
                 <a href={e.artSource}>联名图案原厂参考图</a>
