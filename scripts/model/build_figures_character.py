@@ -111,10 +111,10 @@ POSE = {
         ((0.63, 2.55, 0.01), (0.934, 2.779, 0.085)),
     ),
     14: (
-        ((-0.19, 0.89, 0.02), (-0.16, 0.23, -0.02)),
-        ((0.15, 0.88, 0.09), (0.32, 0.23, 0.14)),
-        ((-0.40, 1.92, 0.02), (-0.39, 1.66, 0.11)),
-        ((0.36, 1.99, 0.035), (0.29, 1.79, 0.067)),
+        ((-0.132, 0.90, 0.013), (-0.111, 0.23, -0.034)),
+        ((0.105, 0.91, 0.089), (0.281, 0.23, 0.142)),
+        ((-0.341, 1.88, -0.034), (-0.474, 1.476, -0.173)),
+        ((0.347, 1.926, 0.058), (0.479, 1.505, 0.187)),
     ),
     15: (
         ((-0.18, 0.86, 0.06), (-0.30, 0.23, 0.04)),
@@ -129,9 +129,9 @@ POSE = {
         ((0.43, 2.21, 0.1), (0.35, 2.55, 0.23)),
     ),
     17: (
-        ((-0.14, 0.90, 0.03), (-0.05, 0.23, 0.03)),
-        ((0.16, 0.95, -0.06), (0.07, 0.33, -0.27)),
-        ((-0.54, 2.32, 0.1), (-0.36, 2.74, 0.24)),
+        ((-0.065, 0.93, -0.085), (-0.145, 0.415, -0.278)),
+        ((0.136, 0.93, 0.085), (0.034, 0.23, 0.068)),
+        ((-0.390, 1.893, 0.058), (-0.578, 1.394, 0.159)),
         ((0.58, 2.43, 0.06), (0.31, 2.90, 0.2)),
     ),
 }
@@ -149,41 +149,42 @@ class Figure(Sculpt):
 
     def head(self):
         sculpt_portrait(self)
-        # The cap fits the asymmetrical actual jaw. A lowered nape fully covers the rear hemisphere.
-        a = np.arange(72) * 2 * pi / 72
+        if self.num != 7:
+            # The cap fits the asymmetrical actual jaw. A lowered nape fully covers the rear hemisphere.
+            a = np.arange(72) * 2 * pi / 72
 
-        def scalp(t, a):
-            theta = t * (1.10 + 1.10 * (1 - np.cos(a)) * 0.5)
-            wave = 1 + 0.014 * np.cos(18 * a + 0.8 * np.sin(theta)) * np.sin(theta)
-            return np.stack(
-                (
-                    0.343 * np.sin(theta) * np.sin(a) * wave,
-                    2.72 + 0.433 * np.cos(theta),
-                    -0.021 + 0.318 * np.sin(theta) * np.cos(a) * wave,
-                ),
-                axis=-1,
-            )
+            def scalp(t, a):
+                theta = t * (1.10 + 1.10 * (1 - np.cos(a)) * 0.5)
+                wave = 1 + 0.014 * np.cos(18 * a + 0.8 * np.sin(theta)) * np.sin(theta)
+                return np.stack(
+                    (
+                        0.343 * np.sin(theta) * np.sin(a) * wave,
+                        2.72 + 0.433 * np.cos(theta),
+                        -0.021 + 0.318 * np.sin(theta) * np.cos(a) * wave,
+                    ),
+                    axis=-1,
+                )
 
-        rings = [scalp(t, a) for t in np.linspace(1, 0.001, 22)]
-        self.surface("Crown and nape", self.material(self.hair), rings)
-        # Nape locks tie the cap into the swept-up hair and break up the back hairline.
-        for j, aa in enumerate(np.linspace(0.95, 2 * pi - 0.95, 17)):
-            path = np.array(
-                [
-                    scalp(t, np.array(aa + 0.17 * (1 - t)))
-                    for t in (0.10, 0.34, 0.61, 0.84, 1)
-                ]
-            )
-            path[-1, 1] -= 0.04 + 0.018 * sin(j * 1.7)
-            path[:, 2] -= 0.006
-            self.lock(
-                "Combed crown",
-                mix(self.hair, "ffffff", 0.025 * (j % 3)),
-                path,
-                [0.010, 0.035, 0.039, 0.033, 0.002],
-                None,
-                0.22,
-            )
+            rings = [scalp(t, a) for t in np.linspace(1, 0.001, 22)]
+            self.surface("Crown and nape", self.material(self.hair), rings)
+            # Nape locks tie the cap into the swept-up hair and break up the back hairline.
+            for j, aa in enumerate(np.linspace(0.95, 2 * pi - 0.95, 17)):
+                path = np.array(
+                    [
+                        scalp(t, np.array(aa + 0.17 * (1 - t)))
+                        for t in (0.10, 0.34, 0.61, 0.84, 1)
+                    ]
+                )
+                path[-1, 1] -= 0.04 + 0.018 * sin(j * 1.7)
+                path[:, 2] -= 0.006
+                self.lock(
+                    "Combed crown",
+                    mix(self.hair, "ffffff", 0.025 * (j % 3)),
+                    path,
+                    [0.010, 0.035, 0.039, 0.033, 0.002],
+                    None,
+                    0.22,
+                )
         # The forehead part, strand lengths and sweep come from each character design.
         kind = {
             1: "part",
@@ -240,6 +241,12 @@ class Figure(Sculpt):
 
     def stance(self):
         n = self.num
+        if n == 15:
+            return  # The crossed legs and open sleeves share the suit pattern.
+        if n == 17:
+            from build_figures_hanami import stance
+
+            return stance(self)
         for idx, side in enumerate((-1, 1)):
             hip = np.array((side * 0.121, 1.61, 0))
             knee, ankle = map(np.array, self.pose[idx])
@@ -253,12 +260,12 @@ class Figure(Sculpt):
                 11: 0.84,
                 12: 0.40,
                 13: 0.57,
-                14: 0.65,
+                14: 0.52,
                 15: 0.84,
                 17: 0.31,
             }.get(n, 0)
             leg(self, hip, knee, ankle, side, tights, boot)
-            if boot:
+            if boot and n != 14:
                 top = knee * boot + ankle * (1 - boot)
                 mid = (top + ankle) * 0.5
                 sock = "f7f4f2" if n in (1, 5, 9, 13, 15, 17) else self.shoe
@@ -288,11 +295,16 @@ class Figure(Sculpt):
                 sailor_sleeve(self, shoulder, elbow, wrist, side)
                 hand(self, side, elbow, wrist)
                 continue
+            if n == 14:
+                shoulder = np.array([side * 0.227, 2.105, 0])
             arm(self, shoulder, elbow, wrist, side)
-            dress_sleeve = n in (1, 5, 8, 9, 10, 13, 14, 15, 17)
-            cape = n in (8, 9, 10, 13, 14)
+            if n == 14:
+                hand(self, side, elbow, wrist)
+                continue
+            dress_sleeve = n in (1, 5, 8, 9, 10, 13, 15, 17)
+            cape = n in (8, 9, 10, 13)
             if dress_sleeve:
-                end = wrist if n not in (13, 14) else elbow * 0.38 + wrist * 0.62
+                end = wrist if n != 13 else elbow * 0.38 + wrist * 0.62
                 # The upturned racing cuff exposes its inner face. Recess the
                 # white sleeve cap so it never shares a plane with the red edge.
                 sleeve_end = 0.963 * end + 0.037 * elbow if n == 15 else end
@@ -376,8 +388,12 @@ class Figure(Sculpt):
 
     def garments(self):
         n = self.num
-        if n == 7:
-            # The sailor blouse, skirt and collar are cut as one fitted outfit.
+        if n == 15:
+            return
+        if n == 17:
+            return
+        if n in (7, 14):
+            # These two editions have their own fitted patterns.
             return
         sw = n in (4, 6, 11, 12)
         self.loft(

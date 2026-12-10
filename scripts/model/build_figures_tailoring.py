@@ -236,6 +236,11 @@ def cloak(f):
     tex = n in (9, 10)
     mat = brush_texture(f, color) if tex else color
     for s in (-1, 1):
+        if n == 1:
+            from build_figures_racing_witch import race_mantle
+
+            race_mantle(f, s)
+            continue
         rows = []
         for t in np.linspace(0, 1, 35):
             row = []
@@ -268,7 +273,6 @@ def cloak(f):
                 else:
                     # Seated Elaina's coat pools behind her and clears the raised knees.
                     top, drop, rx, zfall = {
-                        1: (2.29, 1.26, 0.75, 0.51),
                         8: (2.29, 0.72, 0.64, 0.48),
                         13: (2.28, 1.25, 0.71, 0.45),
                     }[n]
@@ -281,8 +285,6 @@ def cloak(f):
                         + 0.19 * (1 - v) * t
                         + 0.10 * t * t * cos(3 * a + 0.67 * s)
                     )
-                    if n == 1:
-                        y += 0.032 * t * t * cos(9 * pi * v)
                 fold = (0.018 * t + 0.054 * t * t) * sin(
                     4.6 * a + 1.4 * t + 0.6 * s
                 ) + 0.016 * t * sin(8 * a - t)
@@ -431,50 +433,9 @@ def balloon_sleeves(f, color, rough_metal=0):
 
 
 def spring(f):
-    clear_groups(
-        f,
-        (
-            "Bodice",
-            "Buttons",
-            "Front piping",
-            "Standing collar",
-            "Waistband",
-            "Checked scarf ribbons",
-            "Scarf bow",
-        ),
-    )
-    jacket_body(
-        f,
-        "Cropped ivory jacket",
-        "f8edf2",
-        [
-            (1.80, 0.246, 0.168),
-            (1.84, 0.251, 0.17),
-            (1.97, 0.231, 0.168),
-            (2.11, 0.265, 0.191),
-            (2.22, 0.248, 0.146),
-            (2.28, 0.138, 0.100),
-        ],
-        0.011,
-    )
-    balloon_sleeves(f, "f6eaf0")
-    hem_skirt(f, 0.445, 0.422, "e8aac4", flare=-0.047, split=True, pleats=19)
-    jacket_body(
-        f,
-        "High waisted pink yoke",
-        "dfa3bc",
-        [(1.65, 0.239, 0.184), (1.76, 0.218, 0.161), (1.85, 0.204, 0.154)],
-        0.004,
-    )
-    f.stroke(
-        "Blush front zipper",
-        "bca7a7",
-        [(0, 1.81, 0.184), (0.008, 1.94, 0.196), (0.01, 2.14, 0.207), (0, 2.26, 0.138)],
-        0.006,
-        n=7,
-        metal=0.36,
-    )
-    f.bow("Ivory neck bow", (0.065, 2.27, 0.146), 0.121, "f5e8ed")
+    from build_figures_hanami import attire
+
+    attire(f)
     cloth = brush_texture(f, "plaid")
     for s in (-1, 1):
         grid = []
@@ -609,54 +570,6 @@ def uniform(f):
     if n == 13:
         skirt = hem_skirt(f, 0.43, 0.343, "625563", flare=-0.053, pleats=12)
         track_on_hem(f, "Tunic woven hem", skirt, -4, "cbb180", 0.009)
-    if n == 14:
-        clear_groups(f, ("Pleated skirt", "Bound skirt edge", "Waistband"))
-        skirt = hem_skirt(f, 0.79, 0.407, "e9dfca", flare=0.068, pleats=8)
-        for at, c in [(-1, "987846"), (-3, "d2b77c")]:
-            track_on_hem(f, "Gilt tunic hem", skirt, at, c, 0.012)
-        # The shoulder cape folds over the upper arms, distinct from the tunic.
-        a = np.linspace(0.22, 2 * pi - 0.22, 65)
-        panel = []
-        for t in np.linspace(0, 1, 20):
-            r = 0.125 + 0.27 * sin(t * pi * 0.50)
-            z = 0.113 + 0.129 * sin(t * pi * 0.5)
-            edge = 0.10 * np.cos(a) + 0.042 * np.cos(4 * a + 0.6)
-            panel.append(
-                np.stack(
-                    (r * np.sin(a), 2.32 - (0.37 + edge) * t, z * np.cos(a)), axis=-1
-                )
-            )
-        dress_panel(
-            f, "Ivory shoulder cape", panel, "f1e5ce", "c6b58f", "b69861", (0, 0, -1)
-        )
-    if n == 15:
-        skirt = hem_skirt(f, 0.325, 0.345, "eee8ea", flare=-0.035, pleats=13)
-        track_on_hem(f, "Racing red hem", skirt, -1, "be424a", 0.014)
-        track_on_hem(f, "Slate silver hem", skirt, -4, "6d727d", 0.007)
-        for s in (-1, 1):
-            # Embroidered shoulder patches, thin welted pockets and waist tabs.
-            f.panel(
-                "Pocket flaps",
-                "eee7df",
-                [
-                    (s * 0.055, 2.07, 0.205),
-                    (s * 0.157, 2.084, 0.18),
-                    (s * 0.156, 2.043, 0.182),
-                    (s * 0.096, 2.027, 0.198),
-                ],
-                0.007,
-            )
-            for j, c in enumerate(("bb525b", "5f8886", "d5af65")):
-                f.stroke(
-                    "Racing stitch bars",
-                    c,
-                    [
-                        (s * 0.07, 2.120 + j * 0.021, 0.204),
-                        (s * 0.122, 2.129 + j * 0.019, 0.192),
-                    ],
-                    0.005,
-                    n=6,
-                )
     if n == 7:
         sailor_outfit(f)
     if n == 17:

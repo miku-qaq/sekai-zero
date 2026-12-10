@@ -74,7 +74,7 @@ def tied_hair(f):
     n = f.num
     ends = {1: "c0aedf", 2: "0084c7", 15: "26b6be", 17: "ffe2ea"}[n]
     mat = hair_finish(f, ends)
-    width = {1: 0.164, 2: 0.16, 15: 0.097, 17: 0.193}[n]
+    width = {1: 0.164, 2: 0.16, 15: 0.135, 17: 0.193}[n]
     for side in (-1, 1):
         p = np.array(TAIL_CURVES[n], float)
         t = np.linspace(0, 1, len(p))
@@ -83,6 +83,10 @@ def tied_hair(f):
             p[:, 0] += (0.05 + 0.084 * np.sin(2.3 * pi * t)) * t
             p[:, 1] += (0.10 if n in (1, 15) else 0.19) * np.sin(t * pi * 1.42)
             p[:, 2] += 0.15 * np.sin(t * pi * 1.50)
+        if n == 15:
+            p[:, 1] -= 0.33 * t**1.21
+            p[:, 0] += 0.14 * side * np.sin(pi * t) ** 2
+            p[:, 2] -= 0.17 * np.sin(pi * t)
         if n == 17 and side == -1:
             # The left tail unfurls over the handbag, the other curls up behind the legs.
             p[-6:] = [
@@ -94,17 +98,17 @@ def tied_hair(f):
                 (-0.83, 0.67, 0.35),
             ]
         if n == 1:
-            p[:, 1] -= 0.35 * t**1.65
-            p[:, 0] -= 0.11 * side * t
-            p[2:7, 0] -= side * np.array([0.005, 0.095, 0.092, 0.043, 0.021])
-            p[2:7, 1] -= np.array([0.054, 0.113, 0.085, 0.036, 0.007])
+            from build_figures_racing_witch import racing_locks
+
+            racing_locks(f, side)
+            continue
         cluster(
             f,
             "Parted twin-tail sweep",
             mat,
             p,
             width,
-            fan=0.30 if n != 15 else 0.23,
+            fan=0.30 if n != 15 else 0.21,
             roll=side * (-0.91 if n == 17 else 0.70),
             hand=side,
         )
@@ -153,6 +157,13 @@ def tied_hair(f):
             fly[:, 0] += side * strand * (0.135 * amplitude + 0.065 * t)
             fly[:, 1] += strand * (0.084 * np.sin(2 * pi * t) + 0.056 * t)
             fly[:, 2] -= strand * (0.21 * np.sin(pi * t) + 0.142 * t)
+            if n == 15:
+                # Separate the return curls in elevation as well as depth.
+                fly[:, 0] += side * strand * 0.119 * np.sin(1.16 * pi * t)
+                fly[:, 1] += strand * 0.144 * np.sin(1.78 * pi * t)
+                if strand > 0:
+                    fly[-4:, 0] += side * np.array([0.04, 0.12, 0.24, 0.32])
+                    fly[-4:, 1] -= [0.054, 0.085, 0.11, 0.164]
             if n in (1, 2):
                 # Keep the forward arc behind the hand supporting the umbrella.
                 fly[:, 2] -= 0.31 * np.sin(t * pi) * (1 - strand) * 0.5
@@ -426,21 +437,21 @@ def tied_nape(f):
                 (-0.234, 2.99, -0.14),
                 (-0.314, 3.00, -0.17),
                 (-0.39, 2.86, -0.24),
-                (-0.43, 2.58, -0.29),
-                (-0.48, 2.38, -0.33),
-                (-0.555, 2.20, -0.355),
-                (-0.57, 2.055, -0.35),
-                (-0.516, 1.969, -0.321),
+                (-0.427, 2.56, -0.33),
+                (-0.355, 2.416, -0.432),
+                (-0.132, 2.340, -0.466),
+                (0.132, 2.323, -0.452),
+                (0.329, 2.201, -0.372),
             ],
             [
                 (0.232, 2.91, -0.17),
                 (0.31, 2.71, -0.22),
                 (0.46, 2.54, -0.27),
                 (0.69, 2.51, -0.33),
-                (0.936, 2.548, -0.306),
-                (1.127, 2.514, -0.249),
-                (1.252, 2.418, -0.147),
-                (1.292, 2.342, -0.11),
+                (0.917, 2.609, -0.306),
+                (1.074, 2.601, -0.249),
+                (1.192, 2.503, -0.147),
+                (1.222, 2.358, -0.11),
             ],
         ]
         width = 0.087

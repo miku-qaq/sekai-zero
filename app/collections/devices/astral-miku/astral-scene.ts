@@ -621,6 +621,19 @@ export function mountAstralScene(
     root.position.sub(center);
     root.updateMatrixWorld(true);
     if (root.getObjectByName("Portrait_face")) {
+      const figurine = root.getObjectByName("Convex_painted_eyes") !== undefined;
+      if (figurine) {
+        // Keep the directional reflections on the satin and enamel without
+        // bleaching the whites or tinting the shaded half of the face grey.
+        scene.environmentIntensity = 0.52;
+        keyOffset.set(-3.6, 4.25, 4.6);
+        key.intensity = 1.43;
+        rim.intensity = 1.48;
+        rim.position.set(3.4, 2.8, -2.9);
+        const bounce = new DirectionalLight(0xffe6e0, 0.27);
+        bounce.position.set(2.3, -1, 3.4);
+        scene.add(bounce);
+      }
       // Raking light lets the fringe shade the face and the skirt shade its lining.
       // The orthographic shadow bounds follow the normalized sculpt during close-ups.
       const radius = size.length() * (3.576 / longest) * 0.53;
@@ -631,8 +644,11 @@ export function mountAstralScene(
       lens.far = 12;
       lens.updateProjectionMatrix();
       key.castShadow = true;
-      key.shadow.mapSize.set(1024, 1024);
-      key.shadow.normalBias = 0.006;
+      const shadowSize =
+        figurine && renderer.capabilities.maxTextureSize >= 4096 ? 2048 : 1024;
+      key.shadow.mapSize.set(shadowSize, shadowSize);
+      key.shadow.radius = shadowSize / 1024;
+      key.shadow.normalBias = figurine ? 0.0035 : 0.006;
       key.shadow.bias = -0.0002;
       key.shadow.intensity = 0.63;
       renderer.shadowMap.enabled = true;

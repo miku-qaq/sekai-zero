@@ -256,6 +256,11 @@ def fringe(f, starts, bends, ends):
                 (s * 0.262 + curl, 2.625 - length, 0.193 + drift * s),
             ]
         )
+        if f.num == 14:
+            # The short wisps curl in front of the cheek, exposing the long earrings.
+            cheek[2:, 0] = s * np.array([0.278, 0.272, 0.241, 0.177])
+            cheek[2:, 1] = [2.815, 2.718, 2.622, 2.577]
+            cheek[2:, 2] = [0.189, 0.192, 0.201, 0.219]
         cheek[-2:, 0] += drift * np.array([0.45, 0.65])
         cheek[-2:, 1] += drift * s * np.array([0.52, 0.82])
         ribbon(

@@ -4,10 +4,10 @@ from math import pi
 
 import numpy as np
 from build_figures_shapes import smooth, unit
+from PIL import Image
 
 PEARL = "beddf7"
-VIOLET = "67588d"
-GOLD = "ffe9cc"
+VIOLET = "47617c"
 
 
 def moonstone(f):
@@ -57,9 +57,9 @@ def acrylic_base(f):
 # The zip and the collar use the same pattern coordinates as the blouse.
 PROFILE = smooth(
     [
-        (1.530, 0.350, 0.256),
-        (1.569, 0.334, 0.243),
-        (1.690, 0.284, 0.207),
+        (1.530, 0.336, 0.240),
+        (1.569, 0.325, 0.230),
+        (1.690, 0.293, 0.207),
         (1.843, 0.238, 0.180),
         (1.930, 0.243, 0.181),
         (2.083, 0.274, 0.195),
@@ -79,8 +79,8 @@ def blouse_point(y, a):
     waist = (y - 1.53) / 0.796
     pull = np.maximum(0, np.cos(a - 0.48))
     fold = (
-        0.005 * np.sin(8 * a - 3 * waist)
-        + 0.003 * np.sin(11 * a + 7 * waist)
+        0.003 * np.sin(8 * a - 3 * waist)
+        + 0.002 * np.sin(11 * a + 7 * waist)
         + 0.009
         * np.sin(29 * waist + 4.8 * np.sin(a))
         * pull
@@ -89,9 +89,9 @@ def blouse_point(y, a):
     ) * (1 - waist**4)
     # Narrow mountain folds open below the bow and fade out above the flared hem.
     for height, slope, depth in [
-        (0.40, -0.29, 0.010),
-        (0.53, -0.22, 0.008),
-        (0.21, -0.32, 0.007),
+        (0.41, -0.245, 0.016),
+        (0.53, -0.235, 0.012),
+        (0.32, -0.310, 0.006),
     ]:
         line = waist - height - slope * np.sin(a)
         falloff = np.exp(-(((np.sin(a) - 0.23) / 0.53) ** 2))
@@ -103,6 +103,17 @@ def blouse_point(y, a):
             )
             * falloff
             * pull
+        )
+    # The fist at the right hip pulls two diagonal ridges across the back.
+    for height, amount in ((0.34, 0.013), (0.439, 0.010)):
+        line = waist - height + 0.23 * np.sin(a - 0.16)
+        fold += (
+            amount
+            * np.maximum(-np.cos(a), 0) ** 2
+            * (
+                np.exp(-((line / 0.034) ** 2))
+                - 0.55 * np.exp(-(((line - 0.045) / 0.023) ** 2))
+            )
         )
     return np.stack(
         (
@@ -133,12 +144,15 @@ def heart_outline():
 
 
 def blouse(f):
-    a = np.arange(108) * 2 * pi / 108
-    cloth = blouse_point(PROFILE[:, :1], a)
+    a = np.arange(132) * 2 * pi / 132
+    heights = np.unique(
+        np.concatenate((np.linspace(1.53, 1.99, 71), PROFILE[PROFILE[:, 0] > 1.99, 0]))
+    )
+    cloth = blouse_point(heights[:, None], a)
     f.surface("Pearl sailor blouse", moonstone(f), cloth)
     turn = cloth[0].copy()
-    turn[:, (0, 2)] *= 0.954
-    turn[:, 1] += 0.007
+    turn[:, (0, 2)] *= 0.968
+    turn[:, 1] += 0.009
     f.surface("Turned blouse hem", f.material("c9badc", 0.25), [turn, cloth[0]])
     f.stroke(
         "Pearl edge piping",
@@ -154,17 +168,17 @@ def blouse(f):
     def zipline(t):
         return blouse_point(1.534 + 0.544 * t, -0.553 * (1 - t) ** 1.2 + 0.018)
 
-    track = zipline(np.linspace(0, 1, 49)) + [0, 0, 0.004]
+    track = zipline(np.linspace(0, 1, 63)) + [0, 0, 0.004]
     f.stroke(
-        "Ribbon zipper tape", "9585ad", track, 0.010, 0.004, steps=1, n=8, metal=0.21
+        "Ribbon zipper tape", "718099", track, 0.0075, 0.004, steps=1, n=8, metal=0.21
     )
     for i, p in enumerate(track[1:-2]):
         s = (-1) ** i
         f.stroke(
             "Interlocking zip teeth",
-            "f9ecec",
-            [p + [-s * 0.003, 0, 0.004], p + [s * 0.009, -s * 0.003, 0.005]],
-            0.0039,
+            "f9f8ff",
+            [p + [-s * 0.003, 0, 0.004], p + [s * 0.007, -s * 0.003, 0.005]],
+            0.0033,
             n=6,
             steps=1,
             metal=0.58,
@@ -184,10 +198,10 @@ def blouse(f):
     wire += p + [-0.010, -0.031, 0.009]
     wire[:, 1] += 0.17 * (wire[:, 0] - p[0])
     wire = np.vstack((wire, wire[0]))
-    f.stroke("Heart zip pull", "b57776", wire, 0.007, n=10, steps=1, metal=0.53)
+    f.stroke("Heart zip pull", "c58a3f", wire, 0.007, n=10, steps=1, metal=0.53)
     f.stroke(
         "Zip pull rolled rim",
-        "ffe1b6",
+        "fff0ad",
         wire + [0, 0, 0.0048],
         0.0037,
         n=6,
@@ -252,9 +266,9 @@ def collar(f):
             closed=False,
         )
         for index, color, size in [
-            (0, "e7edff", 0.0048),
+            (0, "edf7ff", 0.0048),
             (6, VIOLET, 0.0045),
-            (8, "6b80af", 0.004),
+            (8, "778b98", 0.006),
             (10, "f3f5ff", 0.0055),
         ]:
             f.stroke(
@@ -267,20 +281,29 @@ def collar(f):
                 metal=0.19,
             )
 
-    a = np.linspace(-1, 1, 27)
-    rows = []
-    for v in np.linspace(0, 1, 15):
-        y = 2.327 - v * 0.323 - (1 - v) * (a**2 * 0.012)
-        x = a * (0.259 - 0.004 * v)
+    # The back of the actual sailor flap is scalloped in two lobes on
+    # either side of an inverted V, with an ivory heart bridging the piping.
+    a = np.linspace(-1, 1, 85)
+
+    def flap(x, v):
+        x, v = np.broadcast_arrays(x, v)
+        w = np.abs(x)
+        cut = (
+            0.113 * (1 - np.minimum(1, w / 0.53)) ** 2
+            + 0.068 * (1 - w**4)
+            - 0.018 * np.sin(2 * pi * w) ** 2
+        )
+        y = 2.327 - v * 0.407 - (1 - v) * w**2 * 0.012 + cut * v**1.30
         z = (
             -0.119
-            - 0.090 * np.sin(v * pi * 0.76)
-            + v * (0.046 * a**2 - 0.006 * np.cos(3 * pi * a))
+            - 0.114 * np.sin(v * pi * 0.69)
+            + v * (0.055 * x**2 - 0.007 * np.cos(3 * pi * x))
         )
-        rows.append(np.stack((x, y, z), axis=-1))
-    f.surface("Square sailor flap", satin, rows, closed=False)
-    rows = np.array(rows)
-    for edge, c in [(0, "fff6ff"), (2, "6981ae"), (3, VIOLET)]:
+        return np.stack((x * (0.259 - 0.004 * v), y, z), axis=-1)
+
+    rows = flap(a, np.linspace(0, 1, 33)[:, None])
+    f.surface("Scalloped sailor flap", satin, rows, closed=False)
+    for edge, c in [(0, "fff6ff"), (3, "628098"), (5, "445b79")]:
         k = -1 - edge
         curve = np.vstack(
             (rows[:k, edge], rows[k, edge : len(a) - edge], rows[:k, k][::-1])
@@ -292,15 +315,30 @@ def collar(f):
             0.0045,
             n=6,
             steps=1,
-            metal=0.19,
+            metal=0.34,
         )
+    rim = heart_outline()
+    rings = []
+    for scale, height in [(1, 0), (0.94, 0.004), (0.78, 0.006), (0.01, 0.007)]:
+        x, y = (rim * scale).T
+        # Invert the scallop profile so the applique keeps a round silhouette.
+        v = 0.67 - y * 0.15
+        for _ in range(6):
+            v += (flap(x * 0.17, v)[:, 1] - 2.155 - 0.044 * y) / 0.29
+        p = flap(x * 0.17, v)
+        p[:, 2] -= height + 0.0015
+        rings.append(p)
+    f.surface("Pearl heart appliqué", f.material("fff7fc", 0.22), rings)
 
     # Enamel cross and the two gold fasteners on the right lapel.
-    for pos in [(0.179, 2.257, 0.169), (0.203, 2.289, 0.153)]:
+    for pos, tone in [
+        ((0.179, 2.257, 0.169), "52c2e9"),
+        ((0.203, 2.289, 0.153), "ffe4a7"),
+    ]:
         p = np.array(pos)
         f.stroke(
             "Sailor bar pins",
-            "ffe4a7",
+            tone,
             [p - [0.031, -0.006, -0.005], p + [0.031, -0.006, -0.005]],
             0.006,
             n=8,
@@ -311,7 +349,7 @@ def collar(f):
         p = np.array([0.143, 2.196, 0.188])
         f.stroke(
             "Candy cross pin",
-            "b557a0",
+            "e24a9e",
             [p - vec, p + vec],
             0.011,
             n=8,
@@ -321,78 +359,133 @@ def collar(f):
 
 
 def champagne_bow(f):
-    """Closed silk loops with raised ridges and individually folded streamers."""
-    silk = f.model.material("Champagne satin", "ffedda", 0.53, 0.25, double=True)
-    u = np.linspace(-1, 1, 19)
+    """Gather the two satin loops into a narrow waist and roll back the free edges."""
+    silk = f.model.material("Champagne satin", "ffefdd", 0.50, 0.265, double=True)
+    lining = f.model.material(
+        "Champagne satin lining", "dbbda9", 0.47, 0.31, double=True
+    )
+    u = np.linspace(-1, 1, 33)
     for s in (-1, 1):
-        # Each side has a separate back leaf; the shaded opening is visible edge-on.
         front, back, tails = [], [], []
-        for t in np.linspace(0, 1, 15):
-            x = 0.011 + 0.207 * t - 0.016 * t**5 * u**4
-            y = 2.074 + u * (0.032 + 0.093 * t**0.8) + 0.009 * t
-            z = (
-                0.246
-                - 0.044 * t * t
-                + 0.010 * np.sin(2.6 * pi * u + 0.31 * s) * (1 - t)
-                + 0.019 * np.sin(pi * t)
+        for t in np.linspace(0, 1, 23):
+            # The bias runs almost vertically at the tip. Each loop cups inward
+            # at the centre, like the turned edge of a real doubled ribbon.
+            x = (
+                0.012
+                + (0.195 + 0.005 * s) * t
+                + t**3 * (0.020 * u * u + 0.006 * u * s)
+                - 0.010 * t**5 * u**10
             )
-            front.append(np.stack((s * x, y, z - 0.012 * u**2), axis=-1))
+            y = (
+                2.074
+                + u * (0.042 + 0.081 * (1 - (1 - t) ** 1.5))
+                + (0.002 - 0.010 * s) * t
+            )
+            ridge = u + 0.09 * np.sin(4 * t + 0.47 * s)
+            gathers = (
+                0.013 * np.cos(2.4 * pi * ridge) - 0.005 * np.cos(4.4 * pi * ridge)
+            ) * np.exp(-((t / 0.48) ** 2))
+            tension = (
+                0.013 * np.sin(1.65 * pi * u - 0.36 * s) * np.sin(0.93 * pi * t) ** 1.4
+            )
+            z = (
+                0.253
+                - 0.033 * t**2
+                + 0.033 * np.sin(pi * t)
+                + gathers
+                + tension
+                - 0.011 * u**2
+                + 0.007 * t**5 * u
+            )
+            leaf = np.stack((s * x, y, z), axis=-1)
+            front.append(leaf)
+            depth = (0.008 + 0.027 * np.sin(t * pi) ** 0.64) * (1 - 0.48 * u**4)
             back.append(
-                np.stack(
-                    (
-                        s * x,
-                        y,
-                        z - 0.013 * u**2 - 0.041 * (1 - u**2) * np.sin(0.84 * pi * t),
-                    ),
-                    axis=-1,
-                )
+                leaf
+                - np.stack((s * 0.004 * t * (1 - u**2), 0.003 * u * t, depth), axis=-1)
             )
 
+            # The broad tail passes behind the turned loop. Fold its cut
+            # corners softly inwards and leave the zip visible between tails.
             tx = s * (
-                0.015 + 0.142 * t + u * (0.021 + 0.042 * t) + 0.010 * np.sin(pi * t)
+                0.015
+                + 0.145 * t
+                + u * (0.016 + 0.054 * t)
+                + 0.015 * np.sin(pi * t)
+                - 0.007 * t**4 * u**9
             )
             ty = (
-                2.065
-                - 0.211 * t
-                + u * (0.014 + 0.043 * t)
-                + 0.009 * np.sin(1.8 * pi * t)
+                2.067
+                - (0.213 + 0.004 * s) * t
+                + u * (0.010 + 0.062 * t)
+                + 0.012 * np.sin(1.3 * pi * t)
+                + 0.007 * t**4 * u**10
             )
             tz = (
-                0.223
-                - 0.019 * t
+                0.221
+                - 0.012 * t
                 + 0.013 * np.sin(pi * t)
-                + 0.008 * np.sin(5 * u + t)
-                - 0.051 * (tx / 0.224) ** 2
+                + 0.010 * np.cos(5.5 * u + 1.8 * t) * np.exp(-1.3 * t)
+                - 0.055 * (tx / 0.224) ** 2
+                + 0.009 * np.sin(pi * (0.7 * u + t))
             )
             tails.append(np.stack((tx, ty, tz), axis=-1))
-        front, back, tails = map(np.array, (front, back, tails))
+        front, back, tails = map(np.asarray, (front, back, tails))
         f.surface("Folded satin loops", silk, front, reverse=s > 0, closed=False)
-        f.surface("Folded satin loops", silk, back, reverse=s < 0, closed=False)
+        f.surface("Folded satin loops", lining, back, reverse=s < 0, closed=False)
+        bend = (front[-1] + back[-1]) / 2 + [s * 0.005, 0, 0]
+        f.surface(
+            "Turned loop edges",
+            silk,
+            [front[-1], bend, back[-1]],
+            reverse=s > 0,
+            closed=False,
+        )
         f.surface("Bow streamers", silk, tails, reverse=s > 0, closed=False)
         for grid in [front, tails]:
             edge = np.vstack((grid[:-1, 0], grid[-1], grid[-2::-1, -1]))
             f.stroke(
-                "Satin bow picot edge", "a78386", edge, 0.0037, n=6, steps=1, metal=0.43
+                "Satin bow picot edge", "c39e89", edge, 0.0034, n=7, steps=1, metal=0.43
             )
-        f.stroke("Turned loop edges", GOLD, back[-1], 0.003, n=6, steps=1, metal=0.38)
-
-    f.loft(
-        "Satin bow knot",
-        GOLD,
-        [
-            (2.024, 0.018, 0.014, 0, 0.244),
-            (2.033, 0.031, 0.027, 0, 0.244),
-            (2.073, 0.024, 0.032, 0, 0.246),
-            (2.112, 0.030, 0.028, 0, 0.244),
-            (2.122, 0.021, 0.017, 0, 0.244),
-        ],
-        n=24,
-        metal=0.45,
-    )
+        for edge in [back[:, 0], back[:, -1]]:
+            f.stroke(
+                "Satin loop lining edge",
+                "d8b99e",
+                edge,
+                0.0028,
+                n=6,
+                steps=1,
+                metal=0.39,
+            )
+    # The binding rolls around both loops with a narrow fold along each side.
+    a = np.arange(40) * pi / 20
+    rings = []
+    for t in np.linspace(-1, 1, 17):
+        w = 0.026 + 0.006 * t**2 - 0.005 * t**8
+        z = 0.253 + (0.032 - 0.006 * t**6 + 0.0027 * np.cos(7 * a + 0.8 * t)) * np.cos(
+            a
+        )
+        rings.append(
+            np.stack(
+                (w * np.sin(a) + 0.003 * t, 2.074 + 0.046 * t + 0.003 * np.sin(a), z),
+                axis=-1,
+            )
+        )
+    f.surface("Satin bow knot", silk, rings)
+    for ring in [rings[0], rings[-1]]:
+        f.stroke(
+            "Rolled knot ends",
+            "dcbea3",
+            np.vstack((ring, ring[0])),
+            0.003,
+            n=6,
+            steps=1,
+            metal=0.52,
+        )
 
 
 def knife_pleats(f):
-    """Tapered box folds with a short turn-under on each pleat and twin woven stripes."""
+    """Tapered box folds with a short turn-under on each pleat and a silver woven stripe."""
     count = 17
     # Work across the flat face, around the folded edge, then back under the adjoining leaf.
     crease = np.array([0.0, 0.16, 0.49, 0.79, 0.87, 0.895, 0.88, 0.82, 0.84, 0.91])
@@ -408,34 +501,48 @@ def knife_pleats(f):
         0.51,
         0.65,
         0.75,
-        0.795,
-        0.820,
+        0.802,
+        0.807,
+        0.817,
         0.838,
-        0.855,
-        0.880,
+        0.843,
         0.912,
         0.988,
         1,
     ]
     rows = []
     for t in samples:
-        a = base + 0.08 * t + 0.05 * np.sin(base) * t
-        ridge = turn * (0.006 + 0.020 * t)
+        a = (
+            base
+            + 0.05 * t
+            + 0.064 * np.sin(base) * t
+            + 0.033 * t**2 * np.sin(4 * base + 0.54)
+        )
+        ridge = turn * (0.005 + 0.025 * t**1.7)
         r = 0.201 + 0.149 * t + 0.041 * t**3
-        y = 1.742 - 0.417 * t + t**2 * (0.021 * np.sin(2 * a + 0.56) + 0.005 * turn)
+        y = (
+            1.742
+            - 0.417 * t
+            + t**2
+            * (
+                0.020 * np.sin(2 * a + 0.56)
+                + 0.007 * turn
+                + 0.008 * np.cos(6 * a + 0.40)
+                + 0.008 * np.sin(4 * a + 0.2)
+            )
+        )
         x = (r + ridge) * np.sin(a) + 0.011 * t - 0.021 * t**3
         z = (0.141 + 0.101 * t + 0.040 * t**3 + ridge) * np.cos(a) + 0.008
         rows.append(np.stack((x, y, z), axis=-1))
     shell = f.model.material("Sky satin pleats", "c4daf9", 0.30, 0.31, double=True)
-    tape = f.model.material("Lavender grosgrain", "706895", 0.20, 0.34, double=True)
-    pearl = f.model.material("Woven ice trim", "f0f0ff", 0.24, 0.28, double=True)
+    tape = f.model.material("Pewter woven edges", "587087", 0.39, 0.29, double=True)
+    pearl = f.model.material("Woven silver band", "99a9be", 0.52, 0.28, double=True)
     for start, end, mat in [
         (0, 7, shell),
         (7, 8, tape),
         (8, 10, pearl),
         (10, 11, tape),
-        (11, 13, shell),
-        (13, 14, pearl),
+        (11, 14, shell),
     ]:
         f.surface(
             "Knife pleats and woven bands", mat, rows[start : end + 1], reverse=True
@@ -444,12 +551,63 @@ def knife_pleats(f):
     f.surface("Satin hem facing", pearl, [rows[-1], inside], reverse=True)
 
 
+def nacre_finish(f):
+    """Airbrush blue and pink under the clear coat along the sculpted grain.
+
+    The paint changes with the orientation of the folds. The narrower moving
+    reflection on top is supplied by the regular glTF metallic/roughness lobe.
+    """
+    path = f.temp / "angel-nacre.png"
+    stops = np.array(
+        [
+            [0.00, 156, 220, 246],
+            [0.23, 145, 211, 241],
+            [0.46, 172, 225, 249],
+            [0.62, 215, 236, 255],
+            [0.72, 233, 222, 250],
+            [0.87, 177, 220, 249],
+            [1, 141, 211, 244],
+        ]
+    )
+    ramp = np.column_stack(
+        [np.interp(np.linspace(0, 1, 128), stops[:, 0], c) for c in stops.T[1:]]
+    )
+    Image.fromarray(np.repeat(ramp[:, None, :], 4, axis=1).astype(np.uint8)).save(path)
+    for name in (
+        "Angel moonstone lamé",
+        "Sky satin pleats",
+        "Periwinkle sailor collar",
+    ):
+        mat, _ = f.model.materials[name]
+        mat["pbrMetallicRoughness"].update(
+            baseColorFactor=[1, 1, 1, 1], metallicFactor=0.25, roughnessFactor=0.235
+        )
+        f.model.materials[name] = mat, path
+        for parts in f.model.groups.values():
+            if name not in parts:
+                continue
+            part = parts[name]
+            v = np.asarray(part.vertices)
+            x, y, z, nx, ny, nz = v.T
+            shift = (
+                0.41
+                + 0.26 * nx
+                + 0.29 * ny
+                + 0.08 * nz
+                + 0.09 * np.cos(10 * y + 7 * x - 6 * z)
+            )
+            part.vertices = np.column_stack(
+                (v, np.full_like(x, 0.5), np.clip(shift, 0, 1))
+            ).tolist()
+
+
 def sailor_outfit(f):
     blouse(f)
     collar(f)
     champagne_bow(f)
     knife_pleats(f)
     leg_motifs(f)
+    nacre_finish(f)
 
 
 def leg_motifs(f):
@@ -475,7 +633,7 @@ def leg_motifs(f):
     knee, ankle = np.asarray(f.pose[1])
     for t, offset, radius, colour, edge in [
         (0.25, 0.035, 0.023, "ff68b2", "b72d7e"),
-        (0.44, 0.007, 0.028, "4bd6f3", "2976b2"),
+        (0.44, 0.007, 0.028, "259fe9", "2976b2"),
         (0.54, 0.037, 0.020, "ffde80", "cd9162"),
     ]:
         x, y, _ = knee + (ankle - knee) * t + [offset, 0, 0]
@@ -483,10 +641,13 @@ def leg_motifs(f):
         shape[:, 1] += (0.11 if t > 0.3 else -0.15) * shape[:, 0]
         rings = []
         for scale, raised in [
-            (1, 0.001),
-            (0.82, 0.0027),
-            (0.55, 0.0037),
-            (0.009, 0.0042),
+            (1, 0.00065),
+            (0.89, 0.0010),
+            (0.74, 0.0012),
+            (0.56, 0.0013),
+            (0.36, 0.0014),
+            (0.18, 0.0014),
+            (0.009, 0.0015),
         ]:
             rings.append(
                 [(i, j, on_shin(i, j) + raised) for i, j in [x, y] + shape * scale]
@@ -499,8 +660,8 @@ def leg_motifs(f):
         f.orb(
             "Heart catchlight",
             "fff2ff",
-            (px, py, on_shin(px, py) + 0.003),
-            (0.003, 0.005, 0.002),
+            (px, py, on_shin(px, py) + 0.0013),
+            (0.0024, 0.0031, 0.0008),
             n=8,
             rows=5,
         )
@@ -510,13 +671,21 @@ def platform_shoes(f, at, side):
     """Low-cut Mary Janes with a platform, instep strap and two separate ankle bands."""
     knee, ankle = map(np.asarray, f.pose[0 if side < 0 else 1])
     bottom = 0.086 - (ankle[1] - 0.075)
-    shape = np.arange(40) * (2 * pi / 40)
+    shape = np.arange(52) * (2 * pi / 52)
+    last = at
+
+    # The splayed foot balances on its toe, with the heel off the plinth.
+    def at(x, y, z):
+        lift = (0.163 - z) * 0.148 if side < 0 else 0
+        return last(x, y + lift, z)
 
     def ring(height, width, length, offset, raised=0):
         rows = []
         for angle in shape:
             front = np.cos(angle)
-            width_at_toe = width * (1 + 0.14 * front - 0.09 * np.cos(3 * angle))
+            width_at_toe = width * (
+                1 + 0.15 * front - 0.115 * np.cos(3 * angle) + 0.08 * np.cos(2 * angle)
+            )
             rows.append(
                 at(
                     width_at_toe * np.sin(angle),
@@ -528,28 +697,47 @@ def platform_shoes(f, at, side):
 
     pearl = moonstone(f)
     sole = [
-        ring(bottom + y, 0.085 * scale, 0.163 * scale, 0.009)
+        ring(
+            bottom + y, 0.087 * scale, 0.163 * scale, 0.009, 0.025 * (y / 0.081) ** 1.5
+        )
         for y, scale in [
             (0, 0.003),
             (0, 0.94),
             (0.004, 1),
-            (0.013, 1.02),
+            (0.007, 1.014),
+            (0.017, 1.012),
+            (0.057, 0.982),
             (0.074, 1.00),
             (0.080, 0.97),
             (0.081, 0.84),
         ]
     ]
-    f.surface("Lavender platform tread", f.material("928ba9", 0.2), sole[:4])
+    f.surface("Lavender platform tread", f.material("a7c8db", 0.24), sole[:4])
     f.surface("Pearl platform sole", pearl, sole[3:])
     upper = [
-        ring(bottom + 0.071, 0.081, 0.159, 0.009),
-        ring(0.025, 0.083, 0.158, 0.009),
-        ring(0.042, 0.080, 0.143, 0.004, 0.016),
-        ring(0.053, 0.074, 0.126, -0.005, 0.025),
+        ring(bottom + 0.073, 0.081, 0.156, 0.009, 0.025),
+        ring(0.034, 0.083, 0.159, 0.009, 0.026),
+        ring(0.040, 0.084, 0.157, 0.009, 0.024),
+        ring(0.050, 0.082, 0.150, 0.006, 0.022),
+        ring(0.059, 0.078, 0.137, 0.003, 0.021),
+        ring(0.063, 0.073, 0.120, -0.005, 0.024),
         ring(0.063, 0.063, 0.108, -0.017, 0.029),
         ring(0.064, 0.054, 0.099, -0.021, 0.029),
     ]
     f.surface("Pearl Mary Janes", pearl, upper)
+    welt = upper[2]
+    f.stroke(
+        "Cemented platform welt",
+        "b5dced",
+        np.vstack((welt, welt[0])),
+        0.0027,
+        n=6,
+        steps=1,
+        metal=0.26,
+    )
+    # The centre seam follows the raised heel counter down to the platform.
+    heel = np.array([row[len(shape) // 2] for row in upper[1:-1]])
+    f.stroke("Shoe heel counter seam", "c8ecfb", heel, 0.0022, n=6, steps=1, metal=0.20)
     f.stroke(
         "Piped shoe opening",
         "e4ecff",
@@ -566,19 +754,30 @@ def platform_shoes(f, at, side):
     ]
     f.surface("Instep under the strap", f.material("ffe2d2"), arch)
     path = [
-        at(0.071 * np.cos(t), 0.039 + 0.064 * np.sin(t), -0.003 - 0.010 * np.sin(t))
+        at(0.071 * np.cos(t), 0.045 + 0.053 * np.sin(t), 0.001 - 0.016 * np.sin(t))
         for t in np.linspace(0, pi, 19)
     ]
     f.stroke(
         "Pearl instep strap",
         PEARL,
         path,
-        0.019,
-        0.008,
+        0.022,
+        0.007,
         ref=(0, 0, 1),
         n=10,
         steps=1,
         metal=0.28,
+    )
+    # The silver stud locks the inside edge of the broad crossing strap.
+    stud = path[3 if side > 0 else -4] + np.array([0, 0.005, 0.002])
+    f.orb(
+        "Instep strap studs",
+        "f2effe",
+        stud,
+        (0.007, 0.007, 0.008),
+        n=10,
+        rows=6,
+        metal=0.49,
     )
     axis = unit(knee - ankle)
     lateral = unit(np.cross(axis, [0, 0, 1]))
@@ -598,14 +797,45 @@ def platform_shoes(f, at, side):
             ]
         ]
         f.surface("Ankle bands", pearl, bands)
-        clasp = mid + side * lateral * (radius + 0.001)
-        f.loop(
-            "Silver ankle sliders",
-            "f3e5fd",
-            clasp,
-            axis * 0.023,
-            normal * 0.014,
-            0.004,
-            metal=0.48,
-            n=14,
+
+        # A rectangular metal slider and a tongue sit on the back of each
+        # ankle strap. Work in angular coordinates to keep the hardware flush.
+        def on_band(angle, h, rise, mid=mid, radius=radius):
+            rad = radius + rise
+            return (
+                mid
+                + axis * h
+                + rad * (side * np.sin(angle) * lateral - np.cos(angle) * normal)
+            )
+
+        center = 0.46
+        corners = np.linspace(0, 2 * pi, 25)
+        wire = [
+            on_band(
+                center + 0.347 * np.sign(np.sin(u)) * abs(np.sin(u)) ** 0.48,
+                0.022 * np.sign(np.cos(u)) * abs(np.cos(u)) ** 0.48,
+                0.006,
+            )
+            for u in corners
+        ]
+        f.stroke(
+            "Silver ankle sliders", "dce4ee", wire, 0.0038, n=7, steps=1, metal=0.71
         )
+        f.stroke(
+            "Ankle slider prongs",
+            "9d9baa",
+            [on_band(center + v, 0, 0.008) for v in (-0.38, 0, 0.40)],
+            0.0032,
+            n=6,
+            metal=0.64,
+        )
+        for u in (-0.73, -0.40, -0.06, 1.12):
+            f.orb(
+                "Punched strap eyelets",
+                "627e94",
+                on_band(u, 0, 0.003),
+                (0.003, 0.003, 0.003),
+                n=8,
+                rows=5,
+                metal=0.45,
+            )

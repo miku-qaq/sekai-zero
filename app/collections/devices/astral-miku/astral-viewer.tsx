@@ -27,6 +27,7 @@ type Props = {
   slug?: string;
   name?: string;
   angles?: readonly [number, number, number];
+  portrait?: string;
 };
 
 function TriggerControls({
@@ -90,6 +91,7 @@ export function AstralViewer({
   slug = "astral-miku",
   name = "ROG 夜神 RTX 5080",
   angles,
+  portrait,
 }: Props) {
   const isCard = slug === "astral-miku";
   const isCollectible = slug.startsWith("collectibles/");
@@ -279,7 +281,11 @@ export function AstralViewer({
               ＋
             </button>
           </span>
-          <a className={styles.hdLink} href={modelPoster(slug, true)}>
+          <a
+            className={styles.hdLink}
+            href={portrait ?? modelPoster(slug, true)}
+            title={portrait ? "Blender 棚拍渲染 · 1600 × 2000" : undefined}
+          >
             {isCollectible ? "高清模型图" : "查看高清整机图"}
           </a>
         </div>

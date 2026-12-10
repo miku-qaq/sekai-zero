@@ -4,8 +4,9 @@ from math import cos, pi, sin
 
 import numpy as np
 from build_figures_angel_costume import acrylic_base
-from build_figures_character import GOLD, INK, SKIN
+from build_figures_character import GOLD, INK
 from build_figures_float import swim_float
+from build_figures_frieren import frieren
 from build_figures_hair import hat
 from build_figures_shapes import mix, unit
 from build_figures_tailoring import parasol_paper
@@ -257,55 +258,9 @@ def racing_flag(f, x, y, z):
 
 
 def racing_witch(f):
-    hat(f, 0.65, "f4eef8", "dc5599", 0.23, slope=0.10, tilt=-0.13)
-    f.bow("Magenta fascinator", (-0.343, 3.13, 0.03), 0.18, "cc518b")
-    # Closed race umbrella with an elongated white tip and stacked purple folds.
-    p = np.array([-0.98, 2.14, 0.23])
-    q = np.array([0.90, 0.64, -0.06])
-    d = unit(q - p)
-    f.stroke("Race umbrella shaft", "9a9ca7", [p - d * 0.11, q + d * 0.13], 0.024, n=9)
-    f.stroke(
-        "Closed umbrella",
-        "eeeaf4",
-        [p * 0.76 + q * 0.24, p * 0.70 + q * 0.30, p * 0.41 + q * 0.59, q],
-        [0.028, 0.126, 0.145, 0.014],
-        n=13,
-    )
-    for j in range(7):
-        a = 2 * pi * j / 7
-        offset = np.array([0.55 * cos(a), 0.70 * cos(a), sin(a)])
-        f.stroke(
-            "Folded umbrella ribs",
-            "a7a4b5",
-            [
-                p * 0.70 + q * 0.30 + offset * 0.12,
-                p * 0.41 + q * 0.59 + offset * 0.14,
-                q,
-            ],
-            0.007,
-            n=5,
-        )
-    f.bow("Handle ribbon", p, 0.194, "e4dcf1")
-    f.gem("Collar brooch", (0, 2.26, 0.15), 0.039, "c49157")
-    for x in (-0.064, 0.064):
-        for y in (2.09, 2.01, 1.93):
-            f.orb(
-                "Jacket fasteners",
-                "b5a083",
-                (x, y, 0.164),
-                (0.013, 0.013, 0.009),
-                n=9,
-                rows=5,
-            )
-    for s in (-1, 1):
-        f.lock(
-            "Racing coat vents",
-            "e7e2ec",
-            [(s * 0.16, 1.79, -0.11), (s * 0.24, 1.51, -0.12), (s * 0.31, 1.31, -0.13)],
-            [0.08, 0.095, 0.053],
-            None,
-            0.24,
-        )
+    from build_figures_racing_witch import racewear
+
+    racewear(f)
     plinth(f, r=0.93, rz=0.60)
 
 
@@ -819,155 +774,6 @@ def roxy(f):
     plinth(f, r=0.64, rz=0.46)
 
 
-def frieren(f):
-    for s in (-1, 1):
-        f.lock(
-            "Long elven ears",
-            SKIN,
-            [
-                (s * 0.245, 2.67, 0.01),
-                (s * 0.34, 2.70, -0.008),
-                (s * 0.49, 2.78, -0.06),
-            ],
-            [0.061, 0.051, 0.002],
-            None,
-            0.48,
-        )
-        f.orb(
-            "Ruby earrings",
-            "b65c64",
-            (s * 0.324, 2.62, 0.034),
-            (0.023, 0.054, 0.016),
-            n=9,
-        )
-    for j in range(3):
-        f.stroke(
-            "Striped tunic",
-            "605650",
-            [
-                (-0.105, 2.16 - j * 0.09, 0.17),
-                (0, 2.16 - j * 0.09, 0.19),
-                (0.105, 2.16 - j * 0.09, 0.17),
-            ],
-            0.02,
-            n=7,
-        )
-    a = np.array([-0.73, 0.52, 0.17])
-    b = np.array([0.68, 2.19, -0.01])
-    f.stroke("Travelling staff", "8f5a50", [a, b], 0.023, n=10)
-    p = a - [(0.04), 0.03, 0]
-    f.loop("Staff head", GOLD, p, (0.159, 0.00, 0), (0.0, 0.159, 0), 0.031, metal=0.38)
-    f.orb("Crimson orb", "aa434d", p, (0.089, 0.093, 0.08), n=15, metal=0.30)
-    # Recessed valise panels, carved piping, corner protectors and paired latches.
-    # Each strap lands on the front and wraps around both top corners.
-    x, z = -0.585, -0.09
-    boundary = [
-        (-0.196, -0.118),
-        (-0.220, -0.091),
-        (-0.220, 0.089),
-        (-0.197, 0.116),
-        (0.197, 0.116),
-        (0.220, 0.089),
-        (0.220, -0.091),
-        (0.196, -0.118),
-    ]
-
-    def shell(y, scale):
-        return np.array([(x + u * scale, y, z + v * scale) for u, v in boundary])
-
-    f.surface(
-        "Travel trunk",
-        f.material("896b54"),
-        [
-            shell(y, k)
-            for y, k in [
-                (0.087, 0.02),
-                (0.087, 0.95),
-                (0.105, 1),
-                (0.606, 1),
-                (0.631, 0.94),
-                (0.631, 0.008),
-            ]
-        ],
-    )
-    for y in (0.11, 0.606):
-        p = shell(y, 1.003)
-        f.stroke("Suitcase bands", "5c413a", np.vstack([p, p[:1]]), 0.011, n=8, steps=1)
-    for side in (-1, 1):
-        a = x + 0.115 * side
-        f.stroke(
-            "Suitcase bands",
-            "553831",
-            [
-                (a, 0.096, 0.028),
-                (a, 0.571, 0.028),
-                (a, 0.626, 0.012),
-                (a, 0.637, -0.080),
-                (a, 0.625, -0.186),
-                (a, 0.589, -0.209),
-                (a, 0.109, -0.209),
-            ],
-            0.021,
-            0.009,
-            n=10,
-            ref=(1, 0, 0),
-        )
-        for y in (0.124, 0.586):
-            f.panel(
-                "Suitcase bands",
-                "b49860",
-                [
-                    (a - 0.03, y - 0.018, 0.045),
-                    (a + 0.03, y - 0.018, 0.045),
-                    (a + 0.03, y + 0.018, 0.045),
-                    (a - 0.03, y + 0.018, 0.045),
-                ],
-                0.007,
-                0.66,
-            )
-        for y in (0.16, 0.551):
-            f.orb(
-                "Suitcase bands",
-                "cfa86a",
-                (a, y, 0.041),
-                (0.006, 0.006, 0.006),
-                n=8,
-                rows=5,
-                metal=0.63,
-            )
-    f.stroke(
-        "Travel trunk handle",
-        "4c3529",
-        [
-            (x - 0.068, 0.626, z),
-            (x - 0.062, 0.672, z),
-            (x, 0.677, z),
-            (x + 0.062, 0.672, z),
-            (x + 0.068, 0.626, z),
-        ],
-        0.012,
-        0.016,
-        n=10,
-        ref=(0, 0, 1),
-    )
-    plinth(f, r=0.96, rz=0.56, c="b29b70")
-    for j in range(9):
-        x = 0.39 + 0.047 * j
-        z = 0.14 * sin(j * 1.86)
-        f.lock(
-            "Roadside grass",
-            "81955c",
-            [
-                (x, 0.095, z),
-                (x + 0.025, 0.155 + 0.03 * sin(j), z),
-                (x + 0.059, 0.19 + 0.053 * cos(j), z - 0.02),
-            ],
-            [0.015, 0.013, 0.001],
-            None,
-            0.35,
-        )
-
-
 def beret(f, color, band, offset):
     # Bias-cut felt with a narrow fitted band and a seam over the folded rim.
     a = np.arange(56) * 2 * pi / 56
@@ -1009,68 +815,10 @@ def beret(f, color, band, offset):
 
 
 def racing_sailor(f):
-    beret(f, "f0edec", "b83845", -0.064)
-    f.bow("Kerchief", (0, 2.24, 0.153), 0.12, "8fbdbf")
-    for s in (-1, 1):
-        f.panel(
-            "Race suit shoulder flares",
-            f.top,
-            [
-                (s * 0.28, 2.23, 0.03),
-                (s * 0.38, 2.25, -0.015),
-                (s * 0.56, 2.17, -0.09),
-                (s * 0.38, 2.00, 0.018),
-            ],
-            0.022,
-        )
-        f.orb(
-            "Twin-tail clasps",
-            GOLD,
-            (s * 0.267, 2.96, 0.046),
-            (0.084, 0.068, 0.062),
-            n=12,
-            metal=0.35,
-        )
-        p = np.array([s * 0.68, 1.41, 0.075])
-        f.orb("Paddock mascots", "69b9bd", p, (0.107, 0.093, 0.088), n=15)
-        for k in (-1, 1):
-            f.orb(
-                "Mascot eyes",
-                "35384a",
-                p + [k * 0.04, 0.016, 0.079],
-                (0.012, 0.018, 0.008),
-                n=8,
-                rows=5,
-            )
-            f.lock(
-                "Mascot wings",
-                "93d2d0",
-                [
-                    p + [k * 0.08, 0, 0],
-                    p + [k * 0.14, 0.045, 0],
-                    p + [k * 0.17, 0.08, -0.035],
-                ],
-                [0.033, 0.036, 0.002],
-            )
-        f.stroke("Display rods", "b3b7b8", [(s * 0.68, 0.10, 0.074), p], 0.009, n=7)
-    racing_flag(f, 0.61, 2.01, 0.10)
-    for x, y, c in [
-        (-0.09, 2.11, "c95861"),
-        (0.065, 2.07, "5a90a0"),
-        (-0.075, 1.96, "ad9462"),
-    ]:
-        f.panel(
-            "Racing badge",
-            c,
-            [
-                (x - 0.046, y + 0.023, 0.193),
-                (x + 0.046, y + 0.025, 0.193),
-                (x + 0.048, y - 0.017, 0.191),
-                (x - 0.042, y - 0.021, 0.191),
-            ],
-            0.003,
-        )
-    plinth(f, r=0.84, rz=0.52, c="cedbdb")
+    from build_figures_racing23 import racing23
+
+    racing23(f)
+    plinth(f, r=0.935, rz=0.626, c="b4e2e7")
 
 
 def symphony(f):
@@ -1113,83 +861,12 @@ def symphony(f):
 
 
 def sakura(f):
-    # Small soft beret with cherry clusters, soft knit sleeves and a structured white handbag.
-    beret(f, "b296ac", "eab8d1", -0.080)
-    f.bow("Scarf bow", (0, 2.22, 0.196), 0.139, "eed8e8")
-    for s in (-1, 1):
-        for j in range(3):
-            flower(
-                f,
-                (s * (0.236 + 0.041 * j), 3.033 + 0.035 * sin(j), 0.17 - 0.032 * j),
-                0.058,
-                "ca7f9f" if j % 2 else "f0bad0",
-            )
-        bead = np.array([s * 0.35, 2.91, 0.13])
-        f.stroke(
-            "Cherry charms",
-            "ac8567",
-            [
-                bead + [0, 0.099, -0.02],
-                bead + [0, 0.05, 0],
-                bead + [s * 0.018, 0, 0.014],
-            ],
-            0.008,
-            n=6,
-        )
-        f.orb(
-            "Cherry charms",
-            "a7516b",
-            bead + [s * 0.018, 0, 0.014],
-            (0.027, 0.032, 0.024),
-            n=10,
-            rows=7,
-        )
-        f.lock(
-            "Checked scarf ribbons",
-            "b099b9",
-            [
-                (s * 0.13, 2.26, -0.14),
-                (s * 0.37, 2.12, -0.14),
-                (s * 0.54, 2.04, -0.08),
-                (s * 0.68, 2.13, -0.05),
-            ],
-            [0.052, 0.060, 0.061, 0.039],
-            None,
-            0.29,
-        )
-    for j in range(3):
-        flower(
-            f,
-            (-0.065 + j * 0.061, 1.437 + 0.085 * sin(j * 1.7), 0.239 + 0.012 * j),
-            0.029,
-            "f3cfdf",
-        )
-    p = np.array([-0.36, 1.62, 0.086])
-    f.loop(
-        "Bag strap",
-        "c4a3b1",
-        p + [0, 0.252, 0],
-        (0.124, 0, 0),
-        (0, 0.23, 0),
-        0.013,
-        n=27,
-    )
-    f.panel(
-        "Blossom handbag",
-        "f2e1e7",
-        [
-            p + [-0.146, 0.097, 0],
-            p + [0.116, 0.098, 0],
-            p + [0.16, -0.127, 0.02],
-            p + [-0.158, -0.13, 0.02],
-        ],
-        0.055,
-    )
-    flower(f, p + [0.061, 0.0, 0.06], 0.043, "ca96ad")
-    for j in range(8):
-        a = j * 2 * pi / 8
-        flower(f, (0.53 * cos(a), 0.09, 0.39 * sin(a)), 0.033, "dfb0c9")
-    plinth(f, r=0.66, rz=0.49, c="d7c2d3")
+    from build_figures_hanami import cherry
+
+    beret(f, "776679", "b299a2", -0.055)
+    for side in (-1, 1):
+        cherry(f, np.array([side * 0.319, 3.027, 0.125]), 0.030)
+    plinth(f, r=0.66, rz=0.58, c="d4d4ec")
 
 
 EDITIONS = {

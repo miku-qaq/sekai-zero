@@ -136,7 +136,7 @@ def hand(f, side, elbow, wrist):
         11: ("grip", "grip"),
         12: ("touch", "grip"),
         13: ("offer", "grip"),
-        14: ("relax", "grip"),
+        14: ("grip", "relax"),
         15: ("offer", "touch"),
         16: ("offer", "relax"),
         17: ("grip", "touch"),
@@ -151,6 +151,10 @@ def hand(f, side, elbow, wrist):
     elif gesture == "hip":
         forward = unit(np.array([-0.14, -0.58, 0.81]))
         lateral = np.array([0, 1, 0])
+    elif f.num == 14 and side < 0:
+        # Align the knuckles with the staff passing diagonally behind the dress.
+        forward = unit(np.array([0.387, -0.919, -0.078]))
+        lateral = np.array([0.821, 0.536, -0.27])
     elif f.num == 8 and side < 0:
         # Her palm rests over the broom; the fingers fold toward its underside.
         forward = unit(np.array([-0.21, -0.932, 0.30]))

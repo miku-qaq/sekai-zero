@@ -6,7 +6,7 @@ import {
   collectibleRooms,
   type CollectibleExhibit,
 } from "@/content/collectible-exhibits";
-import { blenderSource, modelAsset } from "@/lib/model-asset";
+import { blenderSource, figurePortrait, modelAsset } from "@/lib/model-asset";
 import { sitePath } from "@/lib/site-path";
 import { SiteFooter } from "../../components/site-footer";
 import { CollectionLink } from "../collection-link";
@@ -36,7 +36,13 @@ export function CollectibleDisplay({ item }: { item: CollectibleExhibit }) {
           <h1>{item.name}</h1>
           <p>{item.maker}</p>
         </header>
-        <AstralViewer key={assetKey} slug={assetKey} name={item.name} angles={angles} />
+        <AstralViewer
+          key={assetKey}
+          slug={assetKey}
+          name={item.name}
+          angles={angles}
+          portrait={item.room === "figures" ? figurePortrait(item.id) : undefined}
+        />
         <section className={styles.reference} aria-label="模型与原型">
           {item.reference && (
             <a

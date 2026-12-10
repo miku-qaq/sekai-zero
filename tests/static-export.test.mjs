@@ -683,7 +683,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /41 EPISODES/);
+  assert.match(logs, /42 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -714,9 +714,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 41);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 42);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-041"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-042"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);
@@ -1303,6 +1303,33 @@ test("every figure and Fufu has its own self-contained model, rendered cover and
         page.includes(`href="${base}${download}?v=${digest.slice(0, 12)}"`),
         id,
       );
+      if (room === "figures") {
+        const portrait = `/portraits/${id}.webp`;
+        assert.ok(
+          page.includes(`href="${base}${portrait}?v=${digest.slice(0, 12)}"`),
+          portrait,
+        );
+        const shot = await sharp(
+          await readFile(new URL("../dist/pages" + portrait, import.meta.url)),
+        ).metadata();
+        assert.deepEqual([shot.format, shot.width, shot.height], ["webp", 1600, 2000]);
+      }
+      const height = {
+        "figure-001": 0.274,
+        "figure-007": 0.17,
+        "figure-014": 0.215,
+        "figure-015": 0.24,
+        "figure-017": 0.28,
+      }[id];
+      if (height) {
+        const root = scene.nodes[scene.scenes[0].nodes[0]];
+        const positions = scene.meshes.flatMap((mesh) =>
+          mesh.primitives.map((prim) => scene.accessors[prim.attributes.POSITION]),
+        );
+        const upper = Math.max(...positions.map((p) => p.max[1]));
+        const lower = Math.min(...positions.map((p) => p.min[1]));
+        assert.ok(Math.abs((upper - lower) * root.scale[1] - height) < 0.0001, id);
+      }
       assert.ok(
         scene.meshes.every((mesh) =>
           mesh.primitives.every((p) => p.attributes.COLOR_0 !== undefined),
@@ -1331,6 +1358,7 @@ test("Blender exhibits link to their editable project files", async () => {
   for (const [id, file] of [
     ["figure-003", "miku-fufu"],
     ["figure-007", "kangel"],
+    ["figure-014", "frieren"],
     ["figure-016", "miku-symphony"],
     ["miku-ryuo", "rog-miku-ryuo"],
   ]) {

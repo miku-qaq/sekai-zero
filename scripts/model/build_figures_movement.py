@@ -21,7 +21,7 @@ POSES = {
     11: (-20, 15, 10, 9, -12),
     12: (17, -15, 10, -12, 14),
     13: (7, -11, 4, -1, 12),
-    14: (-3, 11, -1, 6, -14),
+    14: (2, -12, -1, -6, 24),
     15: (4, -11, 1, -7, 15),
     17: (-7, 14, 5, 3, -8),
 }
@@ -59,6 +59,22 @@ def pose(f):
         "Travel trunk handle",
         "Roadside grass",
     }
+    if f.num == 15:
+        # Each bird holds its flag in a single rigid assembly above its post.
+        supports.update(
+            {
+                "Paddock coats",
+                "Paddock hoods",
+                "Paddock mascots",
+                "Canary bills",
+                "Mascot eyes",
+                "Paddock pins",
+                "Mascot wings",
+                "Waving pennants",
+                "Waving banner pole",
+                "Race banner",
+            }
+        )
     cranium = {
         "Portrait_face",
         "Convex painted eyes",

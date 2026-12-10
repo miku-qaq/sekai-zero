@@ -95,7 +95,10 @@ def smooth_shell(obj):
     bm.to_mesh(obj.data)
     bm.free()
     subd = obj.modifiers.new("Fair the folded fabric", "SUBSURF")
-    subd.levels = subd.render_levels = 1
+    # Dense pattern pieces already have enough loops for the web copy.
+    # Keep the extra render level available in the editable Cycles project.
+    subd.levels = 1
+    subd.render_levels = 1
     subd.boundary_smooth = "PRESERVE_CORNERS"
     subd.uv_smooth = "PRESERVE_BOUNDARIES"
 
@@ -189,81 +192,28 @@ def confetti():
 
 
 confetti()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from figure_studio import bounds, finish_paint, photograph
+
+parts = [o for o in figure.children_recursive if o.type == "MESH"]
 bpy.context.view_layer.update()
-bounds = [
-    obj.matrix_world @ Vector(corner)
-    for obj in scene.objects
-    if obj.type == "MESH"
-    for corner in obj.bound_box
-]
-low = Vector(min(p[i] for p in bounds) for i in range(3))
-high = Vector(max(p[i] for p in bounds) for i in range(3))
-focus = (low + high) * 0.5
-
-
-def studio_object(data, offset):
-    obj = bpy.data.objects.new(data.name, data)
-    collections[7].objects.link(obj)
-    obj.location = focus + Vector(offset)
-    obj.rotation_euler = (focus - obj.location).to_track_quat("-Z", "Y").to_euler()
-    return obj
-
-
-for name, position, color, power, width in [
-    ("Key · silk", (-0.27, -0.29, 0.32), (1.0, 0.88, 0.83), 2.85, 0.34),
-    ("Fill · lilac", (0.22, -0.25, 0.09), (0.80, 0.86, 1.0), 0.92, 0.30),
-    ("Edge · cool", (0.18, 0.19, 0.27), (0.65, 0.87, 1.0), 3.7, 0.22),
-]:
-    light = bpy.data.lights.new(name, "AREA")
-    light.shape = "DISK"
-    light.size, light.energy, light.color = width, power, color
-    studio_object(light, position)
-scene.camera = studio_object(
-    bpy.data.cameras.new("Portrait · 90 mm"), (0.048, -0.73, 0.077)
-)
-scene.camera.data.lens = 90
-scene.camera.data.clip_start = 0.005
-scene.world = bpy.data.worlds.new("Pastel cyclorama")
-scene.world.use_nodes = True
-sky = scene.world.node_tree.nodes.get("Background")
-sky.inputs["Color"].default_value = (0.87, 0.81, 0.96, 1)
-sky.inputs["Strength"].default_value = 0.42
-
-# A seamless paper sweep catches the shadow of the footplate in the studio
-# render. Only the sculpture itself is included in the web edition.
-profile = [(-1.0, 0.0), (0.10, 0.0)]
-for i in range(1, 33):
-    a = i * pi / 64
-    profile.append((0.10 + 0.15 * sin(a), 0.15 * (1 - cos(a))))
-profile.append((0.25, 1.0))
-paper = bpy.data.meshes.new("Paper sweep")
-paper.from_pydata(
-    [(x, y, low.z + z) for y, z in profile for x in (-1, 1)],
-    [],
-    [(i, i + 1, i + 3, i + 2) for i in range(0, 2 * (len(profile) - 1), 2)],
-)
-for poly in paper.polygons:
-    poly.use_smooth = True
-mat = bpy.data.materials.new("Orchid paper")
-mat.use_nodes = True
-mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (
-    0.63,
-    0.54,
-    0.78,
-    1,
-)
-paper.materials.append(mat)
-backdrop = bpy.data.objects.new("Cyclorama · render only", paper)
-collections[7].objects.link(backdrop)
-backdrop.hide_set(True)
-scene.render.engine = "CYCLES"
-scene.cycles.samples = 24
-scene.cycles.use_denoising = True
-scene.render.resolution_x = 1440
-scene.render.resolution_y = 1800
-scene.render.resolution_percentage = 100
-scene.view_settings.view_transform = "AgX"
-scene.view_settings.look = "AgX - Medium High Contrast"
+# Calibrate the evaluated silhouette. Geometry is authored in a convenient
+# coordinate system and a single transform carries real-world metres.
+_, _, measured = bounds(parts)
+figure.scale *= 0.170 / measured
+bpy.context.view_layer.update()
+# Keep the transmitted acrylic in Cycles and the alpha-blended plinth on
+# mobile. Restoring the original slots after saving also keeps the web model
+# free of the camera-only shading setup.
+originals = {o: list(o.data.materials) for o in parts}
+studio_materials = {}
+for obj in parts:
+    for j, mat in enumerate(originals[obj]):
+        if mat not in studio_materials:
+            studio_materials[mat] = mat.copy()
+        obj.data.materials[j] = studio_materials[mat]
+finish_paint(parts)
+focus, height = photograph(scene, collections[7], parts, 7)
 for screen in bpy.data.screens:
     for area in screen.areas:
         if area.type == "VIEW_3D":
@@ -276,7 +226,7 @@ for screen in bpy.data.screens:
                 "Z", "Y"
             )
             view.region_3d.view_location = focus
-            view.region_3d.view_distance = (high.z - low.z) * 2.24
+            view.region_3d.view_distance = height * 2.24
             view.region_3d.view_perspective = "ORTHO"
 
 bpy.ops.object.select_all(action="DESELECT")
@@ -284,6 +234,15 @@ bpy.context.view_layer.objects.active = bpy.data.objects["Portrait_face"]
 bpy.ops.file.pack_all()
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(native), compress=True)
+for obj in parts:
+    for j, mat in enumerate(originals[obj]):
+        obj.data.materials[j] = mat
+    if obj.name in {
+        "Pearl sailor blouse",
+        "Bias cut sailor sleeves",
+        "Folded satin loops",
+    }:
+        obj.modifiers.clear()
 for obj in [figure, *figure.children_recursive]:
     obj.select_set(True)
 bpy.ops.export_scene.gltf(

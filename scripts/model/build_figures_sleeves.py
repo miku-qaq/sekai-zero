@@ -39,27 +39,27 @@ def sailor_sleeve(f, shoulder, elbow, wrist, side):
         0.113,
         0.116,
         0.121,
-        0.129,
-        0.127,
-        0.108,
-        0.085,
+        0.116,
+        0.110,
+        0.096,
+        0.081,
         0.061,
     ]
-    path = smooth(control, 5)
-    widths = smooth(radius, 5)
+    path = smooth(control, 7)
+    widths = smooth(radius, 7)
     tangent = unit(np.gradient(path, axis=0))
     # Transport the weave round the bend, keeping the folds on the same selvage.
     inside = unit(along - unit(upper))
     axis = unit(np.cross(upper, lower))
     across = unit(np.cross(tangent, axis))
-    if across[30] @ inside < 0:
+    if across[42] @ inside < 0:
         across *= -1
     depth = np.cross(tangent, across)
     theta = np.arange(48) * 2 * pi / 48
     c, s = np.cos(theta), np.sin(theta)
     rows = []
     for j, (center, r) in enumerate(zip(path, widths)):
-        u = j / 5
+        u = j / 7
         elbow_falloff = np.exp(-(((u - 6) / 1.64) ** 2))
         gather = np.exp(-(((u - 11.9) / 1.53) ** 2))
         pleat = np.exp(-(((u - 3.7) / 1.8) ** 2))
@@ -77,8 +77,14 @@ def sailor_sleeve(f, shoulder, elbow, wrist, side):
         )
         radius = (
             r * (1 + 0.038 * np.cos(3 * theta + 0.36 * u))
-            + 0.012 * shoulder_gathers * pleat
-            + 0.011 * wrist_gathers * gather
+            + 0.007 * shoulder_gathers * pleat
+            + (0.009 if side < 0 else 0.005)
+            * np.cos(6.6 * (u + 0.52 * s + 0.1 * c))
+            * pleat
+            + 0.003
+            * np.cos(6.3 * (u - 0.62 * c + 0.2 * s))
+            * np.exp(-(((u - 10.8) / 1.5) ** 2))
+            + 0.009 * wrist_gathers * gather
             - 0.052 * pinch * elbow_falloff
             - 0.008 * (0.22 + 0.78 * pinch) * seam
             + 0.005 * elbow_falloff * np.cos(5.7 * line)
@@ -89,11 +95,16 @@ def sailor_sleeve(f, shoulder, elbow, wrist, side):
             + (radius * c)[:, None] * across[j]
             + (0.91 * radius * s)[:, None] * depth[j]
         )
+    # Blend the outside of the elbow across the sharp bend of the pattern.
+    rows = np.array(rows)
+    blend = 0.23 * np.exp(-(((np.arange(1, len(rows) - 1) / 7 - 6) / 1.30) ** 2))
+    for _ in range(5):
+        rows[1:-1] += blend[:, None, None] * (rows[2:] + rows[:-2] - 2 * rows[1:-1])
     f.surface("Bias cut sailor sleeves", satin, rows)
     # Folded cuffs have an inside wall and a turned lip. Two colored bands are
     # strips of the same continuous facing, so the joins have no floating rings.
     cuff = f.model.material("Angel satin cuff", "f3f5ff", 0.16, 0.33)
-    trim = f.model.material("Angel violet cuff piping", "67588d", 0.23, 0.35)
+    trim = f.model.material("Angel violet cuff piping", "688198", 0.23, 0.35)
     loft = [
         (-0.060, 0.067),
         (-0.055, 0.075),

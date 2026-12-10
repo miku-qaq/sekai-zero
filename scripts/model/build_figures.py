@@ -44,6 +44,11 @@ TITLES = {
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "public/models/collectibles"
 
+# Approximate overall heights in the manufacturers' catalogues. Each product
+# page is linked from content/figures.ts. Unsupported editions keep their
+# original gallery scale. KAngel is measured again after Blender modifiers.
+HEIGHT_MM = {1: 274, 7: 170, 14: 215, 15: 240, 17: 280}
+
 
 def build(number, temporary, directory=None):
     f = Figure(number, temporary)
@@ -83,6 +88,7 @@ def build(number, temporary, directory=None):
     # Set one common origin without disturbing the named portrait geometry used by the close-up camera.
     all_parts = [p for group in f.model.groups.values() for p in group.values()]
     ymin = min(row[1] for p in all_parts for row in p.vertices)
+    height = max(row[1] for p in all_parts for row in p.vertices) - ymin
     for p in all_parts:
         for row in p.vertices:
             row[1] -= ymin
@@ -93,7 +99,9 @@ def build(number, temporary, directory=None):
         dest,
         title=TITLES[number],
         credit="SEKAI ZERO original stylised digital miniature. Character and physical figure designs belong to their respective creators.",
-        metres_per_unit=0.075,
+        metres_per_unit=HEIGHT_MM[number] / (height * 1000)
+        if number in HEIGHT_MM
+        else 0.075,
     )
     print(dest.name, f"{dest.stat().st_size / 1048576:.2f} MiB", flush=True)
 

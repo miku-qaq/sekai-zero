@@ -15,14 +15,14 @@ EYES = {
     4: (0.115, 0.058, 0.046, 0.037, 0.074),
     5: (0.111, 0.064, 0.054, -0.004, 0.082),
     6: (0.121, 0.065, 0.061, -0.017, 0.094),
-    7: (0.115, 0.078, 0.064, 0.008, 0.091),
+    7: (0.108, 0.069, 0.059, 0.014, 0.078),
     8: (0.116, 0.062, 0.054, 0.015, 0.083),
     9: (0.119, 0.063, 0.058, 0.022, 0.089),
     10: (0.114, 0.048, 0.042, 0.022, 0.078),
     11: (0.115, 0.054, 0.047, 0.025, 0.076),
     12: (0.119, 0.047, 0.043, 0.035, 0.075),
     13: (0.115, 0.053, 0.052, 0.012, 0.08),
-    14: (0.109, 0.034, 0.039, -0.001, 0.073),
+    14: (0.109, 0.048, 0.039, -0.003, 0.063),
     15: (0.123, 0.071, 0.057, 0.019, 0.086),
     16: (0.110, 0.039, 0.035, 0.010, 0.070),
     17: (0.118, 0.068, 0.057, 0.005, 0.087),
@@ -36,14 +36,14 @@ PORTRAITS = {
     4: ("ffda7c", -0.012, -0.002, "smile"),
     5: ("ffd98c", 0.000, -0.003, "quiet"),
     6: ("ffbb96", -0.013, 0.004, "parted"),
-    7: ("74edff", -0.003, 0.001, "cheer"),
+    7: ("99d5eb", 0.009, 0.002, "cheer"),
     8: ("a9caff", -0.009, 0.004, "delight"),
     9: ("ffac6f", 0.006, -0.004, "grin"),
     10: ("95f3c1", -0.014, -0.003, "serene"),
     11: ("ffb267", -0.012, -0.005, "smile"),
     12: ("ffe987", 0.010, -0.005, "quiet"),
     13: ("98c3ff", 0.007, -0.004, "quiet"),
-    14: ("a4d5ab", 0.004, 0.001, "calm"),
+    14: ("ffdc72", 0.001, 0.002, "calm"),
     15: ("78ffed", 0.008, -0.004, "laugh"),
     16: ("b4f5bd", 0.012, 0.004, "serene"),
     17: ("ffaace", 0.006, -0.004, "delight"),
@@ -63,7 +63,7 @@ def eye_contours(number, side):
     bulge = np.sin(t * pi)
     if number == 7 and side == 1:
         # One confident curved stroke, its outer tip turned up.
-        wink = 0.543 - 0.047 * bulge**0.9 - t * 0.009
+        wink = 0.538 - 0.037 * bulge**0.86 - t * 0.006
         return 0.5 + side * x, wink, wink
     rounded = number in (1, 5, 6, 7, 8, 15, 17)
     peak = 0.55 if rounded else 0.70
@@ -79,7 +79,11 @@ def rgb(code):
 
 
 def lashes(number):
-    if number in (2, 5, 10, 14, 16):
+    if number == 14:
+        return [(27, 0.014), (34, 0.020), (40, 0.018), (46, 0.011)]
+    if number == 7:
+        return [(31, 0.013), (40, 0.019), (46, 0.015)]
+    if number in (2, 5, 10, 16):
         return [(41, 0.014), (46, 0.019)]
     if number in (4, 11, 12, 13):
         return [(38, 0.016), (44, 0.022)]
@@ -97,20 +101,34 @@ def iris_enamel(number, iris, x, y):
     paint = top + tone * (base * 1.15 - top)
     crescent = np.exp(-(((r - 0.72) / 0.21) ** 2)) * np.clip(y * 1.60 + 0.27, 0, 1)
     paint = paint + (reflection - paint) * crescent[..., None]
-    fiber = 0.54 * np.sin(32 * theta + 4 * r) + 0.46 * np.sin(49 * theta - 3 * r)
-    paint += (fiber * crescent * 15)[..., None]
+    # Layer two fine radial strokes under an irregular, darker inner ring.
+    # Keep the highlights broad enough to survive mipmapping in the viewer.
+    phase = theta + 0.016 * np.sin(13 * theta + r * 2)
+    fiber = 0.54 * np.sin(65 * phase + 3 * r) + 0.46 * np.sin(97 * phase - 4 * r)
+    paint += (fiber * (0.33 + crescent) * 10)[..., None]
+    if number in (7, 14):
+        upper = rgb("342345" if number == 7 else "123247")
+        middle = rgb("64609c" if number == 7 else "087e8a")
+        lower = rgb("7fc9e4" if number == 7 else "ffe283")
+        ramp = np.clip((y + 0.47) * 1.8, 0, 1)[..., None]
+        paint = upper + (middle - upper) * ramp
+        amber = np.clip((y - 0.11) * 1.75, 0, 1)[..., None]
+        paint += (lower - paint) * amber
+        paint = paint + (fiber * 8 * np.clip(1 - r, 0, 1))[..., None]
+        top = upper * 0.64
     ring = np.clip((r - 0.85) / 0.14, 0, 1)
     paint += (top - paint) * (0.83 * ring[..., None])
-    pupil_width = {4: 0.26, 6: 0.49, 7: 0.43, 14: 0.32}.get(number, 0.395)
-    pupil = np.hypot(x / pupil_width, (y + 0.105) / 0.585)
+    pupil_width = {4: 0.26, 6: 0.49, 7: 0.385, 14: 0.288}.get(number, 0.395)
+    pupil_height = {7: 0.344, 14: 0.254}.get(number, 0.55)
+    pupil = np.hypot(x / pupil_width, (y + 0.065) / pupil_height)
     paint += (top * 0.77 - paint) * np.clip((1 - pupil) * 24, 0, 1)[..., None]
     # The lower pupil picks up a thin, translucent arc of bounce light.
     rim = np.exp(-(((pupil - 0.90) / 0.082) ** 2)) * np.clip(y * 2.4, 0, 1)
     paint += rim[..., None] * reflection * 0.38
     inner = np.exp(-((x / 0.74) ** 2) - (((y - 0.36) / 0.48) ** 2))
     paint += inner[..., None] * reflection * 0.13
-    shade = np.clip(0.19 - y, 0, 1)[..., None]
-    sclera = [255, 251, 250] - shade * [35, 44, 29]
+    shade = np.clip(0.13 - y, 0, 1)[..., None]
+    sclera = [255, 249, 247] - shade * [41, 50, 34]
     return np.where((r < 1)[..., None], paint, sclera)
 
 
@@ -126,10 +144,13 @@ def paint(path, iris, hair, number):
         base[:] += (rgb(color) - base) * (strength * weight[..., None])
 
     blush(0.5, 0.51, 0.43, 0.34, "fff3e9", 0.49)
-    cheek_tint = 0.21 if number in (2, 4, 10, 11, 12, 13, 14, 16) else 0.37
+    cheek_tint = 0.15 if number in (2, 4, 10, 11, 12, 13, 14, 16) else 0.28
     for side in (-1, 1):
         blush(0.5 + side * 0.277, 0.607, 0.116, 0.045, "f48191", cheek_tint)
         blush(0.5 + side * 0.228, 0.476, 0.11, 0.054, "e69284", 0.22)
+        blush(0.5 + side * 0.187, 0.441, 0.118, 0.031, "c97a79", 0.19)
+        blush(0.5 + side * 0.192, 0.566, 0.105, 0.024, "c86060", 0.11)
+        blush(0.5 + side * 0.342, 0.55, 0.107, 0.167, "ea998f", 0.14)
     blush(0.5, 0.633, 0.032, 0.017, "ed9a8b", 0.19)
     blush(0.5, 0.713, 0.070, 0.043, "ed9892", 0.17)
     im = Image.fromarray(np.rint(base).astype(np.uint8))
@@ -162,7 +183,9 @@ def paint(path, iris, hair, number):
         if not wink:
             cx = 0.5 + side * 0.184 + look
             cy = 0.520 + shift - (rise - fall) * 0.5
-            iris_height = 0.084 if number == 7 else 0.073 + 0.27 * (rise - 0.052)
+            iris_height = {7: 0.071, 14: 0.050}.get(
+                number, 0.073 + 0.27 * (rise - 0.052)
+            )
             # Calculate the optical detail only inside the local eye rectangle.
             x0, x1 = int(u.min() * size) - 2, int(u.max() * size) + 3
             y0, y1 = int(upper.min() * size) - 2, int(lower.max() * size) + 3
@@ -187,14 +210,14 @@ def paint(path, iris, hair, number):
                         "#fff1bc",
                     )
                 ellipse((cx, cy), 0.006, 0.005, "#fff9dd")
-            glint = 0.77 if number in (10, 14, 16) else 1.0
+            glint = {7: 0.56, 14: 0.32, 10: 0.74, 16: 0.68}.get(number, 0.85)
             ellipse(
                 (cx - 0.033, cy - rise * 0.47), 0.017 * glint, 0.013 * glint, "#fffeff"
             )
             ellipse((cx - 0.052, cy - rise * 0.14), 0.0045, 0.0038, "#fff8fb")
             ellipse((cx + 0.038, cy + fall * 0.51), 0.008, 0.006, "#fff7db")
             ellipse((cx + 0.021, cy + fall * 0.72), 0.0045, 0.003, "#fff9ed")
-            if number in (1, 7, 15, 17):
+            if number in (1, 15, 17):
                 # An off-centre four-point sparkle stays clear of the pupil.
                 origin = [cx + 0.047, cy - 0.006]
                 star = np.array(
@@ -213,11 +236,17 @@ def paint(path, iris, hair, number):
             edge = np.column_stack((u, lower + (0.0015 + 0.0036 * t)))
             draw.polygon(pts(np.vstack((bottom[5:], edge[5:][::-1]))), fill="#a76566")
             pen(bottom[-13:], "#6c4153", 0.0024)
+            if number in (7, 14):
+                for i in (28, 34, 39, 43):
+                    u0, v0 = bottom[i]
+                    pen([(u0, v0), (u0 + side * 0.006, v0 + 0.007)], "#874b46", 0.0021)
         weight = 0.001 + 0.012 * np.sin(pi * t) ** 0.64 + 0.007 * t**2
-        lash_color = "#" + mix("26172e", hair, 0.115)
+        lash_color = "#" + mix("201322", hair, 0.07)
+        if number in (7, 14):
+            weight *= 1.32 if number == 7 else 1.15
         inside = np.column_stack((u, upper + weight * 0.22))
         outside = np.column_stack((u, upper - weight))
-        wing = (u[-1] + side * 0.026, upper[-1] - 0.021)
+        wing = (u[-1] + side * (0.053 if number == 14 else 0.031), upper[-1] - 0.025)
         draw.polygon(pts(np.vstack((inside, wing, outside[::-1]))), fill=lash_color)
         for i, length in lashes(number):
             start = top[i] - [0, 0.004]
@@ -240,24 +269,33 @@ def paint(path, iris, hair, number):
         )
         brow_u = 0.5 + side * (0.093 + 0.188 * t)
         half = 0.0005 + 0.0048 * np.sin(pi * t) ** 0.68
+        if number == 14:
+            brow_mid = 0.394 - 0.034 * t - 0.006 * np.sin(pi * t)
+            half *= 1.73
         brow = np.vstack(
             (
                 np.column_stack((brow_u, brow_mid - half)),
                 np.column_stack((brow_u, brow_mid + half))[::-1],
             )
         )
-        draw.polygon(pts(brow), fill="#" + mix(hair, "664a51", 0.63))
-        if number in (1, 5, 6, 7, 8, 9, 15, 17):
+        draw.polygon(
+            pts(brow), fill="#" + mix(hair, "664a51", 0.29 if number == 14 else 0.63)
+        )
+        if number in (1, 5, 6, 8, 9, 15, 17):
             for i in range(3):
                 x = 0.5 + side * (0.235 + i * 0.021)
                 pen([(x, 0.601), (x - 0.009, 0.612)], "#ed9797", 0.0026)
             ellipse((0.5 + side * 0.291, 0.594), 0.009, 0.0028, "#fff3e3")
-    ellipse((0.496, 0.615), 0.0065, 0.004, "#fff9e9")
+    if number not in (7, 14):
+        ellipse((0.496, 0.615), 0.0045, 0.0028, "#fff9e9")
     if expression in ("laugh", "delight", "cheer"):
         contour = smile_contour(expression)
-        draw.polygon(pts(contour), fill="#ac4a5c")
+        draw.polygon(pts(contour), fill="#d76650" if number == 7 else "#b65860")
         center = contour.mean(axis=0)
-        draw.polygon(pts(center + (contour - center) * [0.93, 0.92]), fill="#dc6675")
+        draw.polygon(
+            pts(center + (contour - center) * [0.93, 0.92]),
+            fill="#db684d" if number == 7 else "#dc6675",
+        )
         # Clip the tongue and the tooth edge into the painted aperture.
         lip_mask = Image.new("L", im.size)
         ImageDraw.Draw(lip_mask).polygon(
@@ -268,7 +306,13 @@ def paint(path, iris, hair, number):
         left, top = contour.min(axis=0)
         right, bottom = contour.max(axis=0)
         smile.ellipse(
-            pts([(left, center[1] - 0.008), (right, bottom + 0.035)]), fill="#ff9999"
+            pts(
+                [
+                    (left, center[1] - (0.024 if number == 7 else 0.008)),
+                    (right, bottom + 0.035),
+                ]
+            ),
+            fill="#ff9d80" if number == 7 else "#ff9999",
         )
         smile.ellipse(
             pts([(0.478, center[1] - 0.003), (0.51, center[1] + 0.003)]), fill="#ffb1a8"
@@ -298,23 +342,35 @@ def paint(path, iris, hair, number):
             (0.529, 0.710 - arc * 0.35),
             (0.5 + width, 0.710 - arc),
         ]
-        pen(mouth, "#974f58", 0.004)
-        ellipse((0.5 + width, 0.710 - arc), 0.003, 0.0028, "#ab6a67")
+        if number == 14:
+            mouth = [
+                (0.455, 0.712),
+                (0.473, 0.706),
+                (0.502, 0.705),
+                (0.528, 0.706),
+                (0.544, 0.713),
+            ]
+        pen(mouth, "#ad6156" if number == 14 else "#974f58", 0.005)
+        if number != 14:
+            ellipse((0.5 + width, 0.710 - arc), 0.003, 0.0028, "#ab6a67")
     ellipse((0.499, 0.781 if expression == "cheer" else 0.735), 0.013, 0.003, "#fff5e6")
-    im.resize((1024, 1024), Image.Resampling.LANCZOS).save(path)
+    im.save(path, compress_level=6)
 
 
 def smile_contour(expression):
     """A rounded open mouth for the wink and a broader arc on the racing figures."""
     wide, high = {
-        "cheer": (0.072, 0.100),
+        "cheer": (0.064, 0.105),
         "laugh": (0.082, 0.063),
         "delight": (0.062, 0.053),
     }[expression]
     theta = np.linspace(0, 2 * pi, 64, endpoint=False)
     y = np.sin(theta)
     x = np.cos(theta) * wide * (1 - 0.16 * y)
-    top = 0.668 if expression == "cheer" else 0.678
+    top = 0.660 if expression == "cheer" else 0.678
+    if expression == "cheer":
+        x *= 1 - 0.09 * y
+        y = np.where(y < 0, -1 + (y + 1) ** 1.57, y)
     if expression != "cheer":
         y = np.where(y < 0, 0.24 * y - 0.76, 1.76 * y - 0.76)
     return np.column_stack((0.5 + x, top + high * (0.5 + 0.5 * y)))
@@ -327,14 +383,14 @@ def sculpt_portrait(f):
         4: 0.13,
         5: 0.46,
         6: 0.95,
-        7: 0.73,
+        7: 0.30,
         8: 0.40,
         9: 0.39,
         10: 0.10,
         11: 0.03,
         12: 0,
         13: 0.54,
-        14: 0.18,
+        14: 0.31,
         15: 0.43,
         16: 0.05,
         17: 0.65,
@@ -364,6 +420,9 @@ def sculpt_portrait(f):
     # Keep the neck joint inside the jaw while varying the visible cheek line.
     profile[:, 0] += 0.016 * youth * np.exp(-(((profile[:, 0] + 0.29) / 0.11) ** 2))
 
+    expression = PORTRAITS[f.num][-1]
+    open_smile = expression in ("laugh", "cheer", "delight")
+
     def surface_z(x, h, cosine):
         rz, offset = [np.interp(h, profile[:, 0], profile[:, i]) for i in (2, 3)]
         flat = 0.77 - 0.16 * np.exp(-(((h + 0.044) / 0.125) ** 2))
@@ -379,11 +438,37 @@ def sculpt_portrait(f):
             - 0.004 * bump(0.127, 0.001, 0.080, 0.048)
             + 0.003 * bump(0.129, 0.061, 0.086, 0.042)
             + (0.009 - 0.003 * youth) * bump(0, -0.035, 0.041, 0.077)
-            + (0.011 - 0.004 * youth) * bump(0, -0.080, 0.026, 0.031)
+            + (0.007 - 0.002 * youth) * bump(0, -0.080, 0.024, 0.024)
             + 0.006 * bump(0, -0.146, 0.069, 0.036)
             + 0.002 * bump(0, -0.178, 0.053, 0.015)
             + 0.004 * bump(0, -0.221, 0.072, 0.041)
         )
+        if open_smile:
+            # Recess the aperture in the continuous facial surface. Follow
+            # the same tapered outline as the paint, with a raised tongue
+            # floor and a deeper, shaded upper lip.
+            uv_y = 0.5 - h / UV_HEIGHT
+            if expression == "cheer":
+                dy = (uv_y - 0.7125) / 0.0525
+                upper = np.maximum(0, 1 + dy)
+                rounded = np.where(dy < 0, upper ** (1 / 1.57) - 1, dy)
+                half = 0.064 * (1 - 0.16 * rounded) * (1 - 0.09 * rounded)
+            else:
+                height = 0.063 if expression == "laugh" else 0.053
+                dy = (uv_y - 0.678) * 2 / height - 1
+                rounded = (dy + 0.76) / np.where(dy < -0.76, 0.24, 1.76)
+                half = (0.082 if expression == "laugh" else 0.062) * (
+                    1 - 0.16 * rounded
+                )
+            distance = np.hypot(x / (UV_WIDTH * np.maximum(0.025, half)), rounded)
+            t = np.clip((1.09 - distance) / 0.42, 0, 1)
+            recess = t * t * (3 - 2 * t)
+            depth = 0.010 if expression == "cheer" else 0.005
+            relief += 0.0016 * np.exp(-(((distance - 1.09) / 0.18) ** 2))
+            relief -= depth * recess * (1 - 0.38 * np.clip(dy + 0.4, 0, 1))
+        else:
+            # A narrow groove preserves the lip line in grazing light.
+            relief -= 0.0019 * bump(0, -0.157, 0.034, 0.005)
         return base + np.maximum(0, cosine) ** 4 * relief
 
     def projected(u, v, depth=0):
@@ -396,10 +481,24 @@ def sculpt_portrait(f):
         )
 
     # Put the finer loops on the facial planes and spend fewer on the covered scalp.
-    azimuth = np.linspace(0, 2 * pi, 112, endpoint=False)
-    a = azimuth - 0.42 * np.sin(azimuth)
+    azimuth = np.linspace(0, 2 * pi, 132, endpoint=False)
+    a = azimuth - 0.55 * np.sin(azimuth)
+    if open_smile:
+        fine = np.linspace(-0.36, 0.36, 57)
+        a = np.sort(
+            np.concatenate((a[(a > 0.37) & (a < 2 * pi - 0.37)], fine % (2 * pi)))
+        )
     fraction = (1 - np.cos(np.linspace(0, pi, 91))) * 0.5
     heights = profile[0, 0] + fraction * (profile[-1, 0] - profile[0, 0])
+    if open_smile:
+        heights = np.sort(
+            np.concatenate(
+                (
+                    heights[(heights < -0.218) | (heights > -0.107)],
+                    np.linspace(-0.216, -0.109, 43),
+                )
+            )
+        )
     radii = np.interp(heights, profile[:, 0], profile[:, 1])
     x = radii[:, None] * np.sin(a)
     z = surface_z(x, heights[:, None], np.cos(a))
@@ -428,7 +527,7 @@ def sculpt_portrait(f):
         roughness=0.79,
     )
     glazed = f.model.material(
-        "Glazed painted eyes", "ffffff", texture=path, roughness=0.41
+        "Glazed painted eyes", "ffffff", texture=path, roughness=0.30
     )
     f.surface("Portrait_face", face, rings, uv=uv)
     # Close the two poles explicitly. These caps stay visible in low, upward views.
@@ -449,7 +548,7 @@ def sculpt_portrait(f):
             rows, tex = [], []
             for across in np.linspace(0, 1, 12):
                 v = lower * (1 - across) + upper * across
-                belly = 0.006 * np.sin(pi * t) ** 0.72 * np.sin(pi * across) ** 0.8
+                belly = 0.0042 * np.sin(pi * t) ** 0.72 * np.sin(pi * across) ** 0.8
                 rows.append(projected(u, v, 0.0017 + belly))
                 tex.append(np.column_stack((u, v)))
             f.surface(
@@ -486,8 +585,7 @@ def sculpt_portrait(f):
                 n=7,
                 steps=4,
             )
-    expression = PORTRAITS[f.num][-1]
-    if expression in ("laugh", "cheer", "delight"):
+    if expression in ("laugh", "delight"):
         mouth = smile_contour(expression)
         line = projected(*mouth.T, 0.0007)
         f.stroke(

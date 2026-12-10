@@ -3,23 +3,23 @@ import { sitePath } from "./site-path";
 // Use the first 12 hex digits of the GLB's SHA-256 under the stable download name.
 const modelRevisions: Readonly<Record<string, string>> = {
   "astral-miku": "9c36b472f0e8",
-  "collectibles/figure-001": "76870d7611c0",
-  "collectibles/figure-002": "ac4b375d83da",
+  "collectibles/figure-001": "b985372c7246",
+  "collectibles/figure-002": "0314c309c27a",
   "collectibles/figure-003": "359326793293",
-  "collectibles/figure-004": "2a63ed190cc3",
-  "collectibles/figure-005": "7a25d70d7b9f",
-  "collectibles/figure-006": "2806f84eccd5",
-  "collectibles/figure-007": "adc8858552d2",
-  "collectibles/figure-008": "db0e7bcff550",
-  "collectibles/figure-009": "e69e3887a037",
-  "collectibles/figure-010": "ac022865eca0",
-  "collectibles/figure-011": "7f4b42aa815b",
-  "collectibles/figure-012": "a6310071d41c",
-  "collectibles/figure-013": "7bb70a1cce7a",
-  "collectibles/figure-014": "c9f58d2d2008",
-  "collectibles/figure-015": "686589141190",
-  "collectibles/figure-016": "9ff34ab250cc",
-  "collectibles/figure-017": "578c4b8d352d",
+  "collectibles/figure-004": "24a579184884",
+  "collectibles/figure-005": "cc2cca03f183",
+  "collectibles/figure-006": "93f4b4892d32",
+  "collectibles/figure-007": "486d696e9975",
+  "collectibles/figure-008": "c1e867fe9a47",
+  "collectibles/figure-009": "3ea5c1b9fab2",
+  "collectibles/figure-010": "46b6485dc35a",
+  "collectibles/figure-011": "b32298193b60",
+  "collectibles/figure-012": "f35b79e1c065",
+  "collectibles/figure-013": "82d03f361f2c",
+  "collectibles/figure-014": "b947612a6abd",
+  "collectibles/figure-015": "e8b82babc0a2",
+  "collectibles/figure-016": "4204b62330a0",
+  "collectibles/figure-017": "699e2717cb16",
   "collectibles/fufu-zodiac-2022-tiger": "e837cff9ebdc",
   "collectibles/fufu-zodiac-2023-rabbit": "204bf545a7eb",
   "collectibles/fufu-zodiac-2024-dragon": "a121dbb277e0",
@@ -56,6 +56,13 @@ export function modelPoster(slug: string, hd = false) {
   return sitePath(`/models/${slug}${rendition}`) + (version ? `?v=${version}` : "");
 }
 
+// The portrait is a separate Cycles exposure of this exact mesh. It is
+// fetched on demand, never as part of the viewer's responsive placeholder.
+export function figurePortrait(id: string) {
+  const version = modelRevisions[`collectibles/${id}`];
+  return sitePath(`/portraits/${id}.webp`) + (version ? `?v=${version}` : "");
+}
+
 export function triggerImage(slug: string) {
   const version = modelRevisions[slug];
   return (
@@ -74,6 +81,7 @@ export function coolingImage(slug: string, width: 960 | 1920 | 3840) {
 const blenderProjects: Readonly<Record<string, string>> = {
   "collectibles/figure-003": "miku-fufu",
   "collectibles/figure-007": "kangel",
+  "collectibles/figure-014": "frieren",
   "collectibles/figure-016": "miku-symphony",
   "miku-ryuo": "rog-miku-ryuo",
 };
