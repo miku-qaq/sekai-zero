@@ -683,7 +683,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /42 EPISODES/);
+  assert.match(logs, /43 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -714,9 +714,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 42);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 43);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-042"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-043"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);
@@ -1316,19 +1316,34 @@ test("every figure and Fufu has its own self-contained model, rendered cover and
       }
       const height = {
         "figure-001": 0.274,
+        "figure-002": 0.34,
+        "figure-004": 0.31,
+        // Display estimates where a precise overall height is unavailable.
+        "figure-005": 0.18,
+        "figure-006": 0.1,
         "figure-007": 0.17,
+        "figure-008": 0.2,
+        "figure-009": 0.27,
+        "figure-010": 0.25,
+        "figure-011": 0.21,
+        "figure-012": 0.21,
+        "figure-013": 0.245,
         "figure-014": 0.215,
         "figure-015": 0.24,
+        "figure-016": 0.34,
         "figure-017": 0.28,
       }[id];
-      if (height) {
+      if (room === "figures") {
+        assert.ok(height, "Missing display height for " + id);
         const root = scene.nodes[scene.scenes[0].nodes[0]];
         const positions = scene.meshes.flatMap((mesh) =>
           mesh.primitives.map((prim) => scene.accessors[prim.attributes.POSITION]),
         );
         const upper = Math.max(...positions.map((p) => p.max[1]));
         const lower = Math.min(...positions.map((p) => p.min[1]));
-        assert.ok(Math.abs((upper - lower) * root.scale[1] - height) < 0.0001, id);
+        // Symphony is exported in world metres. Other editions keep a uniform root scale.
+        const unit = root.scale?.[1] ?? 1;
+        assert.ok(Math.abs((upper - lower) * unit - height) < 0.0001, id);
       }
       assert.ok(
         scene.meshes.every((mesh) =>

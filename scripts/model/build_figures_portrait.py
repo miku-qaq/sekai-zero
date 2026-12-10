@@ -24,7 +24,7 @@ EYES = {
     13: (0.115, 0.053, 0.052, 0.012, 0.08),
     14: (0.109, 0.048, 0.039, -0.003, 0.063),
     15: (0.123, 0.071, 0.057, 0.019, 0.086),
-    16: (0.110, 0.039, 0.035, 0.010, 0.070),
+    16: (0.114, 0.054, 0.045, 0.012, 0.080),
     17: (0.118, 0.068, 0.057, 0.005, 0.087),
 }
 
@@ -45,8 +45,8 @@ PORTRAITS = {
     13: ("98c3ff", 0.007, -0.004, "quiet"),
     14: ("ffdc72", 0.001, 0.002, "calm"),
     15: ("78ffed", 0.008, -0.004, "laugh"),
-    16: ("b4f5bd", 0.012, 0.004, "serene"),
-    17: ("ffaace", 0.006, -0.004, "delight"),
+    16: ("c1efb3", 0.006, 0.003, "serene"),
+    17: ("ffc7df", 0.002, -0.002, "delight"),
 }
 
 SKIN = "ffe2d2"
@@ -83,7 +83,9 @@ def lashes(number):
         return [(27, 0.014), (34, 0.020), (40, 0.018), (46, 0.011)]
     if number == 7:
         return [(31, 0.013), (40, 0.019), (46, 0.015)]
-    if number in (2, 5, 10, 16):
+    if number == 16:
+        return [(24, 0.011), (32, 0.014), (39, 0.020), (45, 0.023)]
+    if number in (2, 5, 10):
         return [(41, 0.014), (46, 0.019)]
     if number in (4, 11, 12, 13):
         return [(38, 0.016), (44, 0.022)]
@@ -127,6 +129,21 @@ def iris_enamel(number, iris, x, y):
     paint += rim[..., None] * reflection * 0.38
     inner = np.exp(-((x / 0.74) ** 2) - (((y - 0.36) / 0.48) ** 2))
     paint += inner[..., None] * reflection * 0.13
+    # Uneven translucent foils follow the limbal arc under the clear coat.
+    # Keep the narrow glints inside the iris so downsampling preserves the lid.
+    strokes = np.maximum(0, np.cos(17 * theta + 0.48 * np.sin(5 * theta))) ** 5
+    foil = np.exp(-(((r - 0.70) / 0.14) ** 2)) * np.clip(y + 0.18, 0, 1)
+    paint += foil[..., None] * (0.12 + 0.38 * strokes[..., None]) * reflection
+    if number in (16, 17):
+        tone = rgb("65c3bb" if number == 16 else "f577ab")
+        paint += (tone - paint) * (0.29 * np.clip((r - 0.36) * 4, 0, 1))[..., None]
+    if number == 17:
+        # The little five-lobed flower in the Hanami eye is turned towards the light.
+        a = np.arctan2(y - 0.30, x + 0.14)
+        petal = np.hypot(x + 0.14, y - 0.30) - (0.245 + 0.053 * np.cos(5 * a))
+        paint += (rgb("ffe6f5") - paint) * (0.88 * np.clip(-petal * 45, 0, 1))[
+            ..., None
+        ]
     shade = np.clip(0.13 - y, 0, 1)[..., None]
     sclera = [255, 249, 247] - shade * [41, 50, 34]
     return np.where((r < 1)[..., None], paint, sclera)
@@ -154,7 +171,7 @@ def paint(path, iris, hair, number):
     blush(0.5, 0.633, 0.032, 0.017, "ed9a8b", 0.19)
     blush(0.5, 0.713, 0.070, 0.043, "ed9892", 0.17)
     im = Image.fromarray(np.rint(base).astype(np.uint8))
-    del base
+    base = None  # Release the float workspace before compositing the eye decals.
     draw = ImageDraw.Draw(im)
 
     def pts(points):
@@ -210,7 +227,7 @@ def paint(path, iris, hair, number):
                         "#fff1bc",
                     )
                 ellipse((cx, cy), 0.006, 0.005, "#fff9dd")
-            glint = {7: 0.56, 14: 0.32, 10: 0.74, 16: 0.68}.get(number, 0.85)
+            glint = {7: 0.75, 14: 0.4, 10: 0.74, 16: 0.86, 17: 1.09}.get(number, 0.85)
             ellipse(
                 (cx - 0.033, cy - rise * 0.47), 0.017 * glint, 0.013 * glint, "#fffeff"
             )
@@ -236,7 +253,7 @@ def paint(path, iris, hair, number):
             edge = np.column_stack((u, lower + (0.0015 + 0.0036 * t)))
             draw.polygon(pts(np.vstack((bottom[5:], edge[5:][::-1]))), fill="#a76566")
             pen(bottom[-13:], "#6c4153", 0.0024)
-            if number in (7, 14):
+            if number in (7, 14, 16, 17):
                 for i in (28, 34, 39, 43):
                     u0, v0 = bottom[i]
                     pen([(u0, v0), (u0 + side * 0.006, v0 + 0.007)], "#874b46", 0.0021)

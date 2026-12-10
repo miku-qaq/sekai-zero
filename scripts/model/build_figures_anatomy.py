@@ -65,6 +65,7 @@ def leg(f, hip, knee, ankle, side, color, boot):
 def arm(f, shoulder, elbow, wrist, side):
     upper = elbow - shoulder
     lower = wrist - elbow
+    bent_wrist = f.num == 6 and side > 0
     # Start the deltoid inside the torso; the elbow has a narrow bony tip and the
     # forearm broadens again before twisting into the flattened wrist.
     path = [
@@ -80,7 +81,7 @@ def arm(f, shoulder, elbow, wrist, side):
         elbow + lower * 0.58,
         elbow + lower * 0.80,
         elbow + lower * 0.96,
-        wrist,
+        wrist - unit(lower) * 0.006 if bent_wrist else wrist,
     ]
     f.stroke(
         "Arms",
@@ -99,7 +100,7 @@ def arm(f, shoulder, elbow, wrist, side):
             0.060,
             0.045,
             0.038,
-            0.043,
+            0.032 if bent_wrist else 0.043,
         ],
         [
             0.068,
@@ -114,11 +115,14 @@ def arm(f, shoulder, elbow, wrist, side):
             0.051,
             0.040,
             0.033,
-            0.035,
+            0.028 if bent_wrist else 0.035,
         ],
         n=22,
         steps=3,
     )
+    if bent_wrist:
+        # The palm turns over the rim. Round the exposed heel of the hand.
+        f.orb("Arms", SKIN, wrist, (0.040, 0.038, 0.039), n=20, rows=14)
 
 
 def hand(f, side, elbow, wrist):
@@ -151,6 +155,11 @@ def hand(f, side, elbow, wrist):
     elif gesture == "hip":
         forward = unit(np.array([-0.14, -0.58, 0.81]))
         lateral = np.array([0, 1, 0])
+    elif f.num == 6 and side > 0:
+        # Rest the heel of the hand on top of the float and let the fingertips
+        # curl over the far edge, clear of the rounded sidewall after posing.
+        forward = unit(np.array([0.91, -0.34, -0.31]))
+        lateral = np.array([0.31, 0.0, 0.91])
     elif f.num == 14 and side < 0:
         # Align the knuckles with the staff passing diagonally behind the dress.
         forward = unit(np.array([0.387, -0.919, -0.078]))
@@ -165,6 +174,8 @@ def hand(f, side, elbow, wrist):
     lateral = unit(lateral - forward * np.dot(lateral, forward))
     normal = np.cross(forward, lateral)
     dorsal = normal if normal[2] > 0 else -normal
+    if f.num == 6 and side > 0 and dorsal[1] < 0:
+        dorsal = -dorsal
     skin = "f8f1f5" if f.num == 1 else SKIN
     # The dorsal and palmar surfaces split along four arched scallops.
     # Each scallop becomes the first ring of a finger, sharing the web contour.

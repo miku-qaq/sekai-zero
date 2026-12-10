@@ -185,8 +185,8 @@ def fringe(f, starts, bends, ends):
         13: (0.121, -0.053, 0.281, [-2, 4, -7, -5, 7, -12, 1]),
         14: (0.005, -0.004, 0.218, [10, 15, 18, 22, 17, 11, -2]),
         15: (0.026, 0.012, 0.211, [-6, 5, -16, -22, 1, 2, -8]),
-        16: (0.154, -0.054, 0.135, [16, 14, 2, -8, 10, 6, -10]),
-        17: (0.082, -0.037, 0.209, [-4, 8, 6, -6, 5, 11, -18]),
+        16: (0.052, -0.031, 0.176, [18, 18, -1, -48, 32, -36, 8]),
+        17: (-0.039, 0.020, 0.193, [-13, 23, 3, -46, 22, 11, -21]),
     }[f.num]
     mat = hair_finish(f, mix(f.hair, "fff0f4", 0.18), root=mix(f.hair, "483452", 0.10))
     silk = hair_finish(f, mix(f.hair, "fff9f8", 0.29), root=mix(f.hair, "fbecd7", 0.04))
@@ -208,6 +208,12 @@ def fringe(f, starts, bends, ends):
         if f.num == 5:
             w *= 0.89
             end_x = u + 0.007 * phase
+        if f.num in (16, 17):
+            if i == 3:
+                end_x, y = (-0.049, 2.716) if f.num == 16 else (0.009, 2.722)
+                w *= 1.13
+            elif i == 4:
+                end_x, y = 0.076, 2.811
         x = np.array(
             [
                 part * 0.54 + u * 0.22,
@@ -222,6 +228,13 @@ def fringe(f, starts, bends, ends):
             [3.109, 3.061, 2.988, 2.939 + 0.19 * (y - 2.81), y + 0.32 * (2.947 - y), y]
         )
         z = np.array([0.083, 0.207, 0.280, 0.308, 0.317, 0.296])
+        if f.num == 16 and i in (3, 4):
+            x = np.array(
+                [0.053, 0.035, 0.022, 0.012, -0.012, -0.052]
+                if i == 3
+                else [0.05, 0.093, 0.127, 0.136, 0.119, 0.087]
+            )
+            z += [0.012, 0.015, 0.023, 0.025, 0.020, 0.009]
         z *= np.sqrt(np.maximum(0.1, 1 - (x / 0.368) ** 2))
         z += np.array([0, 0, 0.003, 0.009, 0.009, 0.006]) * phase
         path = np.stack([x, level, z], axis=1)
@@ -256,6 +269,9 @@ def fringe(f, starts, bends, ends):
                 (s * 0.262 + curl, 2.625 - length, 0.193 + drift * s),
             ]
         )
+        if f.num in (16, 17):
+            cheek[-2:, 0] = s * np.array([0.256, 0.169 if s < 0 else 0.206])
+            cheek[-2:, 2] = [0.194, 0.212]
         if f.num == 14:
             # The short wisps curl in front of the cheek, exposing the long earrings.
             cheek[2:, 0] = s * np.array([0.278, 0.272, 0.241, 0.177])

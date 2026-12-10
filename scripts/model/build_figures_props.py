@@ -865,7 +865,13 @@ def sakura(f):
 
     beret(f, "776679", "b299a2", -0.055)
     for side in (-1, 1):
-        cherry(f, np.array([side * 0.319, 3.027, 0.125]), 0.030)
+        # Two asymmetrical sets of cherries, one at the hairline, one fixed
+        # to the lifted side of the tilted beret.
+        cherry(
+            f,
+            np.array([-0.335, 3.067, 0.082] if side < 0 else [0.232, 2.969, 0.207]),
+            0.034,
+        )
     plinth(f, r=0.66, rz=0.58, c="d4d4ec")
 
 

@@ -73,7 +73,7 @@ TAIL_CURVES = {
 def tied_hair(f):
     n = f.num
     ends = {1: "c0aedf", 2: "0084c7", 15: "26b6be", 17: "ffe2ea"}[n]
-    mat = hair_finish(f, ends)
+    mat = hair_finish(f, ends, "fb9fc6" if n == 17 else None)
     width = {1: 0.164, 2: 0.16, 15: 0.135, 17: 0.193}[n]
     for side in (-1, 1):
         p = np.array(TAIL_CURVES[n], float)
@@ -97,6 +97,41 @@ def tied_hair(f):
                 (-0.93, 0.58, 0.32),
                 (-0.83, 0.67, 0.35),
             ]
+        if n == 17:
+            # Keep the ribbon-like tips separated in front view. The right
+            # tail turns inward behind the ankle while the left blows away.
+            if side > 0:
+                p[5:] = [
+                    (0.98, 1.71, -0.26),
+                    (0.93, 1.38, -0.06),
+                    (0.69, 1.10, 0.06),
+                    (0.47, 0.92, 0.21),
+                    (0.44, 0.72, 0.26),
+                    (0.58, 0.64, 0.22),
+                    (0.71, 0.73, 0.12),
+                ]
+            p[:, 2] -= 0.105 * np.sin(pi * t) ** 2
+            for bias in (1, -1):
+                strand = p.copy()
+                roll = np.sin(pi * t)
+                strand[:, 0] += side * bias * 0.184 * roll + side * 0.077 * t
+                strand[:, 2] += 0.212 * np.sin(t * pi * 1.28) * bias
+                strand[:, 1] += (0.121 * np.sin(pi * t * 1.71) - 0.065 * t) * bias
+                strand[-3:, 0] += side * bias * np.array([0.036, 0.116, 0.206])
+                strand[-3:, 1] -= np.array([0.035, 0.116, 0.163])
+                ribbon(
+                    f,
+                    "Petal twin-tail tips",
+                    hair_finish(f, "ffebf0", "fbbad0"),
+                    strand,
+                    np.interp(
+                        t,
+                        [0, 0.23, 0.53, 0.72, 0.88, 1],
+                        [0.009, 0.042, 0.069, 0.074, 0.041, 0.001],
+                    ),
+                    roll=side * bias * 0.74,
+                    camber=0.33,
+                )
         if n == 1:
             from build_figures_racing_witch import racing_locks
 

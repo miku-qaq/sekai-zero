@@ -73,6 +73,20 @@ def streamer(f, name, main, edge, path, widths, twist):
     )
     f.surface(name, f.material(main, 0.13), rings)
     f.stroke(name + " woven edge", edge, right + 0.002 * front, 0.006, n=6, steps=1)
+    if f.num == 11:
+        # Cyan enamel passes from the folded underface to the flared tip.
+        x = np.linspace(-0.66, 0.88, 9)
+        for sign in (-1, 1):
+            seam = centres[-13:-4] + (width[-13:-4] * x)[:, None] * across[-13:-4]
+            f.stroke(
+                "Scarf reverse inlay",
+                TEAL,
+                seam + sign * 0.009 * front[-13:-4],
+                [0.001, 0.005, 0.006, 0.006, 0.007, 0.007, 0.005, 0.004, 0.001],
+                n=6,
+                steps=2,
+                metal=0.24,
+            )
 
 
 def pyra(f):
@@ -206,39 +220,6 @@ def pyra(f):
         )
         plate(
             f,
-            "Pyra shoulder crests",
-            RUBY,
-            [
-                (0.182, 2.245, 0.090),
-                (0.224, 2.358, 0.027),
-                (0.401, 2.439, -0.022),
-                (0.415, 2.291, 0.015),
-                (0.373, 2.178, 0.073),
-                (0.289, 2.169, 0.131),
-            ],
-            s,
-        )
-        plate(
-            f,
-            "Pyra shoulder facets",
-            VERMILION,
-            [
-                (0.403, 2.414, -0.007),
-                (0.396, 2.297, 0.041),
-                (0.360, 2.204, 0.092),
-                (0.324, 2.232, 0.102),
-            ],
-            s,
-        )
-        rim(
-            f,
-            "Pyra shoulder rims",
-            BRASS,
-            [(0.182, 2.248, 0.098), (0.227, 2.358, 0.036), (0.403, 2.439, -0.014)],
-            s,
-        )
-        plate(
-            f,
             "Pyra lower cuirass flange",
             BURGUNDY,
             [
@@ -268,17 +249,17 @@ def pyra(f):
                 [
                     (0.15, 2.254, -0.116),
                     (0.417, 2.16, -0.26),
-                    (0.718, 2.018, -0.39),
-                    (0.978, 1.82, -0.30),
-                    (1.058, 1.57, -0.188),
-                    (0.965, 1.325, -0.038),
-                    (0.816, 1.173, 0.02),
-                    (0.719, 1.134, 0.002),
+                    (0.768, 2.011, -0.39),
+                    (1.077, 1.889, -0.344),
+                    (1.181, 1.604, -0.188),
+                    (1.063, 1.344, -0.057),
+                    (0.904, 1.205, 0.008),
+                    (0.782, 1.161, 0.03),
                 ],
                 s,
             ),
-            [0.045, 0.067, 0.069, 0.076, 0.080, 0.070, 0.044, 0.006],
-            [0.35, 0.82, 1.35, 0.83, 0.12, -0.87, -1.42, -1.73],
+            [0.045, 0.059, 0.047, 0.071, 0.102, 0.115, 0.077, 0.002],
+            [0.26, 0.67, 0.96, 0.41, -0.12, -0.49, -0.63, -0.84],
         )
     f.gem("Pyra emerald core", (0, 2.157, 0.231), 0.062, ENAMEL)
 
@@ -399,45 +380,6 @@ def mythra(f):
             ],
             s,
         )
-        plate(
-            f,
-            "Mythra gold shoulder frame",
-            BRASS,
-            [
-                (0.182, 2.254, 0.068),
-                (0.280, 2.354, 0.014),
-                (0.393, 2.368, -0.062),
-                (0.410, 2.322, -0.047),
-                (0.344, 2.218, 0.072),
-                (0.247, 2.201, 0.121),
-            ],
-            s,
-        )
-        plate(
-            f,
-            "Mythra ivory shoulder wings",
-            PEARL,
-            [
-                (0.208, 2.259, 0.086),
-                (0.276, 2.334, 0.036),
-                (0.369, 2.346, -0.030),
-                (0.341, 2.263, 0.048),
-                (0.264, 2.217, 0.121),
-            ],
-            s,
-        )
-        plate(
-            f,
-            "Mythra shoulder inlay",
-            TEAL,
-            [
-                (0.266, 2.322, 0.057),
-                (0.355, 2.341, -0.010),
-                (0.307, 2.307, 0.039),
-                (0.25, 2.282, 0.086),
-            ],
-            s,
-        )
         streamer(
             f,
             "Mythra split rear tabard",
@@ -554,14 +496,31 @@ def arms_and_legs(f, pyra_edition):
                 0.136,
                 0,
             )
-            thigh = hip * 0.48 + knee * 0.52 + np.array([s * 0.009, 0.021, 0])
+            # Fit the boot to the bent knee. The old five-station section
+            # rounded across the bend and left a sharp crease on the calf.
+            femur = knee - hip
+            shin = ankle - knee
+            path = [
+                high,
+                hip + femur * 0.47,
+                hip + femur * 0.71,
+                hip + femur * 0.88,
+                knee + [0, 0, 0.007],
+                knee + shin * 0.14,
+                knee + shin * 0.33,
+                knee + shin * 0.52,
+                knee + shin * 0.76,
+                ankle,
+            ]
             f.stroke(
                 "Pyra thigh-high boots",
                 RUBY,
-                [high, thigh, knee, knee * 0.52 + ankle * 0.48, ankle],
-                [0.148, 0.137, 0.094, 0.097, 0.053],
-                [0.150, 0.146, 0.099, 0.092, 0.058],
-                n=18,
+                path,
+                [0.148, 0.138, 0.120, 0.097, 0.094, 0.086, 0.103, 0.093, 0.064, 0.057],
+                [0.150, 0.145, 0.125, 0.105, 0.102, 0.090, 0.098, 0.089, 0.069, 0.060],
+                n=26,
+                steps=4,
+                metal=0.12,
             )
             cuffs(
                 f,
@@ -602,20 +561,11 @@ def arms_and_legs(f, pyra_edition):
                 f,
                 "Mythra ankle boots",
                 PEARL,
-                knee * 0.30 + ankle * 0.70,
+                knee * 0.435 + ankle * 0.565,
                 ankle,
                 0.078,
                 0.060,
             )
-        foot = ankle + np.array([s * 0.012, -0.083, 0.08])
-        f.orb(
-            "Porcelain toe guards",
-            PEARL,
-            foot + [0, 0.009, 0.051],
-            (0.080, 0.066, 0.116),
-            n=16,
-            metal=0.14,
-        )
         limb_plate(
             f,
             "Gold ankle vanes",
@@ -646,13 +596,6 @@ def arms_and_legs(f, pyra_edition):
             ],
             s,
         )
-        for side in (-1, 1):
-            pts = [
-                foot + [side * 0.074, 0.006, 0.037],
-                foot + [side * 0.067, 0.053, 0.013],
-                foot + [side * 0.042, 0.068, -0.019],
-            ]
-            f.stroke("Shoe gold edging", GILT, pts, 0.008, n=7, metal=0.4)
 
 
 def detail_aegis(f):

@@ -4,15 +4,18 @@ blender -b artwork/blender/miku-symphony.blend -P scripts/model/blender/export_s
 An optional output path may be supplied after --. The modelling scene stays on disk.
 """
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import bpy
 
 
 def export(output):
     scene = bpy.context.scene
-    if "Portrait_face" not in scene.objects or "78 rpm black shellac record" not in scene.objects:
+    if (
+        "Portrait_face" not in scene.objects
+        or "78 rpm black shellac record" not in scene.objects
+    ):
         raise ValueError("Open artwork/blender/miku-symphony.blend before exporting.")
 
     # Evaluate in a background process so that the editable bevels, reliefs and
@@ -23,12 +26,17 @@ def export(output):
             obj.select_set(True)
             bpy.context.view_layer.objects.active = obj
     bpy.ops.object.convert(target="MESH")
+    # Keep the web mesh in metres with a single frame of reference, including
+    # the curves on the drawer and the separately fitted hair accessories.
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
     for obj in bpy.context.selected_objects:
         mesh = obj.data
         if mesh.color_attributes:
             continue
-        color = mesh.color_attributes.new(name="Color", type="BYTE_COLOR", domain="POINT")
+        color = mesh.color_attributes.new(
+            name="Color", type="BYTE_COLOR", domain="POINT"
+        )
         values = []
         normal_matrix = obj.matrix_world.to_3x3().inverted().transposed()
         for vertex in mesh.vertices:
@@ -53,7 +61,10 @@ def export(output):
 
 
 if __name__ == "__main__":
-    destination = Path(__file__).resolve().parents[3] / "public/models/collectibles/figure-016.glb"
+    destination = (
+        Path(__file__).resolve().parents[3]
+        / "public/models/collectibles/figure-016.glb"
+    )
     if "--" in sys.argv:
         args = sys.argv[sys.argv.index("--") + 1 :]
         if len(args) != 1:

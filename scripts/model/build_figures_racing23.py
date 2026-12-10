@@ -144,6 +144,31 @@ def legs(f):
         seam(f, "Stocking silver piping", "9e98ae", rings[-1], 0.005, True)
         for j in (6, 33):
             seam(f, "Boot pinstripes", "c2bacc", np.array(rings)[:, j], 0.004)
+        # Seven paired chevrons printed directly on the curved stocking.
+        for i in range(7):
+            t = 0.10 + i * 0.115
+            for wing in (-1, 1):
+                badge = []
+                for v in (t, t + 0.030):
+                    curve = []
+                    for u in np.linspace(0, 1, 7):
+                        q = v + 0.048 * u
+                        j = 0 if q < 0.14 else 1 if q < 0.46 else 2
+                        bounds = (0, 0.14, 0.46, 1)
+                        blend = (q - bounds[j]) / (bounds[j + 1] - bounds[j])
+                        loop = (1 - blend) * rings[j] + blend * rings[j + 1]
+                        k = 3 * s + wing * u * 1.7
+                        m = int(np.floor(k))
+                        pt = loop[m] + (k - m) * (loop[m + 1] - loop[m])
+                        curve.append(pt + [0.0012 * s, 0, 0.002])
+                    badge.append(curve)
+                f.surface(
+                    "Boot chevron transfers",
+                    f.material("ded9ec", 0.19),
+                    badge,
+                    closed=False,
+                    reverse=wing < 0,
+                )
         shin = knee - ankle
         f.stroke(
             "Sculpted white greaves",
@@ -231,6 +256,22 @@ def dress(f):
     seam(f, "Silver skirt binding", "8ba1b0", skirt[-1], 0.007, True)
     belt = [row(t) * [1.09, 1, 1.08] for t in [0.11, 0.215, 0.352, 0.426]]
     f.surface("Scarlet utility belt", f.material(RED, 0.19), belt, reverse=True)
+    for i in (0, -1):
+        seam(f, "Belt topstitch", "fc9292", belt[i], 0.0036, True)
+    for j in (14, 23, 31, 40, 47, 62, 76, 81):
+        center = belt[2][j]
+        tangent = unit(belt[2][j + 1] - belt[2][j - 1])
+        outer = unit(np.cross(tangent, [0, 1, 0]))
+        f.loop(
+            "Belt eyelets",
+            GOLD,
+            center + outer * 0.003,
+            tangent * 0.009,
+            (0, 0.009, 0),
+            0.0028,
+            metal=0.54,
+            n=12,
+        )
     for j in [3, 10, 36, 53, 69, 86, 91]:
         seam(f, "Belt keepers", INK, np.array(belt)[:, j], 0.012)
     f.panel(
@@ -386,6 +427,14 @@ def dress(f):
         closed=False,
     )
     seam(f, "Cape binding", "97afbe", flap[-1], 0.006)
+    for k in (-4, -3):
+        seam(
+            f,
+            "Sailor cape braid",
+            "edfaff" if k == -4 else "8aa4b7",
+            flap[k] - [0, 0, 0.002],
+            0.003,
+        )
     f.orb(
         "Back clasp", RED, (0, 2.206, -0.157), (0.024, 0.021, 0.014), n=14, metal=0.27
     )
@@ -443,6 +492,27 @@ def paddock(f):
         f.orb("Paddock coats", BLUE, p - [0, 0.102, 0], (0.107, 0.114, 0.086), n=16)
         f.orb("Paddock hoods", PEARL, p, (0.137, 0.121, 0.113), n=19)
         f.orb("Paddock mascots", MINT, p + [0, 0, 0.037], (0.121, 0.1, 0.108), n=19)
+        # Follow the intersection between the hood and its inset, then add the bill.
+        f.loop(
+            "Paddock hoods",
+            "98bbd2",
+            p + [0, 0, 0.060],
+            (0.12, 0, 0),
+            (0, 0.103, 0),
+            0.007,
+            n=36,
+        )
+        f.stroke(
+            "Paddock hoods",
+            "ebf8ff",
+            [
+                p + [q, 0.117 - 2.5 * q * q, 0.043 - 0.51 * q]
+                for q in np.linspace(-0.078, 0.078, 12)
+            ],
+            0.006,
+            n=7,
+            steps=1,
+        )
         f.orb(
             "Canary bills",
             "eeb543",

@@ -437,23 +437,56 @@ def spring(f):
 
     attire(f)
     cloth = brush_texture(f, "plaid")
+    f.orb(
+        "Scarf centre knot",
+        "6c5064",
+        (0, 2.262, -0.161),
+        (0.078, 0.083, 0.067),
+        n=22,
+        rows=12,
+    )
     for s in (-1, 1):
+        # The bow doubles back into the knot. Give both faces the check weave,
+        # then let the two ends catch different parts of the same gust.
+        u = np.linspace(-1, 1, 17)
+        loop = []
+        for t in np.linspace(0, 1, 45):
+            span = np.sin(t * pi)
+            x = s * (0.019 + 0.367 * span + 0.021 * u * span)
+            y = 2.269 + 0.082 * span + u * (0.041 + 0.077 * span)
+            z = (
+                -0.164
+                - 0.115 * span
+                + 0.078 * np.sin(2 * pi * t)
+                + 0.009 * np.cos(u * 5)
+            )
+            loop.append(np.stack((x, y, z), -1))
+        grid_uv = np.stack(
+            np.meshgrid(np.linspace(0, 0.41, 17), np.linspace(0, 1, 45)), -1
+        )
+        f.surface(
+            "Folded plaid loops", cloth, loop, reverse=s > 0, closed=False, uv=grid_uv
+        )
+        for edge in (0, -1):
+            f.stroke(
+                "Scarf cord", "b99ba8", np.array(loop)[:, edge], 0.004, steps=1, n=7
+            )
         grid = []
-        for t in np.linspace(0, 1, 31):
+        for t in np.linspace(0, 1, 47):
             p = np.array(
                 [
-                    s * 0.15 - 0.78 * t,
-                    2.27 - 0.26 * t + 0.18 * t * t,
-                    -0.086 - 0.31 * t + 0.08 * sin(pi * t),
+                    0.038 * s - (0.984 - s * 0.106) * t,
+                    2.24 - (0.249 + 0.119 * s) * t + 0.153 * sin(pi * 1.76 * t) * t,
+                    -0.178 - 0.41 * t + 0.073 * sin(pi * 2 * t + s) * t,
                 ]
             )
             grid.append(
                 [
                     p
                     + [
-                        0.032 * u,
-                        0.084 * u + 0.030 * sin(3 * pi * t + u),
-                        0.08 * u * sin(2 * pi * t + 0.7),
+                        0.032 * u + 0.087 * t**10 * (1 - abs(u)),
+                        (0.037 + 0.041 * t) * u + 0.032 * sin(3 * pi * t + u),
+                        0.058 * u * sin(2 * pi * t + 0.7),
                     ]
                     for u in np.linspace(-1, 1, 10)
                 ]

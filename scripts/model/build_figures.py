@@ -19,9 +19,12 @@ from build_figures_character import Figure
 from build_figures_concert import bow_at_waist, concert, shrine
 from build_figures_hair import tresses
 from build_figures_lantern import lantern_garden
+from build_figures_mantles import refine as refine_mantles
 from build_figures_movement import pose
 from build_figures_props import EDITIONS
 from build_figures_tailoring import cloak, uniform, waist_to_head
+from build_figures_twins import refine as refine_twins
+from build_figures_wings import refine as refine_wings
 
 TITLES = {
     1: "Racing Miku 2024",
@@ -44,10 +47,27 @@ TITLES = {
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "public/models/collectibles"
 
-# Approximate overall heights in the manufacturers' catalogues. Each product
-# page is linked from content/figures.ts. Unsupported editions keep their
-# original gallery scale. KAngel is measured again after Blender modifiers.
-HEIGHT_MM = {1: 274, 7: 170, 14: 215, 15: 240, 17: 280}
+# Nominal catalogue heights, with the exact products linked in content/figures.ts.
+# 005 is FigureChoice's estimate. TAITO gives a single size for 006 and 008,
+# used here as their display height. The native Symphony includes its music box.
+HEIGHT_MM = {
+    1: 274,
+    2: 340,
+    4: 310,
+    5: 180,
+    6: 100,
+    7: 170,
+    8: 200,
+    9: 270,
+    10: 250,
+    11: 210,
+    12: 210,
+    13: 245,
+    14: 215,
+    15: 240,
+    16: 340,
+    17: 280,
+}
 
 
 def build(number, temporary, directory=None):
@@ -80,6 +100,10 @@ def build(number, temporary, directory=None):
     if number in (1, 8, 9, 10, 13):
         cloak(f)
     uniform(f)
+    # Fit ornaments to the unposed surfaces before the common proportion pass.
+    refine_mantles(f)
+    refine_twins(f)
+    refine_wings(f)
     waist_to_head(f)
     if number == 16:
         bow_at_waist(f)
@@ -99,9 +123,7 @@ def build(number, temporary, directory=None):
         dest,
         title=TITLES[number],
         credit="SEKAI ZERO original stylised digital miniature. Character and physical figure designs belong to their respective creators.",
-        metres_per_unit=HEIGHT_MM[number] / (height * 1000)
-        if number in HEIGHT_MM
-        else 0.075,
+        metres_per_unit=HEIGHT_MM[number] / (height * 1000),
     )
     print(dest.name, f"{dest.stat().st_size / 1048576:.2f} MiB", flush=True)
 

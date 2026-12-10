@@ -59,6 +59,19 @@ def sorceress_hat(f):
         )
     f.stroke("Rolled brim binding", "eee0ef", sweep(1, 0.004), 0.013, n=8, steps=1)
     f.stroke("Woven hatband", "dcabc5", sweep(0.978, 0.015), 0.0035, n=6, steps=1)
+    # Double turn the brim to bridge the gap between its two colours.
+    edge = np.array([sweep(1, dy) for dy in (-0.008, 0.016)])
+    f.surface("Rolled brim binding", f.material("edd8e9"), edge, closed=False)
+    for rad in (0.89, 0.904):
+        f.stroke(
+            "Woven hatband",
+            "f28db6",
+            sweep(rad, -0.009),
+            0.0028,
+            n=6,
+            steps=1,
+            metal=0.21,
+        )
     # Four-point decals wrap under the lifted edge, following the slanted plane.
     for deg, r in [(-1.42, 0.062), (-1.17, 0.042), (-0.992, 0.027)]:
         a = np.array(deg)
@@ -505,6 +518,15 @@ def race_mantle(f, s):
             z += 0.317 * t**2 * (1 - v) ** 3
             x += s * 0.068 * t * np.sin(4 * pi * v)
         points = np.stack([x, y, z], axis=-1)
+        if not short:
+            # Make a softer roll at the opening and free the last scallop from
+            # the sleeve. The lining, the silver edge and the shell follow it.
+            turn = np.exp(-((v / 0.255) ** 2)) * t**1.46
+            points[:, :, 0] += s * 0.087 * turn
+            points[:, :, 1] += 0.113 * turn * np.sin(1.4 * pi * t + s * 0.51)
+            points[:, :, 2] += 0.15 * turn * np.cos(pi * v * 4)
+        else:
+            points[:, :, 1] += 0.033 * t * np.cos(2 * pi * v)
         name = "Scalloped shoulder cape" if short else "Wind lifted racing mantle"
         dress_panel(
             f,
@@ -517,6 +539,29 @@ def race_mantle(f, s):
             thickness=0.014,
         )
         f.stroke(name + " welt", PEARL, points[:, 0], 0.008, n=8, steps=2)
+        # Fold the trim around the actual scallops and fasten the short
+        # shoulder layer at the apex of every other arch.
+        edge = points[-1]
+        f.stroke(name + " welt", "dbc0da", edge, 0.0055, n=8, steps=1, metal=0.23)
+        if not short:
+            along = unit(np.gradient(edge, axis=0))
+            down = unit(edge - points[-2])
+            out = unit(np.cross(along, down))
+            out *= np.where((out @ [s, 0, -0.7]) > 0, 1, -1)[:, None]
+            for fraction, color in [(0.38, "ee91bd"), (0.61, "fff0fb")]:
+                braid = edge + (points[-2] - edge) * fraction + out * 0.001
+                f.stroke("Mantle bias binding", color, braid, 0.0037, n=6, steps=1)
+            for j in range(5, 88, 10):
+                sparkle(
+                    f,
+                    "Mantle foil stars",
+                    points[-3, j] + out[j] * 0.004,
+                    along[j],
+                    down[j],
+                    0.021,
+                    0.30,
+                    "dd6f9e",
+                )
         if short:
             for j in range(7, 85, 11):
                 p = points[-5, j]

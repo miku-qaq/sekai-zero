@@ -9,6 +9,7 @@ from math import cos, pi, sin
 
 import numpy as np
 from build_figures_shapes import unit
+from PIL import Image
 from shapely import voronoi_polygons
 from shapely.geometry import MultiPoint, Polygon
 from shapely.geometry.polygon import orient
@@ -180,8 +181,28 @@ def gown(f):
         return np.column_stack((x, y, z))
 
     panel = np.array([cape(t) for t in np.linspace(0, 1, 33)])
+    # A wind pocket opens the right corner into a turned-back lapel. The
+    # lining, welt and outer face are cut together to keep the opening closed.
+    t, u = np.mgrid[0:1:33j, 0:1:91j]
+    lift = t**3 * np.exp(-(((u - 0.07) / 0.09) ** 2))
+    panel[:, :, 1] += 0.115 * lift
+    panel[:, :, 2] += 0.054 * lift
+    panel[:, :, 0] += 0.086 * lift
+    panel[:, :, 2] -= 0.032 * np.cos(7 * u * TAU + t) * t**1.5
     mat = f.model.material("Mantle ivory", "f9f3ee", roughness=0.51, double=True)
     f.surface("Wind lifted cape", mat, panel, reverse=True, closed=False)
+    norm = unit(np.cross(np.gradient(panel, axis=0), np.gradient(panel, axis=1)))
+    lining = panel - norm * 0.012
+    f.surface("Mantle pearl lining", f.material("dfd2cc"), lining, closed=False)
+    for edge, inner in [
+        (panel[:, 0], lining[:, 0]),
+        (panel[:, -1], lining[:, -1]),
+        (panel[-1], lining[-1]),
+        (panel[0], lining[0]),
+    ]:
+        f.surface(
+            "Turned mantle edge", f.material(GILT, 0.32), [edge, inner], closed=False
+        )
     for section in [panel[:, 0], panel[:, -1], panel[-1]]:
         line(f, "Mantle gold binding", section, GILT, 0.017, 0.39)
     for section in [panel[:, 1], panel[:, -2], panel[-2]]:
@@ -507,6 +528,39 @@ def valise(f):
         )
     for z in [-0.122, -0.061, 0.118]:
         line(f, "Suitcase bands", rim(z, 0.995), "d7b694", 0.009, 0.29, True)
+    # Luggage has two differently sized shells. The narrow latch spans the
+    # join on the edge visible in the product's three-quarter view.
+    for side in (-1, 1):
+        for h in (0.188, 0.772):
+
+            def place(y, z, lift=0.0, side=side, h=h):
+                return point(side * (0.386 + lift), h + y, z - 0.06)
+
+            plate = [
+                place(-0.037, -0.042),
+                place(0.037, -0.042),
+                place(0.037, 0.065),
+                place(-0.037, 0.065),
+            ]
+            f.panel("Suitcase bands", BRONZE, plate, 0.007, 0.5)
+            line(
+                f,
+                "Suitcase bands",
+                [place(-0.034, 0, 0.01), place(0.034, 0, 0.01)],
+                EDGE,
+                0.010,
+                0.58,
+            )
+            for y in (-0.020, 0.020):
+                f.orb(
+                    "Suitcase bands",
+                    GILT,
+                    place(y, 0.045, 0.005),
+                    (0.007, 0.007, 0.007),
+                    n=9,
+                    rows=5,
+                    metal=0.41,
+                )
     for side in [-1, 1]:
         for z in [-0.127, 0.126]:
             for s in [-1, 1]:
@@ -609,6 +663,20 @@ def roadside(f):
         + rng.uniform(-0.11, 0.11, (40, 2))
     )
 
+    # One shared pigment field for the sandstone. Sample it in world space
+    # across broken corners to keep the strata continuous between side faces.
+    stone_path = f.temp / "limestone.png"
+    grain = np.random.default_rng(114)
+    pigment = np.full((512, 512), 219.0)
+    for size, contrast in [(7, 13), (31, 8), (88, 5), (256, 4), (512, 3)]:
+        grains = Image.fromarray(
+            grain.normal(0, contrast, (size, size)).astype("float32")
+        )
+        pigment += np.asarray(grains.resize((512, 512), Image.Resampling.BICUBIC))
+    Image.fromarray(np.clip(pigment, 0, 255).astype("uint8")).convert("RGB").save(
+        stone_path
+    )
+
     def block(boundary, lo, hi, c, cut=0.024, name="Weathered stones"):
         xy = np.array(orient(boundary, sign=-1).exterior.coords[:-1])
         chipped = hi > 0.10
@@ -626,18 +694,19 @@ def roadside(f):
             x, z = (middle + (xy - middle) * np.asarray(cutback).reshape(-1, 1)).T
             return np.column_stack((x, y + crack if k > 0.5 else np.full_like(z, y), z))
 
-        f.surface(
-            name,
-            f.material(c),
-            [
-                layer(0.004, lo),
-                layer(0.91, lo),
-                layer(0.988, lo + cut),
-                layer(0.988, hi - cut),
-                layer(0.935, hi),
-                layer(0.004, hi),
-            ],
+        grid = [layer(0.004, lo), layer(0.91, lo), layer(0.988, lo + cut)]
+        if chipped:
+            for k in (0.27, 0.51, 0.74):
+                rim = layer(0.993, lo + k * (hi - lo))
+                rim += rng.uniform(-0.014, 0.014, rim.shape)
+                grid.append(rim)
+        grid.extend([layer(0.988, hi - cut), layer(0.935, hi), layer(0.004, hi)])
+        x, y, z = np.moveaxis(np.asarray(grid), 2, 0)
+        uv = np.stack((0.46 + x * 0.29 + z * 0.106, 0.20 + y * 0.63 - z * 0.25), -1)
+        mat = f.model.material(
+            "Ochre stone " + c, c, roughness=0.85, texture=stone_path
         )
+        f.surface(name, mat, grid, uv=uv)
 
     block(border, 0, 0.041, "7d573c", 0.008)
     for cell in voronoi_polygons(pts).geoms:

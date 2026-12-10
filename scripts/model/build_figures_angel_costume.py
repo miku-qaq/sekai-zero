@@ -549,6 +549,15 @@ def knife_pleats(f):
         )
     inside = rows[-1] * [0.973, 1, 0.973] + [0, 0.002, 0]
     f.surface("Satin hem facing", pearl, [rows[-1], inside], reverse=True)
+    # Fold the lining back under the moving pleats. The lip holds its thickness
+    # in a low camera view, and each box fold ends on the same silver welt.
+    lining = f.model.material("Lavender twill lining", "b0bada", 0.09, 0.53)
+    folded = [inside] + [r * [0.974, 1, 0.972] for r in rows[-2::-1]]
+    f.surface("Pressed pleat lining", lining, folded, reverse=True)
+    edge = np.vstack((rows[-1], rows[-1][0]))
+    f.stroke(
+        "Overlocked silver thread", "daeafe", edge, 0.0027, n=6, steps=1, metal=0.41
+    )
 
 
 def nacre_finish(f):
