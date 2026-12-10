@@ -1,4 +1,8 @@
-"""Build the two Chinese ROG × RO Ji × Hatsune Miku exhibits in millimetres."""
+"""Build Thor and the Ryuo base in millimetres.
+
+Run scripts/model/blender/ryuo_cooler.py on work/model-bases/miku-ryuo.glb
+to finish the curved display, radiator and fan assembly in Blender.
+"""
 
 import json
 import math
@@ -273,7 +277,14 @@ def thor():
     artwork = json.loads((ART / "thor-grille.json").read_text())
     eye_ink = union_all([Polygon(p["outline"], p["islands"]) for p in artwork])
     edge_trim = Polygon([(53.5, -74.7), (94.7, -74.7), (94.7, -42.3)])
-    panel(m, grille, "Graphite polymer", guard, 40.6, 42.6, xz_top)
+    # The guard is pressed down around each aperture. A wall and a slim
+    # bevel connect the turquoise face to its recessed steel cut edges.
+    inner_guard = outline.difference(union_all([cut.buffer(-0.26) for cut in vents]))
+    panel(m, grille, "Graphite polymer", inner_guard, 40.6, 42.11, xz_top)
+    panel(m, grille, "Black chrome", guard, 42.11, 42.6, xz_top)
+    for x in (-87, 87):
+        for z in (-67, 67):
+            screw(m, "Intake grille mounting bosses", x, z, 42.97, 1.85, xz_top)
     panel(
         m,
         grille,
@@ -431,7 +442,18 @@ def thor():
         94.8,
         left,
     )
-    panel(m, exhaust, "Recess", shell, -0.8, 0.1, lambda u, v, d: left(u, v, 90 + d))
+    # A second, offset fin plane gives the punched rear field depth.
+    panel(m, exhaust, "Recess", shell, 85.5, 86.5, left)
+    for x in np.arange(-66, 66, 4.7):
+        panel(
+            m,
+            "Exhaust heat exchanger",
+            "Black chrome",
+            rect(x, -37, x + 1.35, 23),
+            86.4,
+            90.9,
+            left,
+        )
     panel(
         m, exhaust, "Anodized turquoise", rect(-74.6, 24.8, 74.6, 42.6), 94.8, 95, left
     )
@@ -461,14 +483,34 @@ def thor():
             97.2,
             left,
         )
+
+        # Convex rocker with a dipped centre, pressed rim and inlaid power mark.
+        def rocker(u, v, d):
+            return left(u, v, d + 0.12 * (v - 2) + 0.022 * (v - 2) ** 2)
+
+        cap = rounded(x - 4.6, 3 - wy, x + 4.6, 1 + wy, 0.65)
+        for y in np.linspace(3 - wy, 1 + wy, 9):
+            strip = cap.intersection(rect(x - 5, y, x + 5, y + (2 * wy - 2) / 8))
+            if strip.area > 0.001:
+                panel(m, exhaust, "Black chrome", strip, 97.01, 98.52, rocker)
+        ring = Point(x, -1.3).buffer(1.39, quad_segs=8)
         panel(
             m,
-            exhaust,
-            "Black chrome",
-            rounded(x - 4.6, 3 - wy, x + 4.6, 1 + wy, 0.65),
-            97.19,
-            98.2,
-            left,
+            "Inlaid rocker legends",
+            "Steel",
+            ring.difference(ring.buffer(-0.35)),
+            98.54,
+            98.66,
+            rocker,
+        )
+        panel(
+            m,
+            "Inlaid rocker legends",
+            "Steel",
+            rect(x - 0.22, 4.35, x + 0.22, 7.32),
+            98.54,
+            98.66,
+            rocker,
         )
     for x, y in [(-57, 33), (57, 33), (-68, -38), (69, -38), (8, -38)]:
         screw(m, exhaust, x, y, 95.15, 2.8, left)
@@ -783,8 +825,10 @@ def ryuo():
         t = trs.get("translation", [0, 0, 0])
         trs["translation"] = [t[0] - 4, t[1] + 0.4, t[2] + 6.2]
     m.fan_view((0.33, -0.10, 0))
+    base = ROOT / "work/model-bases/miku-ryuo.glb"
+    base.parent.mkdir(parents=True, exist_ok=True)
     m.write(
-        OUT / "miku-ryuo.glb",
+        base,
         title="ROG Ryuo IV 360 ARGB RO姬 × 初音未来",
         credit="Exhibit geometry by SEKAI / 00. Industrial design, gallery emblems and dual character AMOLED art from ASUS ROG China. Hatsune Miku © Crypton Future Media, INC.",
         metres_per_unit=0.001,

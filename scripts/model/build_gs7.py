@@ -93,7 +93,43 @@ def build():
     right = lambda u, v, d: (d, v, -u)
     rear = lambda u, v, d: (-u, v, -d)
     profile = chamfer_box(-1.00, -1.045, 1.00, 1.045, 0.035)
-    plate(group("Outer enclosure", dark), profile, -0.436, 0.436)
+    # Recess the two banks of vents so an oblique view sees the grille's
+    # thickness, the centre spine and shadowed internal heat spreaders.
+    roof_cut = rect(-0.878, 0.976, 0.917, 1.052)
+    plate(group("Outer enclosure", dark), profile.difference(roof_cut), -0.436, 0.436)
+    tray = rect(-0.878, -0.436, 0.917, 0.436)
+    holes = []
+    for x in np.linspace(-0.828, 0.866, 55):
+        for z0, z1 in [(-0.333, -0.017), (0.017, 0.333)]:
+            holes.append(chamfer_box(x - 0.009, z0, x + 0.009, z1, 0.005))
+    plate(
+        group("Top punched cooling deck", edge),
+        tray.difference(union_all(holes)),
+        1.026,
+        1.045,
+        xz_top,
+    )
+    plate(group("Dark intake plenum", black), tray, 0.975, 0.984, xz_top)
+    for z in (0.105, 0.23, -0.105, -0.23):
+        box(
+            group("Heat spreader crests", metal),
+            -0.87,
+            0.983,
+            z - 0.005,
+            0.91,
+            1.002,
+            z + 0.005,
+        )
+    for sign in (-1, 1):
+        box(
+            group("Vented cover return", edge),
+            -0.878,
+            0.975,
+            sign * 0.427 - 0.009,
+            0.917,
+            1.032,
+            sign * 0.427 + 0.009,
+        )
     for axes in [lambda x, y, z: (x, y, z), rear]:
         plate(
             group("Stepped side surround", edge),
@@ -263,13 +299,31 @@ def build():
                 -1.039,
                 z + 0.058,
             )
-    for x in np.linspace(-0.80, 0.84, 55):
+    # The rear USB connector has a floating insert and four exposed springs.
+    for x in np.linspace(-0.021, 0.066, 4):
         plate(
-            group("Top convection slots", black),
-            chamfer_box(x - 0.007, -0.308, x + 0.007, 0.308, 0.006),
-            1.044,
-            1.047,
-            xz_top,
+            group("Gold USB spring pads", gold),
+            rect(x - 0.006, -0.596, x + 0.006, -0.592),
+            1.011,
+            1.0176,
+            right,
+        )
+    # Model the inner DC electrode separately from the outer socket.
+    plate(
+        group("DC centre electrode", metal),
+        Point(0.021, -0.846).buffer(0.010),
+        1.012,
+        1.025,
+        right,
+    )
+    trim = profile.buffer(-0.032)
+    for axes in [lambda x, y, z: (x, y, z), rear]:
+        plate(
+            group("Polished twin cover reveals", edge),
+            trim.difference(trim.buffer(-0.008)),
+            0.478,
+            0.481,
+            axes,
         )
     m.write(
         ROOT / "public/models/miku-gs7.glb",

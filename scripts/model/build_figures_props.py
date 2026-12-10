@@ -84,35 +84,65 @@ def flower(f, center, r, c):
 
 
 def feathers(f, root, span, sgn, *, tone="f1eeee"):
-    root = np.array(root)
+    # Curved, overlapping vanes grow in two rows from a shared shoulder bone.
+    # Width is taken perpendicular to each quill so a horizontal wing does
+    # not collapse into a row of rods when seen in elevation.
+    root = np.asarray(root)
     s = sgn
-    for j in range(7):
-        t = j / 6
-        pos = root + [s * 0.10 * t, 0.092 * t, -0.04 * t]
-        end = root + [
-            s * span * (0.68 + 0.34 * t),
-            span * (0.23 + 0.12 * t - 0.22 * (1 - t)),
-            0.05 * t,
-        ]
-        middle = pos * 0.42 + end * 0.58 + [0, 0.1, -0.01]
-        f.lock(
-            "Layered flight feathers",
-            mix(tone, "ffffff", 0.06 * j),
-            [pos, middle, end],
-            [0.043, 0.075 * (1 - 0.28 * t), 0.002],
-            None,
-            0.4,
-        )
+    for row, count in enumerate([10, 7]):
+        for j in range(count):
+            t = j / (count - 1)
+            foot = root + span * np.array(
+                [s * (0.08 + 0.41 * t), 0.04 + 0.17 * t, -0.13 * t + 0.035 * row]
+            )
+            tip = root + span * np.array(
+                [
+                    s * ((0.50 + 0.59 * t - 0.11 * t * t) * (1 - 0.24 * row)),
+                    -0.29 + 0.65 * t + 0.13 * row + 0.19 * np.sin(t * pi),
+                    -0.20 * t + 0.04 * np.sin(3 * pi * t) + 0.036 * row,
+                ]
+            )
+            mid = (foot + tip) * 0.5 + [0.044 * s, 0.045 + span * 0.048, -0.026]
+            curve = [
+                foot,
+                foot * 0.6 + mid * 0.4 + [0, 0.028, 0],
+                mid,
+                mid * 0.25 + tip * 0.75 + [s * 0.023, 0.025, 0],
+                tip,
+            ]
+            width = span * (0.112 - 0.035 * t) * (0.77 if row else 1)
+            color = mix(tone, "ffffff", 0.11 + 0.22 * t + 0.23 * row)
+            f.stroke(
+                "Overlapping flight vanes",
+                color,
+                curve,
+                [0.025, width * 0.8, width, width * 0.54, 0.001],
+                [0.012, 0.022, 0.019, 0.010, 0.001],
+                ref=(0, 1, 0),
+                n=12,
+                steps=4,
+            )
+            f.stroke(
+                "Raised feather rachis",
+                mix(tone, "fffaf0", 0.45),
+                np.asarray(curve) + [0, 0, 0.017],
+                [0.004, 0.006, 0.004, 0.002, 0.0004],
+                n=6,
+                steps=2,
+            )
     f.stroke(
         "Wing leading edge",
         tone,
         [
             root,
-            root + [s * span * 0.43, 0.22 * span, -0.10],
-            root + [s * span * 0.89, 0.34 * span, -0.06],
+            root + span * np.array([s * 0.24, 0.22, -0.07]),
+            root + span * np.array([s * 0.59, 0.36, -0.15]),
+            root + span * np.array([s * 0.95, 0.37, -0.20]),
         ],
-        [0.09, 0.09, 0.003],
-        n=12,
+        [0.062, 0.092, 0.064, 0.002],
+        n=14,
+        steps=5,
+        ref=(0, 1, 0),
     )
 
 
@@ -227,7 +257,7 @@ def racing_flag(f, x, y, z):
 
 def racing_witch(f):
     hat(f, 0.65, "f4eef8", "dc5599", 0.23, slope=0.10, tilt=-0.13)
-    f.bow("Magenta fascinator", (-0.35, 3.07, 0.03), 0.18, "cc518b")
+    f.bow("Magenta fascinator", (-0.343, 3.13, 0.03), 0.18, "cc518b")
     # Closed race umbrella with an elongated white tip and stacked purple folds.
     p = np.array([-0.98, 2.14, 0.23])
     q = np.array([0.90, 0.64, -0.06])
@@ -384,7 +414,34 @@ def jibril(f):
             0.010,
             n=6,
         )
-    f.gem("Deltoid ornament", (-0.257, 2.30, 0.055), 0.073, "bd91a9")
+    # Pin the clasp to the top of the chain where it meets the raised shoulder.
+    f.orb(
+        "Shoulder clasp",
+        GOLD,
+        (-0.226, 2.251, 0.086),
+        (0.049, 0.055, 0.022),
+        n=24,
+        rows=12,
+        metal=0.46,
+    )
+    f.loop(
+        "Clasp bezel",
+        GOLD,
+        (-0.226, 2.251, 0.103),
+        (0.035, 0, 0),
+        (0, 0.041, 0),
+        0.006,
+        metal=0.48,
+    )
+    f.orb(
+        "Clasp enamel",
+        "a66790",
+        (-0.226, 2.251, 0.104),
+        (0.033, 0.039, 0.015),
+        n=24,
+        rows=12,
+        metal=0.12,
+    )
     a = np.array([-0.88, 3.32, 0.08])
     b = np.array([1.12, 1.58, -0.10])
     f.stroke("Great War scythe shaft", "653a50", [a, b], 0.026, n=12)
@@ -417,7 +474,7 @@ def jibril(f):
     f.stroke(
         "Display support",
         "b4abb2",
-        [(0, 0.21, -0.12), (-0.045, 1.40, -0.13)],
+        [(0, 0.21, -0.12), (0, 1.44, -0.12), (-0.031, 1.62, -0.06)],
         0.022,
         n=9,
     )
@@ -837,34 +894,97 @@ def frieren(f):
     p = a - [(0.04), 0.03, 0]
     f.loop("Staff head", GOLD, p, (0.159, 0.00, 0), (0.0, 0.159, 0), 0.031, metal=0.38)
     f.orb("Crimson orb", "aa434d", p, (0.089, 0.093, 0.08), n=15, metal=0.30)
-    # Trunk with metal edges, lock, handle and two straps on its front.
-    f.panel(
+    # Recessed valise panels, carved piping, corner protectors and paired latches.
+    # Each strap lands on the front and wraps around both top corners.
+    x, z = -0.585, -0.09
+    boundary = [
+        (-0.196, -0.118),
+        (-0.220, -0.091),
+        (-0.220, 0.089),
+        (-0.197, 0.116),
+        (0.197, 0.116),
+        (0.220, 0.089),
+        (0.220, -0.091),
+        (0.196, -0.118),
+    ]
+
+    def shell(y, scale):
+        return np.array([(x + u * scale, y, z + v * scale) for u, v in boundary])
+
+    f.surface(
         "Travel trunk",
-        "896b54",
+        f.material("896b54"),
         [
-            (-0.80, 0.15, -0.07),
-            (-0.37, 0.15, -0.07),
-            (-0.37, 0.66, -0.07),
-            (-0.80, 0.66, -0.07),
+            shell(y, k)
+            for y, k in [
+                (0.087, 0.02),
+                (0.087, 0.95),
+                (0.105, 1),
+                (0.606, 1),
+                (0.631, 0.94),
+                (0.631, 0.008),
+            ]
         ],
-        0.113,
     )
-    for xx in (-0.77, -0.66, -0.48, -0.39):
+    for y in (0.11, 0.606):
+        p = shell(y, 1.003)
+        f.stroke("Suitcase bands", "5c413a", np.vstack([p, p[:1]]), 0.011, n=8, steps=1)
+    for side in (-1, 1):
+        a = x + 0.115 * side
         f.stroke(
             "Suitcase bands",
-            "bdab8c",
-            [(xx, 0.15, 0.05), (xx, 0.65, 0.05), (xx, 0.66, -0.13)],
+            "553831",
+            [
+                (a, 0.096, 0.028),
+                (a, 0.571, 0.028),
+                (a, 0.626, 0.012),
+                (a, 0.637, -0.080),
+                (a, 0.625, -0.186),
+                (a, 0.589, -0.209),
+                (a, 0.109, -0.209),
+            ],
+            0.021,
             0.009,
-            n=6,
+            n=10,
+            ref=(1, 0, 0),
         )
-    f.loop(
+        for y in (0.124, 0.586):
+            f.panel(
+                "Suitcase bands",
+                "b49860",
+                [
+                    (a - 0.03, y - 0.018, 0.045),
+                    (a + 0.03, y - 0.018, 0.045),
+                    (a + 0.03, y + 0.018, 0.045),
+                    (a - 0.03, y + 0.018, 0.045),
+                ],
+                0.007,
+                0.66,
+            )
+        for y in (0.16, 0.551):
+            f.orb(
+                "Suitcase bands",
+                "cfa86a",
+                (a, y, 0.041),
+                (0.006, 0.006, 0.006),
+                n=8,
+                rows=5,
+                metal=0.63,
+            )
+    f.stroke(
         "Travel trunk handle",
-        "705d51",
-        (-0.58, 0.68, -0.087),
-        (0.061, 0, 0),
-        (0, 0.042, 0),
+        "4c3529",
+        [
+            (x - 0.068, 0.626, z),
+            (x - 0.062, 0.672, z),
+            (x, 0.677, z),
+            (x + 0.062, 0.672, z),
+            (x + 0.068, 0.626, z),
+        ],
         0.012,
-        n=18,
+        0.016,
+        n=10,
+        ref=(0, 0, 1),
     )
     plinth(f, r=0.96, rz=0.56, c="b29b70")
     for j in range(9):
@@ -884,10 +1004,48 @@ def frieren(f):
         )
 
 
-def racing_sailor(f):
-    f.orb(
-        "White race beret", "f0edec", (-0.10, 3.075, -0.013), (0.242, 0.09, 0.20), n=24
+def beret(f, color, band, offset):
+    # Bias-cut felt with a narrow fitted band and a seam over the folded rim.
+    a = np.arange(56) * 2 * pi / 56
+    sections = [
+        (3.031, 0.191, 0.174),
+        (3.047, 0.258, 0.221),
+        (3.067, 0.286, 0.241),
+        (3.092, 0.319, 0.258),
+        (3.136, 0.308, 0.251),
+        (3.175, 0.241, 0.181),
+        (3.203, 0.155, 0.12),
+        (3.218, 0.077, 0.065),
+        (3.222, 0.002, 0.002),
+    ]
+    rings = []
+    for i, (y, rx, rz) in enumerate(sections):
+        r = 1 + 0.031 * np.sin(4 * a + 0.25 * i) + 0.014 * np.sin(7 * a - 0.52 * i)
+        x = offset * (0.58 + 0.56 * i / (len(sections) - 1)) + rx * np.sin(a) * r
+        h = y - 0.094 * (x - offset) + 0.009 * np.cos(a * 2.0 + 0.35 * i)
+        rings.append(np.column_stack((x, h, -0.036 + rz * r * np.cos(a))))
+    f.surface("Spring beret", f.material(color), rings)
+    for row in (2, 4):
+        f.stroke(
+            "Hand stitched beret edge",
+            band,
+            np.vstack((rings[row], rings[row][:1])),
+            0.0045,
+            n=6,
+            steps=1,
+        )
+    peak = rings[-1][0]
+    f.stroke(
+        "Beret stalk",
+        band,
+        [peak - [0, 0.003, 0], peak + [-0.012, 0.017, 0], peak + [-0.020, 0.021, 0]],
+        [0.010, 0.012, 0.005],
+        n=9,
     )
+
+
+def racing_sailor(f):
+    beret(f, "f0edec", "b83845", -0.064)
     f.bow("Kerchief", (0, 2.24, 0.153), 0.12, "8fbdbf")
     for s in (-1, 1):
         f.panel(
@@ -992,7 +1150,7 @@ def symphony(f):
 
 def sakura(f):
     # Small soft beret with cherry clusters, soft knit sleeves and a structured white handbag.
-    f.orb("Spring beret", "ae93af", (-0.074, 3.06, -0.045), (0.26, 0.096, 0.222), n=26)
+    beret(f, "b296ac", "eab8d1", -0.080)
     f.bow("Scarf bow", (0, 2.22, 0.196), 0.139, "eed8e8")
     for s in (-1, 1):
         for j in range(3):

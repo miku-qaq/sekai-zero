@@ -1,9 +1,9 @@
 """Rebuild the museum's Ryuo IV from its original mesh and the ROG gallery print.
 
 Reproduce from the repository root using Blender 5.3:
-    git show 4ee9c26:public/models/miku-ryuo.glb > /tmp/ryuo-base.glb
+    python3 scripts/model/power_cooler.py
     blender -b --factory-startup --python-exit-code 1 \
-        --python scripts/model/blender/ryuo_cooler.py -- /tmp/ryuo-base.glb
+        --python scripts/model/blender/ryuo_cooler.py -- work/model-bases/miku-ryuo.glb
 
 The original ROG portrait is fetched from the official CDN when the local
 reference is absent. Its texture and the editable hose curves are in the .blend.
@@ -166,7 +166,7 @@ def bar(name, a, b, narrow, tall, material, collection, radius):
     return ob
 
 
-def lathe(name, origin, axis, profile, mats, coll, sides=40):
+def lathe(name, origin, axis, profile, mats, coll, sides=40, *, hollow=False):
     # Profile entries give axial height, radius and the material of the next band.
     axis = Vector(axis).normalized()
     a = axis.cross(Vector((1,0,0)))
@@ -182,13 +182,24 @@ def lathe(name, origin, axis, profile, mats, coll, sides=40):
             j = (i+1)%sides
             faces.append((k*sides+i,k*sides+j,(k+1)*sides+j,(k+1)*sides+i))
     faces.append(tuple((len(profile)-1)*sides+i for i in range(sides)))
+    if hollow:
+        # Keep the side bands and connect first and last rings across the
+        # underside. An end cap here would hide the impeller or fastener.
+        faces = faces[1:-1]
+        last = (len(profile) - 1) * sides
+        for i in range(sides):
+            j = (i + 1) % sides
+            faces.append((last + i, last + j, j, i))
     ob = geometry(name,xyz,faces,mats[0],coll)
     for mat in mats[1:]:
         ob.data.materials.append(mat)
-    for k,(h,r,m) in enumerate(profile[:-1]):
-        for face in list(ob.data.polygons)[1+k*sides:1+(k+1)*sides]:
-            face.material_index = m
-            face.use_smooth = abs(profile[k+1][0]-h) > .04
+    bands = list(ob.data.polygons)
+    first_band = 0 if hollow else 1
+    for k, (height, _, material_index) in enumerate(profile[:-1]):
+        start = first_band + k * sides
+        for face in bands[start : start + sides]:
+            face.material_index = material_index
+            face.use_smooth = abs(profile[k + 1][0] - height) > 0.04
     return ob
 
 
@@ -486,6 +497,89 @@ for x in (-214.7,162):
     for y in (22.0,124.0):
         lathe("Header • rear rivet",(x,y,-24.1),(0,0,-1),
               [(0,1.8,0),(.4,2.1,0),(.9,1.6,0)],[gun],RAD,24)
+
+# The three rotors turn inside independent, stationary bellmouths with rubber
+# seats at the mounts. Keep these arcs off the animated node hierarchy.
+for i, x in enumerate((-145, -25, 95)):
+    origin = (x, 73, 27.0)
+    lathe(
+        "Fan %d • bevelled intake rim" % (i + 1),
+        origin,
+        (0, 0, 1),
+        [
+            (0, 56.05, 0),
+            (0.50, 55.95, 0),
+            (0.92, 56.55, 1),
+            (1.10, 57.08, 1),
+            (1.02, 57.35, 0),
+            (0.2, 57.65, 0),
+        ],
+        [nylon, aqua_dark],
+        RAD,
+        96,
+        hollow=True,
+    )
+    for s in (-1, 1):
+        for t in (-1, 1):
+            px, py = x + s * 52.5, 73 + t * 52.5
+            lathe(
+                "Fan • captive washer",
+                (px, py, 27.77),
+                (0, 0, 1),
+                [
+                    (0, 3.93, 0),
+                    (0.29, 3.93, 0),
+                    (0.47, 3.61, 1),
+                    (0.47, 2.82, 1),
+                    (0.29, 2.67, 0),
+                ],
+                [rubber, gun],
+                RAD,
+                32,
+                hollow=True,
+            )
+for x in (-85, 35):
+    for y in (13.8, 132.2):
+        bar(
+            "Daisy-chain • bus coupling",
+            (x - 4.8, y, -14),
+            (x + 4.8, y, -14),
+            8,
+            2.2,
+            nylon,
+            RAD,
+            0.58,
+        )
+        for dx in (-2.75, 0, 2.75):
+            bar(
+                "Daisy-chain • retention rib",
+                (x + dx, y - 1.2, -17.3),
+                (x + dx, y - 1.2, -10.7),
+                0.85,
+                2.0,
+                gun,
+                RAD,
+                0.21,
+            )
+# A stepped fill plug on the narrow tank return is visible from the rear.
+lathe(
+    "End tank • service plug",
+    (-211, 73, -23.8),
+    (0, 0, -1),
+    [(0, 7, 0), (0.68, 7.45, 0), (1.2, 7.45, 1), (1.5, 6, 1), (1.9, 5.5, 0)],
+    [nylon, gun],
+    RAD,
+    48,
+)
+lathe(
+    "End tank • plug socket",
+    (-211, 73, -25.71),
+    (0, 0, -1),
+    [(0, 2.64, 0), (0.12, 2.42, 0)],
+    [well],
+    RAD,
+    6,
+)
 
 # Keep the assembly approachable in a new Blender session, including its original animation.
 scene.render.fps = 24

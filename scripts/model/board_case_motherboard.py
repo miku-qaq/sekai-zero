@@ -180,6 +180,47 @@ def build():
         5.0,
         "Copper contacts",
     )
+    # Recessed island and staggered contacts inside the AM5 socket. The small
+    # gold facets face the release lever, so the field catches the light in rows.
+    block(
+        "LGA pin bed around the decoupling island",
+        rect(415, 239, 527, 356, 3),
+        5.01,
+        5.19,
+        "Socket cavity",
+        False,
+    )
+    pads = mesh("Socket spring contact rows", "Copper contacts")
+    for row in range(44):
+        for col in range(42):
+            if 13 <= col < 29 and 12 <= row < 32:
+                continue
+            x, y = px(417.5 + col * 2.58 + row % 2 * 0.52), py(241.5 + row * 2.58)
+            pads.quad(
+                (x - 0.27, y - 0.23, 5.21),
+                (x + 0.23, y - 0.23, 5.38),
+                (x + 0.27, y + 0.23, 5.43),
+                (x - 0.23, y + 0.23, 5.24),
+            )
+    for x in range(455, 492, 9):
+        for y in range(277, 325, 8):
+            block(
+                "Socket ceramic decouplers",
+                rect(x, y, x + 5, y + 3),
+                5.19,
+                5.67,
+                "Ferrite",
+                False,
+            )
+            for u in (x, x + 4):
+                block(
+                    "Socket solder fillets",
+                    rect(u, y, u + 1, y + 3),
+                    5.20,
+                    5.75,
+                    "Solder",
+                    False,
+                )
     for y in (150, 407):
         block(
             "Cooler retention rails",
@@ -354,7 +395,23 @@ def build():
         (351, 394),
     ]:
         shape = Point(px(x), py(y)).buffer(2.5, quad_segs=6)
-        block("Electrolytic capacitors", shape, 0.9, 6.5, "Ferrite")
+        block("Electrolytic capacitors", shape, 0.9, 6.5, "Ferrite", False)
+        lathe(
+            mesh("Rolled aluminium capacitor shoulders", "Socket alloy"),
+            px(x),
+            py(y),
+            [(2.48, 6.25), (2.51, 6.54), (2.34, 6.86), (2.15, 6.92), (0, 6.92)],
+            24,
+        )
+        cx, cy = px(x), py(y)
+        for dy in (-0.15, 0.15):
+            line(
+                mesh("Pressure relief crease", "Socket cavity"),
+                (cx - 1.28, cy + dy - 0.46, 6.94),
+                (cx + 1.28, cy + dy + 0.46, 6.94),
+                0.059,
+                6,
+            )
     for x, y in [
         (393, 168),
         (550, 168),

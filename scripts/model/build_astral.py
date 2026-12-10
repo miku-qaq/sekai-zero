@@ -225,13 +225,64 @@ def build_cooler():
     # A saw-slit fin bank remains visible edge-on through both the rotors and side opening.
     def yz(y,z,x):
         return (x,y,z)
-    profile=chamfer_box(-.56,-.176,.56,.176,.048)
+
+    # Folded lips turn back towards the aluminium fin stack. Each bank stops
+    # at its compression gap rather than passing through the end of the frame.
+    profile = Polygon(
+        [
+            (-0.56, -0.127),
+            (-0.518, -0.176),
+            (-0.27, -0.176),
+            (-0.248, -0.154),
+            (0.244, -0.154),
+            (0.271, -0.176),
+            (0.518, -0.176),
+            (0.56, -0.127),
+            (0.56, 0.125),
+            (0.512, 0.176),
+            (0.38, 0.176),
+            (0.36, 0.158),
+            (-0.36, 0.158),
+            (-0.38, 0.176),
+            (-0.513, 0.176),
+            (-0.56, 0.125),
+        ]
+    )
     for x0,x1,steps in [(-1.51,-.73,31),(-.692,.13,32),(.175,.71,21),(.747,1.638,35)]:
         for x in np.linspace(x0,x1,steps):
             plate(part("119 individual cooling fins",finmetal),profile,x-.0045,x+.0045,yz)
+            for y in (-0.56, 0.56):
+                # Real inclined folds remain visible through the rotating fans.
+                lead = 0.017 if x < x1 - 0.02 else -0.017
+                part("Pressed cooling-fin hems", blackmetal).quad(
+                    (x, y, -0.119),
+                    (x, y, 0.115),
+                    (x + lead, y * 0.989, 0.115),
+                    (x + lead, y * 0.989, -0.119),
+                )
         for y in [-.33,-.07,.18,.35]:
             # Heat pipes penetrate each fin bank along its length.
             tube(part("Nickel heat pipes",nickel),(x0-.027,y,-.074),(x1+.027,y,-.074),.032,14)
+    # Folded nickel returns join neighbouring heatpipe runs. Each centreline
+    # segment is tangent to the next, joined by shared radial cross-sections.
+    for y, radius in ((-0.20, 0.13), (0.265, 0.085)):
+        last = None
+        for angle in np.linspace(-math.pi * 0.5, math.pi * 0.5, 17):
+            mid = np.array(
+                [-1.479 - 0.093 * math.cos(angle), y + radius * math.sin(angle), -0.073]
+            )
+            normal = np.array([-radius * math.cos(angle), 0.093 * math.sin(angle), 0.0])
+            normal /= np.linalg.norm(normal)
+            ring = [
+                mid + 0.026 * (math.cos(t) * normal + math.sin(t) * np.array([0, 0, 1]))
+                for t in np.linspace(0, 2 * math.pi, 15)
+            ]
+            if last:
+                for k in range(len(ring) - 1):
+                    part("Heat pipe return bends", nickel).quad(
+                        last[k], last[k + 1], ring[k + 1], ring[k]
+                    )
+            last = ring
     for i,y in enumerate([-.43,-.30,-.17,-.04,.09,.22,.35,.46]):
         z=-.093 if i%2 else -.005
         tube(part("Heat pipe terminal caps",nickel),(1.58,y,z),(1.683,y,z),.026,16)
@@ -354,6 +405,21 @@ def build_back():
           (.221,-.158),(.221,.16),(.281,.34),(.174,.34),(.114,.222),(-.119,.222),
           (-.176,.34),(-.281,.34),(-.223,.155),(-.223,-.155)]
     bracket=Polygon([(cx+x,y) for x,y in star])
+    # Stamp the retaining spring in section: a turned rim around the central
+    # window and a raised stiffening rib following each of its four arms.
+    rim = opening.buffer(0.023).difference(opening.buffer(0.004))
+    plate(part("Package inspection rim", blackmetal), rim, 0.357, 0.374, back)
+    for side in (-1, 1):
+        for end in (-1, 1):
+            rib = path(
+                [
+                    (cx + side * 0.167, end * 0.175),
+                    (cx + side * 0.188, end * 0.237),
+                    (cx + side * 0.226, end * 0.294),
+                ],
+                0.012,
+            )
+            plate(part("Retention spring pressings", deep), rib, 0.368, 0.379, back)
     plate(part("Rear GPU retention assembly",ink),bracket.difference(opening),.355,.366,back)
     plate(part("Rear GPU retention assembly",mint),bracket.buffer(-.016).difference(opening.buffer(.012)),
           .366,.370,back)

@@ -1,12 +1,14 @@
 """Shared anatomy and painting for the sixteen individual catalog sculptures."""
 
-from math import cos, pi, sin
+from math import pi, sin
 from pathlib import Path
 
 import numpy as np
 from build_figures_anatomy import arm, hand, leg
+from build_figures_locks import fringe
 from build_figures_portrait import sculpt_portrait
 from build_figures_shapes import Sculpt, mix
+from build_figures_shoes import footwear
 
 SKIN = "ffe2d2"
 WHITE = "f7f4fa"
@@ -117,7 +119,7 @@ POSE = {
         ((-0.18, 0.86, 0.06), (-0.30, 0.23, 0.04)),
         ((0.10, 0.93, 0.08), (0.23, 0.23, -0.03)),
         ((-0.56, 2.0, 0.10), (-0.88, 1.90, 0.19)),
-        ((0.50, 2.27, 0.21), (0.33, 2.53, 0.26)),
+        ((0.58, 2.16, 0.15), (0.45, 2.48, 0.25)),
     ),
     16: (
         ((-0.14, 0.90, 0.09), (-0.22, 0.23, 0.19)),
@@ -195,7 +197,7 @@ class Figure(Sculpt):
             11: "swept",
             12: "curtain",
             13: "swept",
-            14: "curtain",
+            14: "elven",
             15: "part",
             16: "swept",
             17: "soft",
@@ -210,6 +212,11 @@ class Figure(Sculpt):
                 [-0.235, -0.164, -0.082, -0.017, 0.061, 0.14, 0.215],
                 [-0.022, -0.043, -0.077, -0.102, 0.047, 0.041, 0.019],
                 [0.0, 0.040, 0.079, 0.116, 0.109, 0.053, 0.005],
+            ),
+            "elven": (
+                [-0.235, -0.165, -0.092, -0.02, 0.062, 0.143, 0.218],
+                [-0.016, -0.029, -0.035, -0.056, 0.051, 0.036, 0.014],
+                [0.006, 0.049, 0.078, 0.096, 0.086, 0.048, 0.007],
             ),
             "swept": (
                 [-0.23, -0.15, -0.065, 0.018, 0.097, 0.173, 0.238],
@@ -228,37 +235,7 @@ class Figure(Sculpt):
             ),
         }
         starts, bends, ends = settings[kind]
-        for i, (xx, bend, tip_h) in enumerate(zip(starts, bends, ends)):
-            tip = xx + bend
-            zfront = 0.301 * cos(xx / 0.385)
-            h = 2.738 + tip_h - 0.028 * abs(xx) / 0.24
-            path = [
-                (xx * 0.42 - bend * 0.4, 3.122, 0.082),
-                (xx * 0.84 - bend * 0.08, 3.035, zfront * 0.78),
-                (xx + bend * 0.31, 2.933, zfront),
-                (tip, h, zfront * 0.98),
-            ]
-            self.lock(
-                "Sculpted fringe",
-                mix(self.hair, "ffffff", 0.036 * (i % 3)),
-                path,
-                [0.024, 0.078, 0.067, 0.002],
-                mix(self.hair, "ffffff", 0.23),
-                0.35,
-            )
-        for s in (-1, 1):
-            self.lock(
-                "Face framing sidelocks",
-                self.hair,
-                [
-                    (s * 0.23, 3.0, 0.10),
-                    (s * 0.296, 2.80, 0.12),
-                    (s * 0.29, 2.59, 0.15),
-                    (s * 0.242, 2.47, 0.19),
-                ],
-                [0.06, 0.079, 0.052, 0.002],
-                mix(self.hair, "ffffff", 0.27),
-            )
+        fringe(self, starts, bends, ends)
 
     def stance(self):
         n = self.num
@@ -299,59 +276,7 @@ class Figure(Sculpt):
                     n=14,
                 )
             foot = ankle + np.array([side * 0.011, -0.075, 0.078])
-            xx, yy, zz = foot
-            if n == 6:
-                self.loft(
-                    "Bare feet",
-                    SKIN,
-                    [
-                        (yy - 0.054, 0.057, 0.135, xx, zz + 0.014),
-                        (yy - 0.035, 0.074, 0.148, xx, zz + 0.018),
-                        (yy - 0.009, 0.074, 0.148, xx, zz + 0.014),
-                        (yy + 0.012, 0.062, 0.127, xx, zz - 0.005),
-                        (yy + 0.046, 0.051, 0.073, xx, zz - 0.043),
-                        (yy + 0.083, 0.046, 0.045, xx, zz - 0.076),
-                    ],
-                    n=22,
-                )
-            else:
-                sole = mix(self.shoe, "36313c", 0.30)
-                self.loft(
-                    "Shoes",
-                    self.shoe,
-                    [
-                        (yy - 0.063, 0.065, 0.137, xx, zz + 0.018),
-                        (yy - 0.040, 0.084, 0.164, xx, zz + 0.012),
-                        (yy - 0.010, 0.083, 0.168, xx, zz + 0.016),
-                        (yy + 0.012, 0.077, 0.155, xx, zz + 0.006),
-                        (yy + 0.038, 0.064, 0.118, xx, zz - 0.014),
-                        (yy + 0.066, 0.056, 0.078, xx, zz - 0.047),
-                        (yy + 0.108, 0.053, 0.057, xx, zz - 0.066),
-                    ],
-                    n=24,
-                )
-                self.loft(
-                    "Soles",
-                    sole,
-                    [
-                        (yy - 0.077, 0.064, 0.145, xx, zz + 0.012),
-                        (yy - 0.074, 0.081, 0.164, xx, zz + 0.012),
-                        (yy - 0.05, 0.083, 0.166, xx, zz + 0.013),
-                    ],
-                    n=24,
-                )
-                if n in (5, 8, 9, 14, 17):
-                    self.stroke(
-                        "Instep straps",
-                        mix(self.shoe, "ffffff", 0.24),
-                        [
-                            (xx - 0.064, yy + 0.015, zz + 0.044),
-                            (xx, yy + 0.034, zz + 0.056),
-                            (xx + 0.064, yy + 0.015, zz + 0.044),
-                        ],
-                        0.012,
-                        n=6,
-                    )
+            footwear(self, foot, side)
             if n in (1, 2, 7, 12, 16, 17):
                 self.bow("Ankle ribbons", foot + [0, 0.075, 0.011], 0.067, self.trim)
         for idx, side in enumerate((-1, 1)):
@@ -362,6 +287,9 @@ class Figure(Sculpt):
             cape = n in (8, 9, 10, 13, 14)
             if dress_sleeve:
                 end = wrist if n not in (13, 14) else elbow * 0.38 + wrist * 0.62
+                # The upturned racing cuff exposes its inner face. Recess the
+                # white sleeve cap so it never shares a plane with the red edge.
+                sleeve_end = 0.963 * end + 0.037 * elbow if n == 15 else end
                 cloth = {8: "423b4b", 10: "e7e0db", 13: "ac814a"}.get(n, self.top)
                 self.orb(
                     "Set-in sleeve heads", cloth, shoulder, (0.127, 0.117, 0.111), n=16
@@ -374,7 +302,7 @@ class Figure(Sculpt):
                         (shoulder + elbow) * 0.5,
                         elbow,
                         (elbow + end) * 0.5,
-                        end,
+                        sleeve_end,
                     ],
                     [
                         0.12,

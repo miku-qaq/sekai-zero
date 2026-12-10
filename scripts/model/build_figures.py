@@ -3,6 +3,9 @@
 Run with the same NumPy, Shapely 2.1+ and Pillow environment as build_astral.py.
 An optional list of catalog numbers limits regeneration to the selected miniatures.
 Run bake_collectible_occlusion.py with Blender on the result before rendering posters.
+The default batch skips the independently sculpted Symphony #016. Export that
+piece from artwork/blender/miku-symphony.blend with scripts/model/blender/export_symphony.py.
+Passing 16 explicitly rebuilds its procedural prototype instead.
 """
 
 import argparse
@@ -14,6 +17,7 @@ from build_figures_character import Figure
 from build_figures_concert import bow_at_waist, concert, shrine
 from build_figures_hair import tresses
 from build_figures_lantern import lantern_garden
+from build_figures_movement import pose
 from build_figures_props import EDITIONS
 from build_figures_tailoring import cloak, uniform, waist_to_head
 
@@ -71,6 +75,8 @@ def build(number, temporary):
     waist_to_head(f)
     if number == 16:
         bow_at_waist(f)
+    if number != 16:
+        pose(f)
     # Set one common origin without disturbing the named portrait geometry used by the close-up camera.
     all_parts = [p for group in f.model.groups.values() for p in group.values()]
     ymin = min(row[1] for p in all_parts for row in p.vertices)
@@ -92,7 +98,7 @@ if __name__ == "__main__":
     args.add_argument(
         "numbers", nargs="*", type=int, help="Catalog number, excluding 003 (a plush)."
     )
-    numbers = args.parse_args().numbers or list(TITLES)
+    numbers = args.parse_args().numbers or [n for n in TITLES if n != 16]
     if any(n not in TITLES for n in numbers):
         args.error("An unknown figure was requested.")
     DEST.mkdir(exist_ok=True, parents=True)

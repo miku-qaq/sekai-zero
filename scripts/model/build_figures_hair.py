@@ -637,9 +637,9 @@ def tresses(f):
 def hat(f, brim, color, band, height, *, slope=0.05, tilt=0):
     n = f.num
     a = np.linspace(0, 2 * pi, 81)
-    base = 2.998 if n != 9 else 2.98
-    crown_rx = {1: 0.26, 8: 0.295, 9: 0.272, 13: 0.287}[n]
-    crown_rz = {1: 0.232, 8: 0.258, 9: 0.235, 13: 0.249}[n]
+    base = {1: 3.073, 8: 3.038, 9: 2.995, 13: 3.032}[n]
+    crown_rx = {1: 0.294, 8: 0.295, 9: 0.272, 13: 0.287}[n]
+    crown_rz = {1: 0.262, 8: 0.258, 9: 0.235, 13: 0.249}[n]
     inner = {1: "d83281", 8: "bc91a9", 9: "63484c", 13: "9f7955"}[n]
 
     def brim_curve(r, thickness):
