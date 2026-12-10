@@ -127,11 +127,13 @@ def overhead(kind):
         def canopy(t, across):
             half_width = span(t)
             sag = 11.6 * half_width / 18.4 * (1 - across * across)
-            return np.array([
-                (radius - sag) * sin(t),
-                yc + (radius - sag) * cos(t),
-                across * half_width,
-            ])
+            return np.array(
+                [
+                    (radius - sag) * sin(t),
+                    yc + (radius - sag) * cos(t),
+                    across * half_width,
+                ]
+            )
 
         rail_t = np.linspace(-fork_end, fork_end, 89)
         for side in [-1, 1]:
@@ -145,7 +147,10 @@ def overhead(kind):
             stem_t = np.linspace(fork_end, 1.53, 13) * side
             tube(
                 part("Moulded suspension stem", band),
-                [canopy(t, 1) for t in stem_t], 4.48, 4.02, segments=18,
+                [canopy(t, 1) for t in stem_t],
+                4.48,
+                4.02,
+                segments=18,
             )
 
         # Two diagonal yarn families cross over and under one another. The
@@ -165,14 +170,23 @@ def overhead(kind):
                     point += np.array([sin(angle), cos(angle), 0]) * lift
                     stitch.append(point)
                 if len(stitch) >= 2:
-                    tube(part("Bias knit canopy", yarn), stitch, 0.31, 0.29,
-                         reference=(0, 1, 0), segments=5)
+                    tube(
+                        part("Bias knit canopy", yarn),
+                        stitch,
+                        0.31,
+                        0.29,
+                        reference=(0, 1, 0),
+                        segments=5,
+                    )
         for side in [-1, 1]:
             t = side * panel_end
             tube(
                 part("Bound canopy hem", band),
                 [canopy(t, v) for v in np.linspace(-1, 1, 19)],
-                1.1, 1.1, reference=(0, 1, 0), segments=10,
+                1.1,
+                1.1,
+                reference=(0, 1, 0),
+                segments=10,
             )
     else:
         width = 12.7 if xm6 else 8
@@ -227,39 +241,59 @@ def overhead(kind):
             (1, 1, 1.8),
             (0.995, 0.995, -1.2),
         ]
-        if not apple:
-            # XM5's flatter central touch disk flows through a long bevel. XM6 has a rounder shoulder.
-            prof = (
-                [
-                    (0, 0, 19),
-                    (0.39, 0.39, 19),
-                    (0.61, 0.61, 18.8),
-                    (0.69, 0.70, 18.5),
-                    (0.73, 0.76, 17.4),
-                    (0.87, 0.88, 12.5),
-                    (0.96, 0.96, 7.4),
-                    (1, 1, 2),
-                    (0.995, 0.995, -1.8),
-                ]
-                if not xm6
-                else [
-                    (0, 0, 18.8),
-                    (0.35, 0.35, 18.8),
-                    (0.61, 0.61, 18.5),
-                    (0.72, 0.73, 17.4),
-                    (0.84, 0.84, 14.7),
-                    (0.965, 0.965, 7.6),
-                    (1, 1, 2),
-                    (0.99, 0.99, -2),
-                ]
+        if apple:
+            section(
+                obj("Sculpted outer cup", body),
+                pos,
+                [(ru * a, rv * b, w) for a, b, w in prof],
+                exp,
+                skew,
             )
-        section(
-            obj("Sculpted outer cup", body),
-            pos,
-            [(ru * a, rv * b, w) for a, b, w in prof],
-            exp,
-            skew,
-        )
+        else:
+            # The touch panel is circular even though the shell below it is oval.
+            # The outer mould starts at that same circular tangent and gradually
+            # picks up the asymmetric profile of the ear cushion at the socket.
+            panel = mat(
+                "Touch-control satin finish",
+                "262629" if xm6 else "bcbab2",
+                0.035,
+                0.42 if xm6 else 0.49,
+            )
+            radius_panel = 27.85 if xm6 else 26.64
+            section(
+                obj("Circular touch panel", panel),
+                pos,
+                [
+                    (0, 0, 19.12),
+                    (radius_panel * 0.75, radius_panel * 0.75, 19.06),
+                    (radius_panel - 0.38, radius_panel - 0.38, 18.98),
+                    (radius_panel, radius_panel, 18.76),
+                ],
+                1.0,
+                segments=96,
+            )
+            shell_rows = []
+            for ratio, height, mix in [
+                (0, 18.76, 0),
+                (0.14, 18.14, 0.15),
+                (0.37, 15.58, 0.43),
+                (0.62, 12.40, 0.68),
+                (0.83, 9.34, 0.87),
+                (0.96, 6.10, 0.98),
+                (1, 2, 1),
+                (0.993, -1.8, 1),
+            ]:
+                row = []
+                for a in np.linspace(0, 2 * pi, 96, endpoint=False):
+                    angle_exp = 1.0 + mix * (exp - 1.0)
+                    sx, sy = signpow(cos(a), angle_exp), signpow(sin(a), angle_exp)
+                    rx, ry = (
+                        radius_panel + (ru - radius_panel) * ratio,
+                        radius_panel + (rv - radius_panel) * ratio,
+                    )
+                    row.append(pos(rx * sx * (1 + mix * skew * sy), ry * sy, height))
+                shell_rows.append(row)
+            grid(obj("Sculpted touch surround", body), shell_rows)
         section(
             obj("Housing division", edge),
             pos,
@@ -287,7 +321,39 @@ def overhead(kind):
             (inner_u - 0.2, inner_v, -14),
             (inner_u - 0.6, inner_v - 1, -7),
         ]
-        section(obj("Rolled ear cushion", pad), pos, padprof, exp, skew * 0.8)
+
+        def cushion_point(r, h, w, angle):
+            # The foam rests on the jaw at the bottom. Its opening sits forward
+            # of the shell centre and the leather gathers around the inside lip.
+            ca, sa = cos(angle), sin(angle)
+            weight = np.clip((-w - 4) / 17, 0, 1)
+            push = weight * (1.3 - 2.8 * ca + 1.7 * sa)
+            lower = max(0.0, -sa)
+            ruched = 0.0
+            if not apple:
+                count = 21 if xm6 else 16
+                wave = (
+                    count * angle
+                    + 1.3 * sin(3 * angle)
+                    + 0.9 * sin(5 * angle)
+                    + w * 0.085
+                )
+                # Shallow, tapering gathers in the compression zone, not a corrugated ring.
+                inner_weight = np.exp(-(((r - inner_u - 5.3) / 7) ** 2))
+                ruched = (1 + cos(wave)) ** 3 / 8 * inner_weight * (0.40 + 0.94 * lower)
+            return pos(
+                (r - ruched) * signpow(ca, exp) * (1 + skew * 0.8 * signpow(sa, exp))
+                - 1.9 * weight,
+                (h - ruched) * signpow(sa, exp) + weight * 0.9,
+                w + push + ruched * 0.60,
+            )
+
+        angles = np.linspace(0, 2 * pi, 144, endpoint=False)
+        grid(
+            obj("Contoured memory-foam cushion", pad),
+            [[cushion_point(r, h, w, a) for a in angles] for r, h, w in padprof],
+        )
+
         section(
             obj("Cushion outer welt", pad_trim),
             pos,
@@ -301,13 +367,7 @@ def overhead(kind):
                 strip = []
                 for k, (r, h, w) in enumerate(padprof[2:8]):
                     a = angle + k * 0.0025
-                    strip.append(
-                        pos(
-                            (r + 0.04) * signpow(cos(a), exp),
-                            (h + 0.04) * signpow(sin(a), exp),
-                            w,
-                        )
-                    )
+                    strip.append(cushion_point(r + 0.08, h + 0.08, w, a))
                 tube(
                     obj("Cushion textile ribs", mesh_thread),
                     strip,
@@ -339,6 +399,24 @@ def overhead(kind):
                     reference=n,
                     segments=4,
                 )
+        for column in np.arange(
+            -inner_u * 0.83, inner_u * 0.84, 1.35 if apple else 1.65
+        ):
+            height = (
+                inner_v * 0.84 * np.sqrt(max(0.0, 1 - (column / (inner_u * 0.9)) ** 2))
+            )
+            stitch = [
+                pos(column + 0.055 * sin(t * 8), t * height, -7.72 + 0.18 * t * t)
+                for t in np.linspace(-1, 1, 17)
+            ]
+            tube(
+                obj("Driver scrim warp", mesh_thread),
+                stitch,
+                0.085,
+                0.065,
+                reference=n,
+                segments=4,
+            )
         if apple:
             # Distinguishing R / L inside the acoustic mesh.
             paths = (
@@ -360,7 +438,7 @@ def overhead(kind):
                 )
         # Upper hinges are at the outer front of the cups, independently from their padded surfaces.
         q = np.array([side * radius * sin(1.53), yc + radius * cos(1.53), 0])
-        mount = pos(0, rv * 0.82, 7 if apple else 13)
+        mount = pos(0, rv * (0.937 if apple else 0.82), 7 if apple else 13)
         if apple:
             transition = np.array([side * 74.4, 18, 0])
             tube(
@@ -381,14 +459,38 @@ def overhead(kind):
             ellipsoid(
                 obj("Swivelling bearing", edge),
                 mount,
-                XYZ,
-                [5.5, 5.5, 5.5],
+                (u, v, n),
+                [4.55, 3.7, 4.6],
                 segments=26,
                 belts=12,
             )
+            # The telescoping rod ends in two visible steel sleeves over a
+            # low elastomer gimbal which follows the upper shoulder of the cup.
+            tube(
+                obj("Telescoping stop", rail),
+                [transition + [0, 0.35, 0], transition + [0, -1.55, 0]],
+                3.88,
+                3.88,
+                segments=36,
+            )
+            tube(
+                obj("Ball joint ferrule", rail),
+                [mount + [0, 1.28, 0], mount + [0, 3.85, 0]],
+                2.93,
+                2.93,
+                segments=32,
+            )
             if letter == "R":
                 # Crown on top/rear and an oblong listening-mode pushbutton on the opposing top shoulder.
-                crown = pos(16, rv * 0.91, 7)
+                crown = pos(16, rv * 0.965, 6.3)
+                tube(
+                    obj("Crown compression seal", edge),
+                    [crown - v * 1.5, crown + v * 0.25],
+                    5.14,
+                    5.14,
+                    reference=u,
+                    segments=40,
+                )
                 tube(
                     obj("Digital Crown knurled knob", body),
                     [crown, crown + v * 3.0],
@@ -407,7 +509,7 @@ def overhead(kind):
                         reference=u,
                         segments=4,
                     )
-                button = pos(-14, rv * 0.93, 6)
+                button = pos(-14, rv * 0.963, 6)
                 planar(
                     obj("Listening-mode button", body),
                     capsule(-5.2, -2, 5.2, 2, 1.8),
@@ -429,13 +531,8 @@ def overhead(kind):
                     reference=[1, 0, 0],
                     segments=28,
                 )
-                tube(
-                    obj("Reinforced hinge bridge", body),
-                    cubic(s1, s1 + [0, -3, 0], hinge + [side * 0.9, -1.4, 0], mount),
-                    5,
-                    3.6,
-                    segments=18,
-                    exponent=0.67,
+                stem = cubic(
+                    s1, s1 + [0, -3, 0], hinge + [side * 0.9, -1.4, 0], mount, n=34
                 )
                 for t in [-1, 1]:
                     dot = hinge + [0, 0, t * 5.1]
@@ -447,40 +544,145 @@ def overhead(kind):
                         [0, t, 0],
                     )
             else:
-                tube(
-                    obj("Stepless slider swivel", body),
-                    cubic(s1, s1 + [0, -3, 0], mount + [side * 2.8, 4, 0], mount),
-                    4.4,
-                    3.8,
-                    segments=18,
-                    exponent=0.78,
+                stem = cubic(
+                    s1, s1 + [0, -3, 0], mount + [side * 2.8, 4, 0], mount, n=34
                 )
-            # Printed wordmark sits on the little swivel column, facing the outside of each cup.
-            center = (s1 + mount) / 2 + n * 4.65
-            us = u * 5.8
-            vs = v * 1.28
-            decal(
-                obj("Pivot SONY mark", logo),
+            width, depth, power = (5.0, 3.6, 0.67) if xm6 else (4.4, 3.8, 0.78)
+            tube(
+                obj("Pivot stem", body), stem, width, depth, segments=32, exponent=power
+            )
+            # The lower stem seats in a separate rotating collar. On the XM6
+            # the fork leaves a visible gap either side of the transverse pin.
+            section(
+                obj("Swivel cup ferrule", edge),
+                lambda a, b, w: mount + u * a + n * b + v * w,
                 [
-                    center - us + vs,
-                    center - us - vs,
-                    center + us - vs,
-                    center + us + vs,
+                    (5.55, 5.05, -2.25),
+                    (6.45, 5.60, -1.6),
+                    (6.55, 5.7, -0.32),
+                    (6.28, 5.42, 0.28),
+                    (4.40, 4.10, 0.28),
                 ],
+                0.79,
+                reverse=True,
             )
-        # small microphone ports follow the compound outer shell on its perimeter.
-        for k, (a, h) in enumerate(
-            [(-0.73, 0.58), (0.73, 0.58), (-0.75, -0.58), (0.75, -0.58)]
-        ):
-            p = pos(a * ru, h * rv, 10 if apple else 9.2)
-            outward = unit(n * 0.7 + u * a * 0.66 + v * h * 0.66)
-            axis = unit(u - a * 0.55 * outward)
-            axis = unit(axis - outward * np.dot(axis, outward))
-            cross = unit(np.cross(outward, axis))
-            aperture = capsule(-2.65, -0.7, 2.65, 0.7, 0.62)
-            planar(
-                obj("Acoustic microphone ports", holes), aperture, p, axis, cross, 0.16
-            )
+            if xm6:
+                for tip in (-1, 1):
+                    a = hinge + [0, 0, tip * 3.8]
+                    path = cubic(
+                        a,
+                        a + [0, 2.5, tip * 0.4],
+                        s1 + [0, -1, tip * 4],
+                        s1 + [0, 1.5, tip * 3.65],
+                        n=12,
+                    )
+                    tube(
+                        obj("Fold clevis cheek", body),
+                        path,
+                        1.25,
+                        2.9,
+                        reference=(0, 0, 1),
+                        segments=14,
+                        exponent=0.74,
+                    )
+            else:
+                section(
+                    obj("Stepless slider seal", edge),
+                    lambda a, b, w: s1 + u * a + n * b + v * w,
+                    [
+                        (3.53, 3.30, -0.35),
+                        (3.83, 3.70, 0),
+                        (3.75, 3.60, 1.05),
+                        (3.15, 3.05, 1.28),
+                    ],
+                    0.85,
+                    reverse=True,
+                )
+            # Wrap the lettering along the pivot itself. A flat label through
+            # the middle of the round stem leaves only the S and Y visible.
+            axis = unit(np.gradient(stem, axis=0))
+            across = unit(XYZ[2] - axis * axis[:, 2:3])
+            outward = np.cross(across, axis) * side
+            first, last = (18, 31) if xm6 else (7, 25)
+            for j in range(first, last):
+
+                def surface(k, x):
+                    y = depth * (1 - (abs(x) / width) ** (2 / power)) ** (power / 2)
+                    return stem[k] + across[k] * x * side + outward[k] * (y + 0.052)
+
+                start = (j - first) / (last - first)
+                end = (j + 1 - first) / (last - first)
+                decal(
+                    obj("Pivot SONY mark", logo),
+                    [
+                        surface(j, -0.83),
+                        surface(j, 0.83),
+                        surface(j + 1, 0.83),
+                        surface(j + 1, -0.83),
+                    ],
+                    [(start, 0), (start, 1), (end, 1), (end, 0)],
+                )
+        # Acoustic ports lie on the outer shoulder. Use the cup meridian to
+        # derive the centre, tangent and local slope of each short grille.
+        for i in (-1, 1):
+            for j in (-1, 1):
+                angle = np.arctan2(j * 0.58, i * 0.73)
+                if apple:
+
+                    def sample(a, w):
+                        rx, ry = (
+                            0.90 + (0.962 - 0.90) * (13.0 - w) / 3.8,
+                            0.90 + (0.962 - 0.90) * (13.0 - w) / 3.8,
+                        )
+                        return pos(
+                            ru * rx * signpow(cos(a), exp),
+                            rv * ry * signpow(sin(a), exp),
+                            w,
+                        )
+
+                    w = 10.9
+                else:
+
+                    def sample(a, w):
+                        blend = (12.4 - w) / 3.06
+                        mix = 0.68 + 0.19 * blend
+                        frac = 0.62 + 0.21 * blend
+                        t = 1.0 + mix * (exp - 1)
+                        x = signpow(cos(a), t)
+                        y = signpow(sin(a), t)
+                        return pos(
+                            (radius_panel + (ru - radius_panel) * frac)
+                            * x
+                            * (1 + mix * skew * y),
+                            (radius_panel + (rv - radius_panel) * frac) * y,
+                            w,
+                        )
+
+                    w = 10.9
+                tangent = unit(sample(angle + 0.002, w) - sample(angle - 0.002, w))
+                slope = unit(sample(angle, w + 0.01) - sample(angle, w - 0.01))
+                normal = unit(np.cross(tangent, slope))
+                cross = np.cross(normal, tangent)
+                centre = sample(angle, w) + normal * 0.10
+                aperture = capsule(-2.65, -0.68, 2.65, 0.68, 0.62)
+                planar(
+                    obj("Acoustic microphone ports", holes),
+                    aperture,
+                    centre,
+                    tangent,
+                    cross,
+                    0.11,
+                )
+                for k in range(-5, 6):
+                    point = centre + k * 0.39 * tangent + normal * 0.14
+                    tube(
+                        obj("Microphone windscreen", mesh_thread),
+                        [point - cross * 0.48, point + cross * 0.48],
+                        0.058,
+                        0.06,
+                        reference=normal,
+                        segments=5,
+                    )
         # The bottom rim controls follow the physical units, right USB-C and left analogue jack.
         base = pos(0, -rv * 0.988, 1.5)
         if letter == "R":
@@ -773,7 +975,15 @@ def airpods_pro():
         v = unit(np.cross(n, u))
 
         def pos(x, y, w):
-            return c + u * x + v * y + n * w
+            # The nozzle rises at an angle from the ear-facing shoulder.
+            # Keep shell, sensors, wax guard and tip on one smoothly swept axis.
+            turn = np.clip((w + 5.5) / 16.0, 0, 1)
+            return (
+                c
+                + u * (x + side * 1.28 * turn * turn)
+                + v * (y + 2.35 * turn * turn)
+                + n * w
+            )
 
         shell_profile = [
             (0, 0, 8.6),
@@ -879,6 +1089,34 @@ def airpods_pro():
             segments=36,
             belts=12,
         )
+        # A shallow, moulded flat on the outside of the stem is the squeeze
+        # surface. Its tapered ends merge back into the stem's elliptical skin.
+        squeeze = [
+            np.asarray(point) + [side * (2.89 + 0.34 * sin(pi * t)), 0, 0.18]
+            for t, point in zip(steps[5:17], path[5:17])
+        ]
+        pad_width = 0.58 + 0.68 * np.sin(np.linspace(0, pi, len(squeeze)))
+        tube(
+            obj("Stem squeeze flat", porcelain),
+            squeeze,
+            pad_width,
+            0.50,
+            reference=(0, 0, 1),
+            segments=16,
+            exponent=0.65,
+        )
+        # Insulating separation across the spring-contact foot.
+        line = [
+            bottom + [x, -0.82 + 0.05 * x * x, 0] for x in np.linspace(-2.05, 2.05, 13)
+        ]
+        tube(
+            obj("Charging contact insulator", trim),
+            line,
+            0.15,
+            0.10,
+            reference=(0, 0, 1),
+            segments=7,
+        )
         # Top exterior vent and rear heart-rate/skin sensor insets on the compound bulb.
         for i, (aa, bb, w, rw, rh) in enumerate(
             [
@@ -888,27 +1126,55 @@ def airpods_pro():
         ):
             # Lay the inlay on the same curved parameterization as the earbud surface.
             profile = np.array(list(reversed(shell_profile)))
-            rows = []
-            for radius in np.linspace(0, 1, 5):
-                ring = []
-                for a in np.linspace(0, 2 * pi, 40, endpoint=False):
-                    angle = np.arctan2(bb, aa) + radius * sin(a) * rh / 8.6
-                    along = w + rw * radius * cos(a)
-                    rx = np.interp(along, profile[:, 2], profile[:, 0])
-                    ry = np.interp(along, profile[:, 2], profile[:, 1])
-                    ring.append(
-                        pos(
-                            (rx + 0.085) * signpow(cos(angle), 0.93),
-                            (ry + 0.085) * signpow(sin(angle), 0.93),
-                            along,
-                        )
-                    )
-                rows.append(ring)
+
+            def inlay(s, t, lift):
+                angle = np.arctan2(bb, aa) + t * rh / 8.6
+                along = w + rw * s
+                rx = np.interp(along, profile[:, 2], profile[:, 0])
+                ry = np.interp(along, profile[:, 2], profile[:, 1])
+                return pos(
+                    (rx + lift) * signpow(cos(angle), 0.93),
+                    (ry + lift) * signpow(sin(angle), 0.93),
+                    along,
+                )
+
+            rows = [
+                [
+                    inlay(r * cos(a), r * sin(a), 0.085)
+                    for a in np.linspace(0, 2 * pi, 40, endpoint=False)
+                ]
+                for r in np.linspace(0, 1, 5)
+            ]
             grid(
                 obj("Acoustic vent" if not i else "Skin sensor", meshblack),
                 rows,
                 reverse=True,
             )
+            if i == 0:
+                for t in np.linspace(-0.79, 0.79, 11):
+                    half = 0.91 * np.sqrt(1 - t * t)
+                    strand = [inlay(s, t, 0.12) for s in np.linspace(-half, half, 9)]
+                    tube(
+                        obj("Woven vent insert", wire),
+                        strand,
+                        0.025,
+                        0.032,
+                        reference=v,
+                        segments=4,
+                    )
+            else:
+                lens = [
+                    [
+                        inlay(
+                            0.22 + 0.31 * r * cos(a),
+                            0.38 * r * sin(a),
+                            0.12 + 0.033 * (1 - r * r),
+                        )
+                        for a in np.linspace(0, 2 * pi, 24, endpoint=False)
+                    ]
+                    for r in (0, 0.72, 1)
+                ]
+                grid(obj("Optical receiver", black), lens, reverse=True)
         signpos = bottom + [0, 5.0, 3.52]
         paths = (
             ([(-0.65, 0.95), (-0.65, -0.95), (0.60, -0.95)],)

@@ -21,6 +21,10 @@ async function readExportedPage(path) {
 
 async function assertImageRenditions(id, variants, ...pages) {
   const base = normalizedBasePath();
+  const model = await readFile(
+    new URL(`../dist/pages/models/${id}.glb`, import.meta.url),
+  );
+  const revision = createHash("sha256").update(model).digest("hex").slice(0, 12);
   for (const [suffix, width] of variants) {
     const url = `/models/${id}${suffix}.webp`;
     const data = await readFile(new URL("../dist/pages" + url, import.meta.url));
@@ -30,24 +34,8 @@ async function assertImageRenditions(id, variants, ...pages) {
       ["webp", width, (width * 9) / 16],
       url,
     );
-    const legacy = width === 960 ? "?v=960" : "";
-    let version = "";
-    if (suffix.startsWith("-poster") || suffix.startsWith("-cooling")) {
-      const model = await readFile(
-        new URL(`../dist/pages/models/${id}.glb`, import.meta.url),
-      );
-      version = "?v=" + createHash("sha256").update(model).digest("hex").slice(0, 12);
-    }
-    const candidates = id.startsWith("collectibles/")
-      ? [version]
-      : version
-        ? [legacy, version]
-        : [legacy];
     for (const html of pages)
-      assert.ok(
-        candidates.some((query) => html.includes(`${base}${url}${query} ${width}w`)),
-        url,
-      );
+      assert.ok(html.includes(`${base}${url}?v=${revision} ${width}w`), url);
   }
 }
 
@@ -695,7 +683,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /39 EPISODES/);
+  assert.match(logs, /40 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -726,9 +714,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 39);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 40);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-039"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-040"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);
@@ -1013,11 +1001,7 @@ test("the hardware museum exports a working exhibit and embedded model for every
     );
     const modelUrl = `${base}/models/${id}.glb`;
     const revision = createHash("sha256").update(asset).digest("hex").slice(0, 12);
-    assert.ok(
-      page.includes(`href="${modelUrl}"`) ||
-        page.includes(`href="${modelUrl}?v=${revision}"`),
-      id,
-    );
+    assert.ok(page.includes(`href="${modelUrl}?v=${revision}"`), id);
     assert.equal(asset.toString("ascii", 0, 4), "glTF", id);
     assert.equal(asset.readUInt32LE(8), asset.length, id);
     const scene = JSON.parse(asset.toString("utf8", 20, 20 + asset.readUInt32LE(12)));
@@ -1038,9 +1022,7 @@ test("the hardware museum exports a working exhibit and embedded model for every
       page,
     );
     assert.ok(
-      ["", "?v=" + revision].some((query) =>
-        page.includes(`href="${base}/models/${id}-poster-hd.webp${query}"`),
-      ),
+      page.includes(`href="${base}/models/${id}-poster-hd.webp?v=${revision}"`),
       id,
     );
   }
@@ -1056,8 +1038,6 @@ test("each controller exports distinct left and right triggers on their own hing
   for (const [slug, labels] of layouts) {
     const page = await readExportedPage(`collections/models/${slug}/index.html`);
     const preview = `/models/${slug}-trigger-detail.webp`;
-    assert.ok(page.includes(`href="${normalizedBasePath()}${preview}"`), slug);
-    assert.ok(page.includes(`src="${normalizedBasePath()}${preview}"`), slug);
     const picture = await sharp(
       await readFile(new URL("../dist/pages" + preview, import.meta.url)),
     ).metadata();
@@ -1069,6 +1049,10 @@ test("each controller exports distinct left and right triggers on their own hing
     const bytes = await readFile(
       new URL(`../dist/pages/models/${slug}.glb`, import.meta.url),
     );
+    const version = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+    const previewUrl = `${normalizedBasePath()}${preview}?v=${version}`;
+    assert.ok(page.includes(`href="${previewUrl}"`), slug);
+    assert.ok(page.includes(`src="${previewUrl}"`), slug);
     const scene = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
     const movingMeshes = new Set();
     for (const [index, side] of ["left", "right"].entries()) {

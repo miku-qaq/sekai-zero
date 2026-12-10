@@ -153,6 +153,13 @@ type Owned = {
   sourceUrl: string;
   category?: string;
 };
+function studioAngles(id: string, group: ExhibitGroup): HardwareExhibit["angles"] {
+  if (id === "device-iphone-17-pro") return [0.1, 2.76, 0.035];
+  if (group === "controllers") return [0.35, -0.32, -0.025];
+  if (group === "headphones" || id === "device-airpods-max-2")
+    return [0.1, -0.78, 0.055];
+}
+
 function owned(entries: readonly Owned[], group: ExhibitGroup): HardwareExhibit[] {
   return entries.map((entry) => ({
     id: entry.id,
@@ -162,7 +169,7 @@ function owned(entries: readonly Owned[], group: ExhibitGroup): HardwareExhibit[
     group,
     kind: entry.category ?? "手柄",
     detail: notes[entry.id],
-    angles: entry.id === "device-iphone-17-pro" ? [0.1, 2.76, 0.035] : undefined,
+    angles: studioAngles(entry.id, group),
   }));
 }
 export const rogExhibitCount = collaboration.length;

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.ndimage import map_coordinates
 from shapely import contains_xy, distance, points, union_all
-from shapely.affinity import rotate, translate, scale
+from shapely.affinity import rotate, scale
 from shapely.geometry import LineString, Point, Polygon, box as rect
 from skimage.measure import marching_cubes
 
@@ -226,7 +226,7 @@ def spline(keys, sub=5):
     return Polygon(curve).buffer(0)
 
 
-def thumb_cap(mesh, x, y, z, profile):
+def thumb_cap(mesh, x, y, z, profile, *, slope=(0.0, 0.0), segments=72):
     # Average the meridian tangents on the soft rubber so a light reflection
     # travels continuously across the lip and down into the concave top.
     curve = np.asarray(profile)
@@ -240,11 +240,15 @@ def thumb_cap(mesh, x, y, z, profile):
         r, h = curve[row]
         dr, dh = tangent[row]
         cs, sn = math.cos(angle), math.sin(angle)
-        return (x + r * cs, y + r * sn, z + h), (dh * cs, dh * sn, -dr)
+        # Transform normals by the inverse transpose of the seating shear.
+        gx, gy = slope
+        normal = np.array([dh * cs + gx * dr, dh * sn + gy * dr, -dr])
+        point = x + r * cs, y + r * sn, z + h + r * (gx * cs + gy * sn)
+        return point, normal / np.linalg.norm(normal)
 
     for row in range(len(curve) - 1):
-        for i in range(72):
-            a, b = i * TAU / 72, (i + 1) * TAU / 72
+        for i in range(segments):
+            a, b = i * TAU / segments, (i + 1) * TAU / segments
             strip = [
                 sample(row, a),
                 sample(row, b),
@@ -334,7 +338,8 @@ class Controller:
             + 0.041 * y
             - 0.00105 * (y - 7) ** 2
             - 3.2 * (x / 78.0) ** 2
-            - 3.9 * horn
+            - (5.3 if self.xbox else 4.75) * horn
+            + 1.55 * np.exp(-(((abs(x) - 55) / 10.8) ** 2) - ((y + 6) / 22) ** 2)
         )
 
         if self.two:
@@ -349,7 +354,10 @@ class Controller:
 
     def rear(self, x, y):
         grip = np.exp(-(((abs(x) - 54) / 23.0) ** 2) - ((y + 16) / 46.0) ** 2)
-        surface = -10.2 - 17.2 * grip - 0.048 * np.maximum(y, 0)
+        heel = np.exp(-(((abs(x) - 61.5) / 14.0) ** 2) - ((y + 35) / 14.5) ** 2)
+        # The underside turns under the heel of the hand rather than ending
+        # in the same constant-depth roll as the bridge between the grips.
+        surface = -10.2 - 16.9 * grip - 2.25 * heel - 0.048 * np.maximum(y, 0)
         if self.two:
             surface += 1.45 * nintendo.key_well(x, y)
         elif self.nin:
@@ -359,9 +367,9 @@ class Controller:
     def body(self):
         # A signed-distance solid rolls the independently traced outline over into the palm grips.
         # Closely sample the cutouts along the top, while leaving broad primary surfaces lighter.
-        xa = np.arange(-84, 84.1, 1.18)
-        ya = np.r_[np.arange(-58, 21, 2.05), np.arange(21, 60, 0.88)]
-        za = np.arange(-32, 25, 1.18)
+        xa = np.arange(-84, 84.1, 1.04)
+        ya = np.r_[np.arange(-58, 21, 2.05), np.arange(21, 60, 0.66)]
+        za = np.arange(-32, 25, 0.96)
         xx, yy = np.meshgrid(xa, ya, indexing="ij")
         dist = distance(points(xx, yy), self.outline.boundary)
         dist = np.where(contains_xy(self.outline, xx, yy), dist, -dist)
@@ -385,7 +393,14 @@ class Controller:
         pocket = self.shoulders.pocket(
             xx[:, :, None], yy[:, :, None], za[None, None, :]
         )
-        field = np.maximum(field, -pocket)
+        # Smoothly roll the casting under the flange. A hard field intersection
+        # leaves a ring of staircase-shaped highlights beside the moving key.
+        rounding = np.clip(0.5 + 0.5 * (field + pocket) / 0.92, 0, 1)
+        field = (
+            (-pocket) * (1 - rounding)
+            + field * rounding
+            + 0.92 * rounding * (1 - rounding)
+        )
         if self.xbox:
             # Cut the USB-C receiver before extracting the upper housing. Width,
             # depth and the rounded ends leave room for its independent metal sleeve.
@@ -586,6 +601,21 @@ class Controller:
             48,
         )
         r = 9.55 if self.fly else 8.9
+        # A bearing ring and inner return keep the gimbal visually distinct
+        # from the inclined upper housing at grazing angles.
+        lathe(
+            self.m.groups[n]["Rim" if self.fly else "Seam"],
+            x,
+            y,
+            [
+                (10.85, z + 1.84),
+                (10.77, z + 2.14),
+                (10.46, z + 2.25),
+                (10.22, z + 2.09),
+                (9.95, z + 1.99),
+            ],
+            64,
+        )
         if self.xbox:
             # The Carbon Black cap has a shallow thumb bowl and a rounded
             # knurled crown. Follow its curved profile to seat each moulded rib.
@@ -626,80 +656,94 @@ class Controller:
                 ]
                 hose(self.m, n, "Elastomer", ridge, 0.09, 4)
             return
-        lathe(
-            self.m.groups[n]["Elastomer"],
-            x,
-            y,
-            [
-                (0, z + 7.3),
-                (r - 0.8, z + 7.3),
-                (r, z + 8.7),
-                (r, z + 10.2),
-                (r - 0.9, z + 10.95),
-                (r - 2.1, z + 11.15),
-                (r - 3.0, z + 10.6),
-                (r - 5, z + 10.37),
-                (0, z + 10.22),
-            ],
-            64,
-        )
-        # The rubber ring's short ridges catch grazing light.
-        for i in range(52):
-            t = i * TAU / 52
-            u = t + 0.018
-            hose(
-                self.m,
-                n,
-                "Elastomer",
-                [
+        # The Nintendo bowls have broad rounded rims. Flydigi's replaceable
+        # cap has a taller lip and a deeper, narrower central dish.
+        well = 9.38 if self.fly else 9.92 if self.two else 10.08
+        profile = [
+            (0, 7.1),
+            (r - 1.85, 7.1),
+            (r - 0.89, 7.42),
+            (r - 0.23, 8.02),
+            (r, 8.75),
+            (r, 9.58),
+            (r - 0.14, 10.09),
+            (r - 0.51, 10.72),
+            (r - 1.21, 11.12),
+            (r - 1.92, 11.16),
+            (r - 2.64, 10.92),
+            (r - 3.46, 0.5 * (well + 10.92)),
+            (r - 4.65, well + 0.18),
+            (1.8, well + 0.04),
+            (0, well),
+        ]
+        thumb_cap(self.m.groups[n]["Elastomer"], x, y, z, profile)
+        ribs = 64 if self.two else 48 if self.nin else 58
+        for i in range(ribs):
+            path = []
+            for j, (radius, height) in enumerate(profile[4:9]):
+                angle = i * TAU / ribs + (0.013 if self.fly else 0.005) * j
+                path.append(
                     (
-                        x + (r - 0.08) * math.cos(t),
-                        y + (r - 0.08) * math.sin(t),
-                        z + 8.72,
-                    ),
-                    (
-                        x + (r - 0.20) * math.cos(u),
-                        y + (r - 0.20) * math.sin(u),
-                        z + 10.24,
-                    ),
-                ],
-                0.17,
-                4,
-            )
+                        x + radius * math.cos(angle),
+                        y + radius * math.sin(angle),
+                        z + height,
+                    )
+                )
+            hose(self.m, n, "Elastomer", path, 0.085 if self.two else 0.115, 4)
 
     def round_key(
         self, node, x, y, r, legend=None, ink="Pad ink", h=2.2, style="ABS button"
     ):
         z = self.front(x, y)
-        lathe(
+        gx = self.front(x + 0.5, y) - self.front(x - 0.5, y)
+        gy = self.front(x, y + 0.5) - self.front(x, y - 0.5)
+
+        # Seat the key and its seal on the same tangent as the sloping faceplate.
+        def seated(u, v, w):
+            return u, v, w + gx * (u - x) + gy * (v - y)
+
+        thumb_cap(
             self.m.groups[node]["Seam"],
             x,
             y,
+            z,
             [
-                (0, z - 0.1),
-                (r + 0.45, z - 0.1),
-                (r + 0.76, z + 0.5),
-                (r + 0.16, z + 1.06),
-                (0, z + 0.98),
+                (0, -0.25),
+                (r + 0.72, -0.25),
+                (r + 0.81, 0.13),
+                (r + 0.65, 0.44),
+                (r + 0.37, 0.66),
+                (r + 0.15, 0.64),
+                (r + 0.02, 0.46),
+                (0, 0.45),
             ],
-            36,
+            slope=(gx, gy),
+            segments=40,
         )
-        lathe(
+        thumb_cap(
             self.m.groups[node][style],
             x,
             y,
+            z,
             [
-                (0, z + 0.54),
-                (r, z + 0.54),
-                (r, z + h),
-                (r - 0.35, z + h + 0.65),
-                (r - 1, z + h + 0.85),
-                (0, z + h + 0.88),
+                (0, 0.41),
+                (r - 0.08, 0.41),
+                (r, 0.64),
+                (r, h - 0.25),
+                (r - 0.07, h + 0.14),
+                (r - 0.29, h + 0.46),
+                (r - 0.62, h + 0.70),
+                (r - 1, h + 0.82),
+                (r * 0.45, h + 0.88),
+                (0, h + 0.89),
             ],
-            40,
+            slope=(gx, gy),
+            segments=48,
         )
         if legend:
-            self.lens(node, ink, x, y, z + h + 0.93, r * 1.67, r * 1.67, legend)
+            self.lens(
+                node, ink, x, y, z + h + 0.948, r * 1.67, r * 1.67, legend, axes=seated
+            )
 
     def xbox_dish(self, x, y, z):
         # One dished moulding. The central square and eight surrounding
@@ -944,7 +988,6 @@ class Controller:
                 rounded(x - 2.1, 38.5, x + 2.1, 48.1, 1.95), a, origin=(x, 43.3)
             )
             self.surface(name, "ABS button", shape, 0.84, 2.65, rolled=True)
-        mesh = self.m.groups[name]["Rim"]
         for i in range(5):
             petal = rotate(
                 scale(

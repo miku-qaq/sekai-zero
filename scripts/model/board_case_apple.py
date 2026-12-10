@@ -55,6 +55,66 @@ def build(is_phone):
     def disc(n, mat, cx, cy, r, z0, z1, axes=back, steps=12):
         body(n, mat, Point(cx, cy).buffer(r, quad_segs=steps), z0, z1, axes)
 
+    m.material("Blued lens retaining ring", "303544", 0.64, 0.23)
+    m.material("Matte optical baffle", "11121a", 0.10, 0.53)
+    m.material("Violet-coated inner element", "383445", 0.38, 0.14)
+    sapphire = m.material("Clear sapphire cover", "c4d7ed", 0.02, 0.11)
+    cover = m.materials[sapphire][0]
+    cover["alphaMode"] = "BLEND"
+    cover["pbrMetallicRoughness"]["baseColorFactor"][3] = 0.075
+
+    def optics(cx, cy, radius, top_z, depth, pupil):
+        # Independent curved optical elements under a clear cover. The wider
+        # stops taper down into the barrel, leaving parallax at an oblique angle.
+        def revolve(group, material, rings):
+            turn(
+                mesh(group, material),
+                cx,
+                cy,
+                [(radius * r, top_z - depth * d) for r, d in rings],
+                back,
+                segments=72,
+            )
+
+        revolve(
+            "Lens window retaining lip",
+            "Blued lens retaining ring",
+            [(1, 0.16), (0.997, 0.04), (0.972, 0), (0.928, 0.015), (0.906, 0.21)],
+        )
+        revolve(
+            "Light-trap rings",
+            "Matte optical baffle",
+            [
+                (0.915, 0.15),
+                (0.89, 0.31),
+                (0.84, 0.32),
+                (0.82, 0.47),
+                (0.77, 0.48),
+                (0.745, 0.61),
+                (0.65, 0.68),
+            ],
+        )
+        revolve(
+            "Outer optical element",
+            "Coated lens glass",
+            [(0.76, 0.50), (0.71, 0.42), (0.62, 0.37), (0.50, 0.34), (pupil, 0.37)],
+        )
+        revolve(
+            "Iris surround",
+            "Violet-coated inner element",
+            [(pupil + 0.066, 0.41), (pupil + 0.026, 0.49), (pupil, 0.64)],
+        )
+        revolve(
+            "Dark camera pupil",
+            "Matte optical baffle",
+            [(pupil, 0.64), (pupil * 0.78, 0.80), (0, 0.86)],
+        )
+        revolve(
+            "Sapphire objective cover",
+            sapphire,
+            [(0.93, 0.055), (0.81, 0.041), (0.62, 0.027), (0.40, 0.016), (0, 0.014)],
+        )
+
     radius = 13.2 if is_phone else 13.6
     flat = h - (1.49 if is_phone else 0.44)
     profile = [
@@ -153,6 +213,32 @@ def build(is_phone):
                 y - 0.55,
                 axes,
             )
+            # The shadowed socket has a folded spring shell and a fine row
+            # of contacts bonded to both faces of the mid-plate.
+            body(
+                "USB-C formed sleeve",
+                "Connector alloy",
+                usb.buffer(-0.025).difference(usb.buffer(-0.19)),
+                y - 0.97,
+                y - 0.085,
+                axes,
+            )
+            for pin in range(12):
+                cx = (pin - 5.5) * 0.47
+                for depth_offset in (-0.35, 0.35):
+                    body(
+                        "USB-C terminal contacts",
+                        "Contact gold",
+                        rectangle(
+                            cx - 0.085,
+                            depth_offset - 0.018,
+                            cx + 0.085,
+                            depth_offset + 0.018,
+                        ),
+                        y - 0.94,
+                        y - 0.58,
+                        axes,
+                    )
     aw, ah = (66.57, 144.73) if is_phone else (199.5, 265.7)
     glass = (
         Polygon(contour(-x + 1.30, -y + 1.3, x - 1.3, y - 1.3, radius - 1.22))
@@ -212,7 +298,30 @@ def build(is_phone):
         # The local long axis is Y on both side walls, with the short axis along Z.
         shape = rounded(-key_depth / 2, y0, key_depth / 2, y1, key_depth * 0.47)
         body(n, "Soft gasket", shape.buffer(0.17), normal - 0.01, normal + 0.12, axes)
-        body(n, mat, shape, normal + 0.12, normal + (0.52 if is_phone else 0.40), axes)
+        rise = 0.39 if is_phone else 0.28
+        if "Camera Control" in n:
+            # Flush sapphire touch strip has a metal surround and a separate glass insert.
+            body(n, "Lens collar", shape, normal + 0.04, normal + 0.16, axes)
+            body(
+                n, "Rear panel", shape.buffer(-0.26), normal + 0.15, normal + 0.18, axes
+            )
+        else:
+            bevel_rect(
+                mesh(n, mat),
+                -key_depth / 2,
+                y0,
+                key_depth / 2,
+                y1,
+                key_depth * 0.47,
+                [
+                    (normal + 0.10, 0.15),
+                    (normal + 0.15, 0.01),
+                    (normal + rise, 0.015),
+                    (normal + rise + 0.10, 0.10),
+                    (normal + rise + 0.15, 0.22),
+                ],
+                axes,
+            )
 
     if is_phone:
         key(
@@ -294,49 +403,8 @@ def build(is_phone):
                 ],
                 back,
             )
-            turn(
-                mesh("Sapphire lens barrels", "Optical bezel"),
-                cx,
-                cy,
-                [
-                    (7.40, base + 1.53),
-                    (7.33, base + 1.84),
-                    (6.94, base + 1.92),
-                    (6.67, base + 1.72),
-                    (0, base + 1.72),
-                ],
-                back,
-            )
-            turn(
-                mesh("Coated camera optics", "Coated lens glass"),
-                cx,
-                cy,
-                [
-                    (5.45, base + 1.725),
-                    (3.3, base + 1.77),
-                    (1.6, base + 1.80),
-                    (0, base + 1.81),
-                ],
-                back,
-            )
-            disc(
-                "Pupils and optical stops",
-                "Optical bezel",
-                cx,
-                cy,
-                2.70 if i != 1 else 2.25,
-                base + 1.815,
-                base + 1.83,
-            )
-            disc(
-                "Lens glints",
-                "Glass reflection",
-                cx - 0.68,
-                cy + 0.78,
-                0.34,
-                base + 1.84,
-                base + 1.85,
-            )
+            # Three optical stops have different apparent diameters.
+            optics(cx, cy, 7.36, base + 1.91, 1.64, (0.43, 0.33, 0.36)[i])
         sx = -x + 58.03
         disc(
             "True Tone flash bezel",
@@ -356,6 +424,15 @@ def build(is_phone):
             base + 0.21,
             base + 0.25,
         )
+        for r in (0.78, 1.12, 1.49, 1.86, 2.24, 2.60):
+            turn(
+                mesh("Flash diffuser Fresnel grooves", "Flash diffuser"),
+                sx,
+                y - 13.82,
+                [(r - 0.10, base + 0.25), (r, base + 0.34), (r + 0.055, base + 0.251)],
+                back,
+                segments=64,
+            )
         disc(
             "LiDAR sensor surround",
             "Optical bezel",
@@ -444,18 +521,11 @@ def build(is_phone):
                 (5.48, base + 0.21),
                 (5.17, base + 0.63),
                 (4.50, base + 0.74),
-                (0, base + 0.74),
+                (4.41, base + 0.67),
             ],
             back,
         )
-        turn(
-            mesh("Main camera glass", "Coated lens glass"),
-            cx,
-            cy,
-            [(4.38, base + 0.75), (3.0, base + 0.83), (0, base + 0.85)],
-            back,
-        )
-        disc("Camera pupil", "Optical bezel", cx, cy, 1.73, base + 0.855, base + 0.86)
+        optics(cx, cy, 4.54, base + 0.86, 0.65, 0.39)
         for u, v, r, mat in [
             (14.8, 26.1, 4.2, "Coated lens glass"),
             (27.4, 12.2, 1.63, "Optical bezel"),

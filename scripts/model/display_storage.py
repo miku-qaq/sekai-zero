@@ -151,6 +151,33 @@ def arion():
         0.66,
         axes=port_axes,
     )
+    # Side ribs wrap the soft sleeve. Vary the end widths to follow the bevels.
+    for side in [-1, 1]:
+
+        def wall(u, v, d):
+            return side * d, u, side * v
+
+        for y in np.linspace(-43, 42, 24):
+            pad = Polygon(
+                [
+                    (y - 0.63, -3.95),
+                    (y + 0.55, -3.95),
+                    (y + 1.9, 3.95),
+                    (y + 0.65, 3.95),
+                ]
+            )
+            plate(part("Sidewall grip ribs", jade), pad, 26.00, 26.54, wall)
+    contacts = mat("Hard gold spring fingers", "c5a25c", 0.68, 0.32)
+    for side in [-1, 1]:
+        for x in np.linspace(-2.8, 2.8, 12):
+            center = side * 0.354
+            plate(
+                part("USB-C reversible contacts", contacts),
+                rectangle(x - 0.12, center - 0.055, x + 0.12, center + 0.055),
+                0.63,
+                0.684,
+                axes=port_axes,
+            )
     # Bumper front carry eye + buckle attached to a folded, piped webbing strap.
     eye = Polygon([(-12, 60.3), (-9, 65.4), (16.3, 65.4), (19.6, 60.3)]).difference(
         chamfer_box(-8.5, 61.5, 15, 64.1, 0.7)
@@ -216,6 +243,32 @@ def arion():
             0.5,
             5.52,
             5.65,
+        )
+    # A folded strap curls around the hinge pin and returns below the jacquard.
+    for y, sign in [(65, -1), (121.2, 1)]:
+        for k in range(19):
+            a, b = (np.pi * n / 19 for n in (k, k + 1))
+
+            def end(x, t):
+                return x, y + sign * 1.82 * np.sin(t), 1.72 * np.cos(t)
+
+            part("Turned webbing", fabric).quad(
+                end(-4.45, a), end(12.15, a), end(12.15, b), end(-4.45, b)
+            )
+    # Spring pivot and gated latch are separate from the stamped carabiner.
+    plate(
+        part("Spring gate sleeve", silver),
+        rounded(-7.57, 141.1, -4.21, 152.8, 1),
+        -1.82,
+        1.95,
+    )
+    for h in np.arange(143.0, 152.0, 1.64):
+        lead(
+            part("Gate finger knurl", gun),
+            [(-7.12, h), (-4.62, h + 0.56)],
+            0.37,
+            1.90,
+            2.08,
         )
     # Center the full hanging assembly; all mesh coordinates authored around the actual enclosure.
     for name in m.groups:

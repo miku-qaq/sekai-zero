@@ -499,6 +499,53 @@ def build():
             axes,
         )
         plate(mesh("Tempered glass sides", glass), o, 118, 118, axes)
+        # The panel seats on a rubber reveal. Its folded border, rubber seal,
+        # retaining bosses and upper release are visible through both windows.
+        slab(
+            "Anodised window reveal",
+            "Machined fasteners",
+            o.difference(o.buffer(-1.85)),
+            118.1,
+            119.4,
+            axes,
+        )
+        for y in (-224, 201):
+            for x in (r.bounds[0] + 9, r.bounds[2] - 9):
+                ring = Point(x, y).buffer(4.65, quad_segs=7)
+                slab(
+                    "Elastomer glass mounts",
+                    "Rubber and wire",
+                    ring,
+                    119.45,
+                    121.3,
+                    axes,
+                )
+                screw(
+                    mesh("Countersunk panel retainers", "Machined fasteners"),
+                    (x, y),
+                    121.4,
+                    2.95,
+                    axes,
+                )
+        tab = rounded(-39, 210.5, 39, 222.5, 3.5)
+        slab("Recessed upper pull", "Machined fasteners", tab, 119.5, 120.9, axes)
+        slab(
+            "Release finger recess",
+            "Rubber and wire",
+            tab.buffer(-1.7),
+            120.9,
+            121.2,
+            axes,
+        )
+        for x in range(-22, 25, 6):
+            slab(
+                "Panel grip fluting",
+                "Matte powder coat",
+                rounded(x, 214, x + 2, 219, 0.7),
+                121.2,
+                122.15,
+                axes,
+            )
     # Roof filter and stamped perforated fan tray. Use a tiled alpha mask for the fine mesh.
     roof = rounded(-99, -210, 99, 273, 5)
     filtermat = m.material(
@@ -537,8 +584,35 @@ def build():
         236,
         top,
     )
-    for hole in cutouts:
-        slab("Recessed USB connector tongues", "Rubber and wire", hole, 230, 232, top)
+    for i, hole in enumerate(cutouts):
+        slab("Recessed USB ports", "Rubber and wire", hole, 230, 232, top)
+        slab(
+            "Stamped USB shields",
+            "Machined fasteners",
+            hole.difference(hole.buffer(-0.39)),
+            231,
+            236.12,
+            top,
+        )
+        cx, cy = hole.centroid.coords[0]
+        half_width = 4.7 if i < 4 else 2.8
+        slab(
+            "Recessed USB connector tongues",
+            "Turquoise alloy",
+            rounded(cx - half_width, cy - 0.42, cx + half_width, cy + 0.42, 0.26),
+            231.8,
+            235.4,
+            top,
+        )
+        for u in np.linspace(cx - half_width + 0.9, cx + half_width - 0.9, 4):
+            slab(
+                "Connector springs",
+                "Machined fasteners",
+                rectangle(u - 0.17, cy - 0.52, u + 0.17, cy - 0.18),
+                233.7,
+                235.43,
+                top,
+            )
     slab(
         "Power switch",
         "Pink anodizing",
@@ -577,6 +651,23 @@ def build():
             )
             for v in (-1, 1):
                 ribbon.quad(point(a, v, -2), point(a, v), point(b, v), point(b, v, -2))
+            for edge in (-0.945, 0.945):
+                # Raised bound edges and individual oblique bartacks on 40 mm webbing.
+                line(
+                    mesh("Folded strap piping", color),
+                    point(a, edge, 0.22),
+                    point(b, edge, 0.22),
+                    0.74,
+                    6,
+                )
+                for f in (0.04, 0.53):
+                    line(
+                        mesh("Strap running stitch", "Back of metal pressings"),
+                        point(a + f / 24, edge * 0.945, 0.44),
+                        point(a + (f + 0.265) / 24, edge * 0.961, 0.44),
+                        0.28,
+                        5,
+                    )
             if stamp != None and 4 <= step < 20:
                 u0 = (a - 4 / 24) / (16 / 24)
                 u1 = (b - 4 / 24) / (16 / 24)

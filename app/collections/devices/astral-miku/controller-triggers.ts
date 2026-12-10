@@ -7,7 +7,7 @@ export type TriggerLabels = Record<TriggerSide, string>;
 
 const sides = ["left", "right"] as const;
 const hingeAxis = new Vector3(1, 0, 0);
-const faceUp = new Vector3(0, 0, 1);
+const gripSideUp = new Vector3(0, 0, -1);
 const origin = new Vector3();
 
 export function loadControllerTriggers(root: Group) {
@@ -40,14 +40,14 @@ export function loadControllerTriggers(root: Group) {
         : buttons[side].bounds.clone();
       const size = bounds.getSize(new Vector3());
       bounds.expandByScalar(Math.max(size.x, size.y, size.z) * (pair ? 0.05 : 0.12));
-      // Look toward the USB edge with the fixed shoulder buttons above the triggers.
+      // Keep the player's left trigger on the left and the shoulder legends upright.
       const direction = new Vector3(
         pair ? 0 : side === "left" ? -0.56 : 0.56,
         1,
         -0.35,
       );
       const pose = new Quaternion()
-        .setFromRotationMatrix(new Matrix4().lookAt(direction, origin, faceUp))
+        .setFromRotationMatrix(new Matrix4().lookAt(direction, origin, gripSideUp))
         .invert();
       return { bounds, pose };
     },

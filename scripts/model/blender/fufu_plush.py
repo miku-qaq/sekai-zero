@@ -1,7 +1,9 @@
 """Tailor the classic jumbo Fuwapuchi in Blender from its embroidered gallery mesh.
 
-The starting embroidery and mesh are available in Git commit 4ee9c26.
-Run in Blender background with -- ORIGINAL.glb EDITABLE.blend WEB.glb.
+From the repository root, create the embroidered base, then tailor and bake it:
+    python3 scripts/model/build_fufu.py jumbo
+    blender -b --factory-startup --python-exit-code 1 -P scripts/model/bake_collectible_occlusion.py -- work/model-bases/figure-003.glb
+    blender -b --factory-startup --python-exit-code 1 -P scripts/model/blender/fufu_plush.py -- work/model-bases/figure-003.glb artwork/blender/miku-fufu.blend public/models/collectibles/figure-003.glb
 Pattern coordinates are (horizontal, height, forward), in the original doll's scale.
 """
 
@@ -178,34 +180,32 @@ for obj in list(root.children):
 stations = np.array(
     [
         # distance down pattern, x, height, depth, width across, thickness
-        (0, 0.482, 1.580, -0.224, 0.043, 0.056),
-        (0.06, 0.512, 1.505, -0.260, 0.076, 0.102),
-        (0.16, 0.538, 1.385, -0.383, 0.112, 0.158),
-        (0.30, 0.553, 1.206, -0.515, 0.137, 0.218),
-        (0.44, 0.580, 1.024, -0.646, 0.149, 0.313),
-        (0.55, 0.606, 0.859, -0.738, 0.156, 0.394),
-        (0.66, 0.644, 0.690, -0.836, 0.169, 0.466),
-        (0.76, 0.706, 0.544, -0.913, 0.183, 0.498),
-        (0.83, 0.761, 0.437, -0.960, 0.192, 0.502),
-        (0.89, 0.819, 0.319, -1.00, 0.181, 0.480),
-        (0.94, 0.873, 0.219, -1.032, 0.164, 0.404),
-        (0.975, 0.925, 0.145, -1.060, 0.121, 0.281),
-        (0.993, 0.969, 0.109, -1.075, 0.071, 0.146),
-        (1, 1.005, 0.103, -1.084, 0.015, 0.026),
+        (0, 0.461, 1.566, -0.191, 0.083, 0.082),
+        (0.06, 0.522, 1.504, -0.254, 0.098, 0.126),
+        (0.16, 0.571, 1.378, -0.337, 0.135, 0.159),
+        (0.30, 0.602, 1.182, -0.441, 0.152, 0.233),
+        (0.44, 0.608, 0.968, -0.516, 0.148, 0.283),
+        (0.55, 0.621, 0.809, -0.561, 0.179, 0.324),
+        (0.64, 0.659, 0.653, -0.627, 0.208, 0.365),
+        (0.73, 0.705, 0.498, -0.699, 0.218, 0.408),
+        (0.81, 0.755, 0.347, -0.789, 0.258, 0.466),
+        (0.87, 0.817, 0.246, -0.868, 0.259, 0.490),
+        (0.92, 0.898, 0.165, -0.957, 0.216, 0.443),
+        (0.962, 0.996, 0.110, -1.032, 0.150, 0.333),
+        (0.986, 1.064, 0.084, -1.070, 0.084, 0.181),
+        (1, 1.135, 0.077, -1.102, 0.009, 0.018),
     ]
 )
 # These short darts pull on the nap at an oblique angle. Each affects only one
 # face of the bag, so the back and profile have their own silhouettes.
 darts = [
-    (0.28, 0.7, 0.043, 0.034, 2.6),
-    (0.43, 2.0, 0.031, 0.047, -2.0),
-    (0.55, 0.93, 0.048, 0.038, 2.5),
-    (0.65, -0.52, 0.047, 0.050, -1.5),
-    (0.72, 1.3, 0.056, 0.033, 2.7),
-    (0.79, 2.0, 0.039, 0.036, -3.2),
-    (0.86, 0.62, 0.042, 0.041, -3.1),
-    (0.895, 2.4, 0.039, 0.044, 3.2),
-    (0.91, -1.1, 0.034, 0.040, -2.1),
+    (0.23, 0.45, 0.019, 0.033, 2.3),
+    (0.42, 0.86, 0.032, 0.046, -2.7),
+    (0.56, 2.32, 0.033, 0.048, 2.4),
+    (0.61, -0.32, 0.025, 0.052, -2.4),
+    (0.72, 1.18, 0.046, 0.041, 3.2),
+    (0.80, 0.05, 0.026, 0.048, -2.5),
+    (0.875, 2.25, 0.027, 0.050, 2.7),
 ]
 
 
@@ -215,8 +215,9 @@ def tail_point(t, a, side):
     x += 0.014 * asym
     h += 0.017 * asym
     d += 0.019 * asym
-    # Cross sections are perpendicular to the pattern's curved spine.
-    tilt = 0.085 + 0.50 * t**2 + 0.43 * t**7
+    # Rounded shoulder, narrow gather, deep seat. A gradually turning
+    # cross-section spreads the stuffing outwards along the shelf.
+    tilt = 0.095 + 0.34 * t**2 + 0.91 * t**5
     pinch = 0
     for y, az, depth, spread, slant in darts:
         delta = math.atan2(sin(a - az - 0.16 * side), cos(a - az - 0.16 * side))
@@ -226,12 +227,13 @@ def tail_point(t, a, side):
             exp(-((u / spread) ** 2)) * depth
             - 0.36 * depth * exp(-(((u + spread * 1.25) / (spread * 0.72)) ** 2))
         )
-    wr = (1 - 0.038 * sin(3 * a + t * 6 + side) * sin(t * PI)) * (
-        1 - 0.055 * cos(5 * a - t * 8) * t
-    )
-    xx = max(0.005, w * wr - pinch) * cos(a)
-    dd = max(0.006, b * wr - pinch) * sin(a)
-    return np.array((side * (x + cos(tilt) * xx), h + sin(tilt) * xx, d + dd))
+    wr = 1.0 - 0.023 * sin(3 * a + t * 6 + side) * sin(t * PI)
+    xx = max(0.004, w * wr - pinch) * cos(a)
+    dd = max(0.006, b * wr - 0.65 * pinch) * sin(a)
+    height = h + sin(tilt) * xx
+    if height < 0.119:
+        height = 0.034 + 0.085 * exp((height - 0.119) / 0.085)
+    return np.array((side * (x + cos(tilt) * xx), height, d + dd))
 
 
 for side, letter in ((-1, "L"), (1, "R")):
@@ -272,6 +274,36 @@ for side, letter in ((-1, "L"), (1, "R")):
         (-0.065, 0.94),
         (-0.065, 1),
     ]
+    # Gather a padded fabric core through the opening of the ribbon.
+    # Its flutes are continuous from the scalp to the top of the bag.
+    stuffing = []
+    for off, r in (
+        (-0.120, 0.6),
+        (-0.058, 0.90),
+        (0, 0.87),
+        (0.045, 0.86),
+        (0.074, 0.80),
+        (0.096, 0.59),
+        (0.111, 0.19),
+    ):
+        row = []
+        for a in np.arange(32) * 2 * PI / 32:
+            fold = r * (1 + 0.052 * cos(8 * a + off * 9))
+            row.append(
+                center
+                + axis * off
+                + u * 0.132 * fold * cos(a)
+                + v * 0.144 * fold * sin(a)
+            )
+        stuffing.append(row)
+    pattern(
+        letter + "  •  Gathered ribbon core",
+        "hair",
+        stuffing,
+        "02",
+        wrap=True,
+        seal=True,
+    )
     hoops = []
     for off, r in edges:
         row = []
@@ -338,9 +370,9 @@ for name in ("Cut felt crown and fringe", "Fringe turned under"):
         free = lower**1.5 * emphasis
         if d > 0:
             side = 1 if x >= 0 else -1
-            v.co.x += side * (0.215 * free + 0.009 * emphasis)
-            v.co.z -= 0.166 * free
-            v.co.y += 0.091 * free
+            v.co.x += side * (0.201 * free + 0.011 * emphasis)
+            v.co.z -= 0.179 * free
+            v.co.y += 0.078 * free
         elif d < 0 and h < 1.27:
             follow = np.clip((1.27 - h) / 0.29, 0, 1) ** 1.8 * np.clip(-d / 0.15, 0, 1)
             new_h = h - 0.151 * follow
@@ -355,6 +387,14 @@ for name in ("Cut felt crown and fringe", "Fringe turned under"):
         v.co.z += 0.038 * max(0.0, (h - 1.30) / 0.53) ** 1.5
 # Pull in the mouth at its UVs only; keep the blush, eye embroidery, and nap.
 face = bpy.data.objects["Portrait_face"]
+for vertex in face.data.vertices:
+    x, ny, h = vertex.co
+    blush = exp(-(((abs(x) - 0.29) / 0.17) ** 2 + ((h - 1.09) / 0.15) ** 2))
+    fullness = blush * np.clip(-ny / 0.26, 0, 1)
+    vertex.co.y -= 0.023 * fullness
+    vertex.co.x *= 1 + 0.013 * fullness
+    vertex.co.z -= 0.009 * fullness
+face.data.update()
 uv = face.data.uv_layers[0]
 for loop in face.data.loops:
     x, ny, h = face.data.vertices[loop.vertex_index].co
@@ -362,6 +402,27 @@ for loop in face.data.loops:
         center = exp(-(((h - 1.080) / 0.081) ** 4))
         u = uv.data[loop.index].uv.x
         uv.data[loop.index].uv.x += (u - 0.5) * 0.24 * center * exp(-((x / 0.19) ** 4))
+
+
+def front_seam(obj, points):
+    """Fit thread to the actual curved fabric, even over an angled toe."""
+    sewn = []
+    for x, h in points:
+        hit, p, _, _ = obj.ray_cast((x, -1.25, h), (0, 1, 0))
+        if not hit:
+            raise ValueError(f"Outside {obj.name}: {x}, {h}")
+        sewn.append((x, h, -p.y + 0.001))
+    return sewn
+
+
+for side, letter in ((-1, "L"), (1, "R")):
+    path = [
+        (side * (0.192 + t * 0.116), 1.417 + 0.009 * sin(t * PI) - t * 0.012)
+        for t in np.linspace(0, 1, 9)
+    ]
+    ribbon(
+        letter + "  •  Eyebrow stitching", "black", front_seam(face, path), "01", 0.004
+    )
 
 # Underside of the seated stuffing is caught inside the skirt lining.
 for v in bpy.data.objects["Seated body"].data.vertices:
@@ -373,12 +434,70 @@ for name in ("Tailored sitting legs", "Padded soles", "Inside leg seam"):
     for v in bpy.data.objects[name].data.vertices:
         forward = -v.co.y
         v.co.y -= 0.110 * np.clip((forward + 0.08) / 0.42, 0, 1) ** 1.1
-for v in bpy.data.objects["Mitten fingertips"].data.vertices:
-    s = 1 if v.co.x > 0 else -1
-    v.co.x = s * (0.584 + (abs(v.co.x) - 0.577) * 1.10)
-    v.co.z = 0.340 + (v.co.z - 0.374) * 1.09
-    v.co.y = -0.222 + (v.co.y + 0.213) * 1.08
+# The hand is a short curved fabric pocket. The rounded seam is carried
+# clear of the foot and is buried just inside the teal cuff at its open end.
+remove("Mitten fingertips")
 for side, letter in ((-1, "L"), (1, "R")):
+    palm = []
+    for x, h, depth, width, thick in (
+        (0.564, 0.389, 0.208, 0.058, 0.047),
+        (0.577, 0.359, 0.218, 0.074, 0.068),
+        (0.590, 0.337, 0.234, 0.080, 0.079),
+        (0.602, 0.312, 0.253, 0.083, 0.082),
+        (0.613, 0.289, 0.271, 0.077, 0.074),
+        (0.623, 0.270, 0.283, 0.059, 0.055),
+        (0.628, 0.260, 0.289, 0.037, 0.034),
+        (0.630, 0.255, 0.292, 0.008, 0.008),
+    ):
+        row = []
+        for a in np.arange(20) * 2 * PI / 20:
+            widthwise = width * cos(a)
+            front = thick * sin(a)
+            row.append(
+                (
+                    side * (x + 0.90 * widthwise),
+                    h + 0.37 * widthwise + 0.40 * front,
+                    depth + 0.93 * front,
+                )
+            )
+        palm.append(row)
+    pattern(letter + "  •  Padded mitten", "skin", palm, "04", wrap=True, seal=True)
+
+# Replace the old free-floating insignia with thread sewn around the outer arm.
+remove("Sleeve mark")
+sleeve = bpy.data.objects["Sleeves"]
+for digit, outline in (
+    (
+        "0",
+        [
+            (0.052 + 0.020 * cos(a), 0.754 + 0.025 * sin(a))
+            for a in np.linspace(0, 2 * PI, 19)
+        ],
+    ),
+    ("1", [(0.017, 0.768), (0.005, 0.779), (0.003, 0.776), (0.003, 0.73)]),
+):
+    points = []
+    for depth, height in outline:
+        hit, p, _, _ = sleeve.ray_cast((1.1, -depth, height), (-1, 0, 0))
+        if not hit:
+            raise ValueError("Outside shoulder embroidery")
+        points.append((p.x + 0.001, height, depth))
+    ribbon("Sleeve mark " + digit, "red", points, "04", 0.0045)
+
+soles = bpy.data.objects["Padded soles"]
+soles.data.update()
+for side, letter in ((-1, "L"), (1, "R")):
+    perimeter = [
+        (side * (0.485 + 0.093 * cos(a)), 0.199 + 0.125 * sin(a))
+        for a in np.linspace(0, 2 * PI, 45)
+    ]
+    ribbon(
+        letter + "  •  Boot welt",
+        "hairseam",
+        front_seam(soles, perimeter),
+        "04",
+        0.0045,
+    )
     rows = []
     for x, h, d, w in (
         (0.517, 0.465, 0.168, 0.096),
@@ -412,15 +531,15 @@ for u in (0.0, 0.035, 0.18, 0.44, 0.72, 0.84, 0.91, 0.935, 0.98, 1.0):
     for j in range(100):
         a = 2 * PI * j / 100
         wave = 0.67 * cos(10 * a + 0.42) + 0.33 * sin(20 * a + 0.76)
-        r = 0.291 + 0.146 * u + 0.038 * wave * u**0.78
+        r = 0.316 + 0.181 * u + 0.062 * wave * u**0.78
         front = max(0.0, cos(a))
         row.append(
             (
                 r * sin(a),
                 0.449
-                - u * (0.257 + 0.030 * front)
+                - u * (0.248 + 0.048 * front)
                 + u * (0.006 * sin(3 * a) + 0.017 * wave),
-                -0.054 + (r * (0.795 + 0.18 * front * u)) * cos(a),
+                -0.054 + (r * (0.807 + 0.21 * front * u)) * cos(a),
             )
         )
     rows.append(row)
@@ -429,6 +548,7 @@ skirt.data.materials.append(mats["hair"])
 for p in skirt.data.polygons:
     if min(v // 100 for v in p.vertices) >= 6:
         p.material_index = 1
+ribbon("Rolled hem seam", "hairseam", rows[6] + rows[6][:1], "03", 0.004)
 
 # A folded collar and a padded tie are sewn panels, with a thicker rolled
 # upper edge, a crease at the knot, and a forward drape across the lap.
@@ -536,15 +656,24 @@ def vest_point(a, t, offset=0):
         else (orig_h - 0.564) / 0.449
     )
     cross = math.sqrt(max(0.0, 1 - q * q))
-    puff = sin(PI * t) * 0.018
+    # Short diagonal compression folds fall away from both armpits.
+    # Two darts draw in the waist and let the lower edge swell over the lap.
+    side_fold = exp(-(((side_angle - 1.18) / 0.40) ** 2))
+    gathers = side_fold * (
+        0.009 * sin(11 * t + 4 * side_angle) + 0.007 * cos(18 * t - 2.4 * side_angle)
+    )
+    waist = exp(-(((side_angle - 0.68 + 0.11 * t) / 0.086) ** 2))
+    puff = sin(PI * t) * (0.059 + gathers - 0.019 * waist)
+    puff += 0.016 * t**3 * sin(7 * a + 0.45)
     rx = 0.362 * cross * (1 - 0.09 * max(0.0, -q)) + 0.007 + 0.060 * t**3 + puff
     rz = (
         0.318 * cross * (1 + 0.055 * max(0.0, -front) * max(0.0, -q))
         + 0.007
-        + 0.062 * t**3
+        + 0.083 * t**3
         + puff
     )
-    # Front panels turn out over the tie and skirt, the side seam stays flat.
+    rz += 0.045 * max(0, front) * sin(t * PI) ** 1.5
+    # The vest folds back at the armscye but stays round across the belly.
     return np.array(((rx + offset) * sin(a), h, -0.061 + (rz + offset) * cos(a)))
 
 
@@ -553,11 +682,36 @@ vest = pattern(
     "grey",
     [
         [vest_point(2 * PI * j / 80, t) for j in range(80)]
-        for t in (0, 0.034, 0.21, 0.46, 0.70, 0.86, 0.95, 0.984, 1)
+        for t in (
+            0,
+            0.034,
+            0.12,
+            0.21,
+            0.32,
+            0.46,
+            0.57,
+            0.70,
+            0.78,
+            0.86,
+            0.95,
+            0.984,
+            1,
+        )
     ],
     "03",
     wrap=True,
 )
+
+# Piping rolls round the corners of the two front gores, the armholes
+# and the paired back points. It shares the vest's actual cutting pattern.
+hem = [vest_point(a, 0.99, 0.0035) for a in np.linspace(0, 2 * PI, 97)]
+ribbon("Waistcoat  •  Bound edge", "hairseam", hem, "03", 0.006)
+for sign, letter in ((-1, "L"), (1, "R")):
+    seam = [
+        vest_point(sign * (0.68 - 0.11 * t), t, 0.004)
+        for t in np.linspace(0.065, 0.95, 22)
+    ]
+    ribbon(letter + "  •  Tailored front dart", "grey", seam, "03", 0.006)
 
 # Fit every vertex across the tie to the actual front shirt panel. Its
 # thickness continues over the stomach instead of intersecting the garment.
@@ -651,7 +805,7 @@ with tempfile.TemporaryDirectory() as staging:
         size = (2048, 1024) if name == "face" else (256, 256)
         textile.scale(*size)
         if name in ("hair", "hairseam"):
-            rgb = (0.46, 0.98, 1.02) if name == "hair" else (0.50, 0.98, 1.03)
+            rgb = (0.56, 1.025, 1.01) if name == "hair" else (0.50, 0.98, 1.03)
             rgba = np.empty(len(textile.pixels), np.float32)
             textile.pixels.foreach_get(rgba)
             rgba.reshape(-1, 4)[:, :3] *= np.array(rgb, dtype=np.float32)

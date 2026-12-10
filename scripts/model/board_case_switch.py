@@ -7,6 +7,9 @@ https://www.ifixit.com/Guide/Nintendo+Switch+2+Fan+Replacement/194217
 
 from board_case_common import *
 from shapely.affinity import scale, rotate
+from shapely import contains_xy, distance, points
+from skimage.measure import marching_cubes
+from headphone_shapes import grid, tube
 
 
 def joy_outline(outer, inner, height, s, margin=0):
@@ -37,6 +40,45 @@ def joy_outline(outer, inner, height, s, margin=0):
                 )
             )
     return points
+
+
+def rear_trigger(mesh, outline, upper_y, second):
+    """Roll the heel of ZL/ZR down into its seat, following the curved Joy-Con."""
+    step = 0.49
+    lo_x, lo_y, hi_x, hi_y = outline.bounds
+    xs = np.arange(lo_x - 2, hi_x + 2, step)
+    ys = np.arange(lo_y - 2, hi_y + 2, step)
+    zs = np.arange(6.5, 15.5, step)
+    x, y = np.meshgrid(xs, ys, indexing="ij")
+    d = distance(points(x, y), outline.boundary)
+    d = np.where(contains_xy(outline, x, y), -d, d)
+    along = (upper_y - y) / 24.0
+    down = np.clip(along, 0, 1)
+    outside = 2.0 * (x - lo_x) / (hi_x - lo_x) - 1.0
+    # The upper edge is raised and there is a short hollow for the fingertip.
+    cap = 13.6 - 2.35 * down**2 - 0.73 * outside**2
+    cap -= (0.64 if second else 0.47) * np.exp(-(((down - 0.48) / 0.18) ** 2))
+    radius = 1.18 if second else 0.93
+    a = d[..., None] + radius
+    b = np.maximum(zs - cap[..., None], 8.16 - zs) + radius
+    field = (
+        np.hypot(np.maximum(a, 0), np.maximum(b, 0))
+        + np.minimum(np.maximum(a, b), 0)
+        - radius
+    )
+    verts, faces, normals, _ = marching_cubes(
+        field, 0, spacing=(step,) * 3, allow_degenerate=False
+    )
+    verts += (xs[0], ys[0], zs[0])
+    # The scalar field is negative inside, so reverse the sampled gradients.
+    verts *= (-1, 1, -1)
+    normals *= (1, -1, 1)
+    for face in faces:
+        pts = verts[face]
+        ns = normals[face]
+        if np.dot(np.cross(pts[1] - pts[0], pts[2] - pts[0]), ns.mean(axis=0)) < 0:
+            pts, ns = pts[::-1], ns[::-1]
+        mesh.triangle(pts, ns)
 
 
 def cooling_assembly(model, second, cx, cy, window, half_height):
@@ -550,14 +592,23 @@ def build(second):
             (6.91, 2.64),
         ]
         n = ("Right " if side > 0 else "Left ") + ("Joy-Con 2" if second else "Joy-Con")
-        for (z0, d0), (z1, d1) in zip(actual, actual[1:]):
-            a = outline(d0)
-            b = outline(d1)
-            for i in range(len(a)):
-                j = (i + 1) % len(a)
-                mesh(n, "Controller casing").quad(
-                    (*a[i], z0), (*a[j], z0), (*b[j], z1), (*b[i], z1)
-                )
+        # Continuous normals across the rolled shoulders, including the
+        # long side of the handle. Trace the split line in the casting itself.
+        actual[3:5] = [
+            (-3.72, 0),
+            (-1.38, 0),
+            (-1.15, 0.16),
+            (-0.96, 0.16),
+            (-0.76, 0),
+            (3.42, 0),
+        ]
+        shell = [[(*point, z) for point in outline(margin)] for z, margin in actual]
+        grid(mesh(n, "Controller casing"), shell, reverse=True)
+        grid(
+            mesh(n + " mould split", "Black edge seams"),
+            [[(*point, z) for point in outline(0.155)] for z in (-1.15, -0.96)],
+            reverse=True,
+        )
         slab(
             n,
             "Controller casing",
@@ -585,10 +636,20 @@ def build(second):
         # Shoulders follow the exterior moulding. Triggers wrap down the rear and stand proud of the enclosure.
         profile = Polygon(outline(0.42))
         rearProf = scale(profile, xfact=-1, yfact=1, origin=(0, 0))
-        shoulder = profile.intersection(
-            rectangle(-w - 1, h - 14, w + 1, h + 1)
-        ).difference(profile.buffer(-2.6))
-        slab(n + " shoulder L/R", "Soft black grip", shoulder, -4.33, 5.1)
+        # The fixed key projects over the top edge. Its end follows the
+        # exterior corner and narrows as it turns down the outer flank.
+        arc = joy_outline(w, half + 0.38, h - 0.13, 2 if second else 1, 0.28)
+        path = [(side * (half + 3.9), h - 0.49, 0.38)]
+        path.extend((side * x, y, 0.38) for x, y in reversed(arc[:14]) if y > h - 15.7)
+        tube(
+            mesh(n + " shoulder L/R", "Soft black grip"),
+            path,
+            np.linspace(3.48, 2.18, len(path)),
+            np.linspace(1.79, 1.18, len(path)),
+            reference=(0, 0, 1),
+            segments=24,
+            exponent=0.59,
+        )
         zone = rearProf.intersection(rectangle(-w - 1, h - 24, w + 1, h + 0.2))
         rim = zone.difference(rearProf.buffer(-8.4))
         # Leave the separate square eject key exposed next to each trigger.
@@ -601,20 +662,18 @@ def build(second):
             tag = rectangle(center - 2.2, -h + 9, center + 2.2, h - 34)
             flatprint(mesh(n + " rear service markings", compliance), tag, 7.15, back)
         slab(
-            n + " sculpted Z trigger",
+            n + " Z-trigger gasket",
             "Black edge seams",
-            rim.buffer(-0.48),
-            7.1,
-            12.10,
+            rim.buffer(-0.26),
+            7.09,
+            8.62,
             back,
         )
-        slab(
-            n + " Z trigger cap",
-            "Soft black grip",
-            rim.buffer(-0.98),
-            12.10,
-            13.50,
-            back,
+        rear_trigger(
+            mesh(n + " sculpted Z trigger", "Soft black grip"),
+            rim.buffer(-0.65),
+            h,
+            second,
         )
         x = -side * (half + 6.4)
         slab(
@@ -665,22 +724,39 @@ def build(second):
             ],
             segments=60,
         )
-        turn(
+        # The light rolls from the rounded edge into the concave thumb bed;
+        # a small undercut separates the two moulded rubber pieces.
+        lip = [
+            (4.03, 10.95),
+            (r - 1.44, 11.38),
+            (r - 0.62, 11.61),
+            (r - 0.18, 12.01),
+            (r, 12.51),
+            (r + 0.035, 13.67),
+            (r - 0.12, 14.28),
+            (r - 0.48, 14.72),
+            (r - 1, 14.91),
+            (r - 1.53, 14.89),
+            (r - 2.39, 14.52),
+            (r - 4.16, 14.1),
+            (1.1, 13.91),
+            (0.04, 13.9),
+        ]
+        angles = np.linspace(0, math.tau, 96, endpoint=False)
+        grid(
             mesh("Concave thumb stick caps", "Soft black grip"),
+            [
+                [(x + rad * math.cos(a), y + rad * math.sin(a), z) for a in angles]
+                for rad, z in lip
+            ],
+            reverse=True,
+        )
+        disk("Thumb bed", "Soft black grip", x, y, 0.047, 13.89, 13.9)
+        turn(
+            mesh("Stem shroud separation", "Stick ribs"),
             x,
             y,
-            [
-                (4.03, 10.95),
-                (r - 0.6, 11.7),
-                (r - 0.03, 12.35),
-                (r + 0.04, 13.8),
-                (r - 0.27, 14.52),
-                (r - 1.07, 14.90),
-                (r - 2.4, 14.52),
-                (r - 4.1, 14.22),
-                (0, 14.04),
-            ],
-            segments=64,
+            [(r - 3.1, 10.56), (r - 2.94, 10.66), (r - 2.94, 10.89), (r - 3.1, 10.98)],
         )
         turn(
             mesh("Thumb stick circular rim", "Stick ribs"),

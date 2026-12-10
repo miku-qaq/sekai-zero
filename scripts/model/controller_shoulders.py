@@ -242,12 +242,20 @@ class Keycap:
         inset = 0
         if self.profile is PROFILES["xbox-carbon-black"]:
             inset = 0.29 * np.clip((1.07 - self.xbox_patch(x, z)) / 0.14, 0, 1)
+        # The fingertip follows a diagonal across the cap towards the grip.
+        # A hollow behind the bumper and a kicked-up heel form two tangent
+        # transitions, both sampled again by the moving socket envelope.
+        depth = 1.05 if p.travel < -10 else 0.68
+        hollow = depth * np.exp(
+            -(((dx - 2 + 0.24 * z) / 7.6) ** 2) - ((z + 8) / 5.4) ** 2
+        )
         return (
             crown
+            - hollow
             + p.lip
             + 0.13 * z
             - 0.014 * (z + 6) ** 2
-            + 0.98 * np.exp(-(((z + 16) / 4.5) ** 2))
+            + 1.43 * np.exp(-(((z + 16) / 4.5) ** 2))
             - 0.003 * (dx - 1) ** 2
             - inset
         )
@@ -269,7 +277,7 @@ class Keycap:
         # The long analogue levers sweep the back corner several millimetres
         # deeper than their front lip. Keep the floor behind that corner.
         floor = self.face(x, z) - self.depth - self.clearance
-        return np.maximum(self.silhouette(x, z, mouth=True) - 1.32, floor - y)
+        return np.maximum(self.silhouette(x, z, mouth=True) - 1.72, floor - y)
 
     def cradle(self, x, y, z):
         # The rear casting rises around the free end of the lever; a bare cutout in
@@ -294,7 +302,7 @@ class Keycap:
         # Sweep the continuous socket wall up to the moulded edge. The inner side
         # follows the complete travel envelope, leaving clearance under depression.
         curve = self.mouth.exterior
-        at = np.linspace(0, curve.length, 156, endpoint=False)
+        at = np.linspace(0, curve.length, 196, endpoint=False)
         contour = np.array([curve.interpolate(a).coords[0] for a in at])
         tangents = np.roll(contour, -1, axis=0) - np.roll(contour, 1, axis=0)
         tangents /= np.linalg.norm(tangents, axis=1, keepdims=True)
@@ -307,12 +315,12 @@ class Keycap:
         profile = [
             (1.58, floor - 1.35),
             (2.18, floor - 0.85),
-            (2.60, -6.1),
-            (2.60, -4.7),
-            (2.41, -3.4),
-            (2.08, -2.85),
-            (1.70, -2.68),
-            (1.36, -2.76),
+            (3.48, -6.1),
+            (3.44, -4.65),
+            (3.05, -3.35),
+            (2.47, -2.82),
+            (1.79, -2.54),
+            (1.40, -2.69),
             (1.14, -3.11),
             (1.05, -3.7),
             (1.05, floor + 0.9),
@@ -325,8 +333,8 @@ class Keycap:
                 # Narrow the flange at the free edge. Here the backing joins the
                 # lower casting, as opposed to an exposed guard around the cap.
                 heel = np.clip((-contour[:, 1] - 5) / 8, 0, 1)
-                width = width - 0.75 * max(0, width - 1.05) * heel[:, None]
-                depth = depth - 1.2 * heel
+                width = width - 0.16 * max(0, width - 1.05) * heel[:, None]
+                depth = depth - 0.15 * heel
             xs, zs = (contour + outward * width).T
             rings.append(np.column_stack((side * xs, self.face(xs, zs) + depth, zs)))
         rings = np.array(rings)

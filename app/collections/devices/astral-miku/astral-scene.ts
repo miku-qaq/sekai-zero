@@ -7,6 +7,7 @@ import {
   HemisphereLight,
   Material,
   Mesh,
+  PCFShadowMap,
   PerspectiveCamera,
   PMREMGenerator,
   Quaternion,
@@ -85,7 +86,7 @@ function sampleSilhouette(root: Group): Vector3[] {
       vertices += part.geometry.attributes.position.count;
     }
   });
-  const stride = Math.max(1, Math.ceil(vertices / 1600));
+  const stride = Math.max(1, Math.ceil(vertices / 2000));
   const points: Vector3[] = [];
   for (const mesh of meshes) {
     const positions = mesh.geometry.attributes.position;
@@ -237,10 +238,11 @@ export function mountAstralScene(
   scene.environmentRotation.set(0.22, -1.15, 0);
   scene.add(new HemisphereLight(0xf8fcff, 0xb9c6ce, 0.22));
   const key = new DirectionalLight(0xfffaf4, 1.25);
-  key.position.set(-3, 5, 4);
+  const keyOffset = new Vector3(-3, 5, 4);
+  key.position.copy(keyOffset);
   const rim = new DirectionalLight(0xe2f7ff, 1.05);
   rim.position.set(2.7, 1.5, -3.4);
-  scene.add(key, rim);
+  scene.add(key, key.target, rim);
 
   const events = new AbortController();
   const eventOptions = { signal: events.signal };
@@ -248,8 +250,7 @@ export function mountAstralScene(
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const goal = pivot.quaternion.clone();
   const temp = new Quaternion();
-  let corners: Vector3[] = [];
-  let silhouette: Vector3[] | undefined;
+  let silhouette: Vector3[] = [];
   let artwork: ReturnType<typeof findArtwork>;
   let fanAssembly: ReturnType<typeof loadFanAssembly>;
   let triggers: ReturnType<typeof loadControllerTriggers>;
@@ -326,6 +327,10 @@ export function mountAstralScene(
     pivot.quaternion.slerp(goal, blend);
     orbitCenter.lerp(aim, blend);
     pivot.position.copy(orbitCenter).applyQuaternion(pivot.quaternion).negate();
+    if (renderer.shadowMap.enabled) {
+      key.position.copy(pivot.position).add(keyOffset);
+      key.target.position.copy(pivot.position);
+    }
     const targetDistance = fitDistance / targetZoom;
     camera.position.z += (targetDistance - camera.position.z) * blend;
     camera.updateMatrixWorld();
@@ -334,11 +339,11 @@ export function mountAstralScene(
     const movingTriggers = triggers?.update(still ? 1 : 1 - Math.exp(-dt * 24));
     sizeDrawingBuffer(Boolean(animateFans) || points.size > 0);
     if (animateFans) fanAssembly?.mixer.update(dt);
-    // Place a diffuse studio shadow under the projected, rotating object.
+    // Use the projected outline rather than the empty corners between two grips.
     let left = Infinity,
       right = -Infinity,
       bottom = Infinity;
-    for (const corner of silhouette ?? corners) {
+    for (const corner of silhouette) {
       projected
         .copy(corner)
         .sub(orbitCenter)
@@ -349,7 +354,7 @@ export function mountAstralScene(
       bottom = Math.min(bottom, projected.y);
     }
     shadow.style.left = (left + right + 2) * 25 + "%";
-    shadow.style.top = Math.min((1 - bottom) * 50 + (silhouette ? 0 : 3), 97) + "%";
+    shadow.style.top = (1 - bottom) * 50 + "%";
     shadow.style.width = Math.min((right - left) * 39, 108) + "%";
     renderer.render(scene, camera);
     if (
@@ -368,7 +373,7 @@ export function mountAstralScene(
     // For each corner, solve the perspective projection for a comfortable margin.
     // Narrow end views need to allow for the full length towards the camera.
     fitDistance = 0;
-    for (const corner of detail?.corners ?? silhouette ?? corners) {
+    for (const corner of detail?.corners ?? silhouette) {
       projected.copy(corner).sub(aim).applyQuaternion(goal);
       const horizontal = Math.abs(projected.x) / (tangent * camera.aspect * 0.89);
       const vertical = Math.abs(projected.y) / (tangent * 0.87);
@@ -381,7 +386,7 @@ export function mountAstralScene(
     width = Math.max(box.width, 1);
     height = Math.max(box.height, 1);
     camera.aspect = width / height;
-    if (corners.length) fitView();
+    if (silhouette.length) fitView();
     camera.updateProjectionMatrix();
     invalidate();
   }
@@ -615,10 +620,41 @@ export function mountAstralScene(
     const center = bounds.getCenter(new Vector3());
     root.position.sub(center);
     root.updateMatrixWorld(true);
-    if (root.getObjectByName("Portrait_face")) silhouette = sampleSilhouette(root);
+    if (root.getObjectByName("Portrait_face")) {
+      // Raking light lets the fringe shade the face and the skirt shade its lining.
+      // The orthographic shadow bounds follow the normalized sculpt during close-ups.
+      const radius = size.length() * (3.576 / longest) * 0.53;
+      const lens = key.shadow.camera;
+      lens.left = lens.bottom = -radius;
+      lens.right = lens.top = radius;
+      lens.near = 2;
+      lens.far = 12;
+      lens.updateProjectionMatrix();
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.normalBias = 0.006;
+      key.shadow.bias = -0.0002;
+      key.shadow.intensity = 0.63;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = PCFShadowMap;
+      root.traverse((part) => {
+        if (!(part instanceof Mesh)) return;
+        const materials = Array.isArray(part.material)
+          ? part.material
+          : [part.material];
+        part.castShadow = materials.every((material) => !material.transparent);
+        part.receiveShadow = true;
+      });
+    } else {
+      // A narrow reflection on dark anodized shells separates the ear cups,
+      // shoulder buttons and adjacent panels from their rubber surrounds.
+      const strip = new DirectionalLight(0xf0f6ff, 0.82);
+      strip.position.set(4.5, 1.2, 1.9);
+      scene.add(strip);
+    }
     artwork = findArtwork(root);
     triggers = loadControllerTriggers(root);
-    corners = boxCorners(bounds.translate(center.negate()));
+    silhouette = sampleSilhouette(root);
     fanAssembly = loadFanAssembly(root, gltf.animations);
     if (fanAssembly) {
       spinning = !wantsStillness();
@@ -649,6 +685,7 @@ export function mountAstralScene(
     }
     fanAssembly?.dispose();
     if (root) disposeModel(root);
+    key.shadow.dispose();
     environment.dispose();
     renderer.dispose();
     renderer.forceContextLoss();

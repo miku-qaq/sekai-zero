@@ -36,12 +36,14 @@ def eye_contours(number, side):
     """Inner canthus to outer canthus in face UVs, separately shaped upper and lower rims."""
     opening, tilt, *_ = EXPRESSIONS[number]
     t = np.linspace(0.001, 0.999, 33)
-    x = 0.068 + 0.255 * t
-    axis = 0.516 + (x - 0.19) * tilt - 0.012 * t
+    x = 0.066 + 0.254 * t
+    axis = 0.516 + (x - 0.19) * tilt * 0.77 - 0.010 * t
     curve = np.sin(t * pi)
     # Upper lid peaks towards the outer third. The lower lid is softer near the tear duct.
-    upper = axis - opening * (0.065 + 0.013 * t) * curve**0.77
-    lower = axis + opening * (0.061 + 0.011 * t) * curve**0.94
+    # Rounder openings on the two racing sculpts, a low lid on Frieren.
+    arch = {1: 0.62, 5: 0.57, 6: 0.54, 7: 0.66, 14: 0.91, 15: 0.61, 17: 0.56}
+    upper = axis - opening * (0.063 + 0.017 * t) * curve ** arch.get(number, 0.74)
+    lower = axis + opening * (0.066 - 0.005 * t) * curve**0.73
     if number == 7 and side == 1:
         upper = axis - 0.034 * curve**0.8
         lower = upper
@@ -63,7 +65,7 @@ def paint(path, iris, hair, number):
     for cx in (0.205, 0.795):
         tint(
             "e68d88",
-            0.34 * np.exp(-(((xx - cx) / 0.104) ** 2) - ((yy - 0.602) / 0.059) ** 2),
+            0.42 * np.exp(-(((xx - cx) / 0.102) ** 2) - ((yy - 0.605) / 0.049) ** 2),
         )
     tint(
         "da9d90",
@@ -94,8 +96,8 @@ def paint(path, iris, hair, number):
             )
             cx = 0.5 + side * 0.198 + gaze_x
             cy = 0.507 + gaze_y
-            irx = (xx - cx) / (0.077 * scale)
-            iry = (yy - cy) / (0.082 * opening)
+            irx = (xx - cx) / (0.084 * scale)
+            iry = (yy - cy) / (0.085 * opening)
             r = np.hypot(irx, iry)
             theta = np.arctan2(iry, irx)
             # Soft upper-lid shadow cools the white; no solid black outline around the eye.
@@ -109,19 +111,23 @@ def paint(path, iris, hair, number):
                 0.6 * np.sin(28 * theta + 0.65 * np.sin(8 * theta))
                 + 0.4 * np.sin(47 * theta + 3.5 * r)
             ) * np.clip((r - 0.39) / 0.54, 0, 1)
-            middle = rgb * 0.93 + np.array((3, 4, 8))
-            top_tone = rgb * 0.36 + np.array((16, 11, 23))
+            middle = rgb * 1.00 + np.array((3, 4, 8))
+            top_tone = rgb * 0.27 + np.array((19, 12, 31))
             bottom_tone = rgb * 0.59 + np.array((100, 103, 103))
             pigment = top_tone[None, None, :] + (middle - top_tone) * tone[..., None]
             pigment += (bottom_tone - middle) * lower_light[..., None]
-            pigment += fiber[..., None] * 10
+            # Paint the reflected lower arc inside the limbic ring. The pearly
+            # crescent follows the iris, even in the sideways gaze and half-lids.
+            arc = np.exp(-(((r - 0.69) / 0.115) ** 2)) * np.clip(iry * 1.75, 0, 1)
+            pigment += arc[..., None] * np.array((43, 57, 68))
+            pigment += fiber[..., None] * 15
             limbal = np.clip((r - 0.82) / 0.16, 0, 1)[..., None]
             pigment = pigment * (1 - 0.71 * limbal) + top_tone * 0.71 * limbal
             pupil = np.hypot(irx / 0.36, (iry + 0.115) / 0.57)
             pupil_weight = np.clip((1 - pupil) * 14, 0, 1)[..., None]
             pigment = (
                 pigment * (1 - pupil_weight)
-                + (0.32 * rgb + [24, 14, 23]) * pupil_weight
+                + (0.21 * rgb + [21, 13, 28]) * pupil_weight
             )
             colors = np.where((r < 1)[..., None], pigment, sclera)
             # Pinpricks and broad reflected key follow a single consistent light source.
@@ -135,9 +141,10 @@ def paint(path, iris, hair, number):
                     fill=color,
                 )
 
-            spot(-0.022, -0.032 * opening, 0.015, 0.012 * opening, "#fffbfa")
-            spot(-0.039, -0.017 * opening, 0.005, 0.004 * opening, "#f7fafb")
-            spot(0.031, 0.031 * opening, 0.008, 0.006 * opening, "#fff1df")
+            spot(-0.028, -0.031 * opening, 0.017, 0.014 * opening, "#fffcf9")
+            spot(-0.046, -0.012 * opening, 0.005, 0.004 * opening, "#f7fafb")
+            spot(0.037, 0.028 * opening, 0.009, 0.006 * opening, "#fff1df")
+            spot(0.018, 0.043 * opening, 0.004, 0.003 * opening, "#fff7e8")
             if number == 9:
                 for angle in np.arange(5) * 2 * pi / 5:
                     spot(
@@ -162,7 +169,7 @@ def paint(path, iris, hair, number):
                 ),
                 fill="#ab787c",
             )
-        lash_weight = 0.003 + 0.015 * np.sin(pi * t) ** 0.7 + 0.008 * t
+        lash_weight = 0.002 + 0.016 * np.sin(pi * t) ** 0.73 + 0.010 * t**2
         lash_base = np.column_stack((u, vtop - 0.001 + lash_weight * 0.19))
         wing = (
             u[-1] + side * 0.019,
@@ -173,7 +180,7 @@ def paint(path, iris, hair, number):
         draw.polygon(
             pts(np.vstack((lash_base, wing, lash_top[::-1]))), fill="#" + lash_color
         )
-        for i in (24, 28):
+        for i in (23, 27, 30):
             root = top[i]
             end = root + [side * 0.014, -0.016 - (i - 24) * 0.001]
             draw.polygon(
@@ -257,20 +264,20 @@ def paint(path, iris, hair, number):
     elif expression == "parted":
         draw.ellipse(pts([(0.483, 0.721), (0.507, 0.734)]), fill="#af8184")
     else:
-        rise = {"quiet": 0.001, "serene": 0.005, "smile": 0.012, "grin": 0.017}[
+        rise = {"quiet": 0.001, "serene": 0.007, "smile": 0.014, "grin": 0.020}[
             expression
         ]
         lip = smooth(
             [
-                (0.448, 0.718),
+                (0.437, 0.720 - rise * 0.65),
                 (0.477, 0.726),
                 (0.505, 0.724),
                 (0.532, 0.723 - rise * 0.4),
-                (0.551, 0.718 - rise),
+                (0.563, 0.720 - rise),
             ],
             6,
         )
-        draw.line(pts(lip), fill="#ad777b", width=3 if expression == "quiet" else 4)
+        draw.line(pts(lip), fill="#985f68", width=4 if expression == "quiet" else 5)
     draw.line(
         pts(smooth([(0.481, 0.752), (0.498, 0.755), (0.516, 0.75)], 4)),
         fill="#ffe7da",
@@ -301,11 +308,12 @@ def sculpt_portrait(f):
     # At the jaw, move the underside back into the throat while the front chin stays projected.
     profile = smooth(
         [
-            (-0.318, 0.009, 0.029, 0.101),
-            (-0.298, 0.070, 0.096, 0.069),
-            (-0.261, 0.141, 0.154, 0.045),
-            (-0.192, 0.209, 0.192, 0.035),
-            (-0.112, 0.264, 0.230, 0.018),
+            (-0.299, 0.004, 0.008, 0.135),
+            (-0.296, 0.039, 0.047, 0.120),
+            (-0.282, 0.093, 0.104, 0.084),
+            (-0.248, 0.153, 0.158, 0.056),
+            (-0.187, 0.222, 0.197, 0.034),
+            (-0.112, 0.266, 0.228, 0.020),
             (-0.012, 0.284, 0.248, 0.008),
             (0.092, 0.294, 0.257, -0.004),
             (0.175, 0.296, 0.251, -0.014),
@@ -316,10 +324,11 @@ def sculpt_portrait(f):
         ],
         14,
     )
-    profile[:, 1] *= 1 + (0.018 + 0.044 * youth) * np.exp(
+    profile[:, 1] *= 1 + (0.008 + 0.054 * youth) * np.exp(
         -(((profile[:, 0] + 0.14) / 0.12) ** 2)
     )
-    profile[:, 0] += 0.012 * youth * np.exp(-(((profile[:, 0] + 0.31) / 0.11) ** 2))
+    # Keep the neck joint inside the jaw while varying the visible cheek line.
+    profile[:, 0] += 0.016 * youth * np.exp(-(((profile[:, 0] + 0.29) / 0.11) ** 2))
 
     def surface_z(x, h, cosine):
         rz, offset = [np.interp(h, profile[:, 0], profile[:, i]) for i in (2, 3)]
@@ -331,15 +340,15 @@ def sculpt_portrait(f):
         # A shallow socket above a full malar plane gives the eyes a supporting cheek,
         # while the nasal bridge and short columella define a readable lateral profile.
         relief = (
-            0.017 * bump(0.146, -0.082, 0.060, 0.065)
-            - 0.014 * bump(0.13, 0.004, 0.062, 0.061)
-            + 0.010 * bump(0.139, 0.068, 0.066, 0.036)
-            + (0.023 - 0.003 * youth) * bump(0, -0.017, 0.024, 0.077)
-            + (0.044 - 0.010 * youth) * bump(0, -0.081, 0.023, 0.025)
-            + 0.009 * bump(0.021, -0.093, 0.016, 0.014)
-            + 0.013 * bump(0.023, -0.156, 0.046, 0.037)
-            + 0.009 * bump(0, -0.181, 0.038, 0.013)
-            + 0.012 * bump(0, -0.227, 0.070, 0.038)
+            0.010 * bump(0.139, -0.087, 0.081, 0.071)
+            - 0.009 * bump(0.128, 0.004, 0.067, 0.056)
+            + 0.006 * bump(0.133, 0.061, 0.075, 0.043)
+            + (0.017 - 0.004 * youth) * bump(0, -0.035, 0.032, 0.081)
+            + (0.017 - 0.005 * youth) * bump(0, -0.079, 0.023, 0.026)
+            + 0.003 * bump(0.019, -0.090, 0.014, 0.013)
+            + 0.010 * bump(0, -0.155, 0.059, 0.034)
+            + 0.004 * bump(0, -0.179, 0.042, 0.015)
+            + 0.006 * bump(0, -0.228, 0.081, 0.046)
         )
         return base + np.maximum(0, cosine) ** 4 * relief
 
@@ -353,7 +362,9 @@ def sculpt_portrait(f):
         )
 
     a = np.linspace(0, 2 * pi, 88, endpoint=False)
-    heights = np.linspace(profile[0, 0], profile[-1, 0], 70)
+    # Concentrate rings around the round undercut of the chin and the crown.
+    fraction = (1 - np.cos(np.linspace(0, pi, 86))) * 0.5
+    heights = profile[0, 0] + fraction * (profile[-1, 0] - profile[0, 0])
     radii = np.interp(heights, profile[:, 0], profile[:, 1])
     x = radii[:, None] * np.sin(a)
     z = surface_z(x, heights[:, None], np.cos(a))
@@ -385,6 +396,17 @@ def sculpt_portrait(f):
         "Glazed painted eyes", "ffffff", texture=path, roughness=0.34
     )
     f.surface("Portrait_face", face, rings, uv=uv)
+    # Close the two poles explicitly. These caps stay visible in low, upward views.
+    portrait = f.model.groups["Portrait_face"][face]
+    for row, normal in [(0, -1), (len(heights) - 1, 1)]:
+        center = len(portrait.vertices)
+        portrait.vertices.append([*rings[row].mean(axis=0), 0, normal, 0, 0.002, 0.65])
+        start = row * len(a)
+        for j in range(len(a)):
+            first, second = start + j, start + (j + 1) % len(a)
+            if normal == -1:
+                first, second = second, first
+            portrait.indices.extend([center, first, second])
     for side in (-1, 1):
         u, upper, lower = eye_contours(f.num, side)
         t = np.linspace(0.001, 0.999, len(u))

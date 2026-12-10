@@ -15,8 +15,7 @@ import {
   rooms,
 } from "@/content/hardware-exhibits";
 import { absoluteSiteUrl } from "@/lib/site-url";
-import { blenderSource, modelAsset } from "@/lib/model-asset";
-import { sitePath } from "@/lib/site-path";
+import { blenderSource, modelAsset, triggerImage } from "@/lib/model-asset";
 import { SiteFooter } from "../../../components/site-footer";
 import { CollectionLink } from "../../collection-link";
 import { AstralViewer } from "../../devices/astral-miku/astral-viewer";
@@ -66,8 +65,7 @@ export default async function ModelPage(props: Props) {
   const e = await getExhibit(props);
   if ("room" in e) return <CollectibleDisplay item={e} />;
   const project = blenderSource(e.id);
-  const triggerDetail =
-    e.group === "controllers" ? sitePath(`/models/${e.id}-trigger-detail.webp`) : null;
+  const triggerDetail = e.group === "controllers" ? triggerImage(e.id) : null;
   const room = rooms.find((r) => r.id === e.group)!;
   const siblings = hardwareExhibits.filter((x) => x.group === e.group);
   const next =
