@@ -3,6 +3,7 @@
 from math import cos, pi, sin
 
 import numpy as np
+from build_figures_angel_costume import acrylic_base
 from build_figures_character import GOLD, INK, SKIN
 from build_figures_float import swim_float
 from build_figures_hair import hat
@@ -539,43 +540,6 @@ def shiro(f):
         [0.035, 0.025, 0.018, 0.003],
     )
     f.bow("Swimwear ribbon", (0, 2.12, 0.222), 0.086, "bb4c63")
-
-
-def angel(f):
-    f.bow("Pearlescent sailor bow", (0, 2.15, 0.2), 0.154, "faf0da")
-    for s in (-1, 1):
-        f.panel(
-            "Sailor collar",
-            "e2dbed",
-            [
-                (s * 0.23, 2.26, 0.095),
-                (s * 0.10, 2.29, 0.12),
-                (0, 2.12, 0.205),
-                (s * 0.21, 2.2, 0.17),
-            ],
-            0.011,
-        )
-        f.bow(
-            "Twin-tail ribbons",
-            (s * 0.258, 2.96, 0.10),
-            0.074,
-            "9bd1e4" if s == -1 else "e6b6d4",
-        )
-    for i in range(3):
-        flower(
-            f,
-            (0.185 + i * 0.036, 2.88 + i * 0.052, 0.209 - i * 0.03),
-            0.036,
-            "a9d5e4" if i % 2 else "c6b7e4",
-        )
-    for k in range(4):
-        f.gem(
-            "Stocking motif",
-            (0.20, 0.47 + k * 0.13, 0.063),
-            0.023,
-            "d59fc5" if k % 2 else "83c4ce",
-        )
-    plinth(f, r=0.66, rz=0.48, c="bdb1d7")
 
 
 def elaina(f):
@@ -1234,7 +1198,7 @@ EDITIONS = {
     4: jibril,
     5: kanade,
     6: shiro,
-    7: angel,
+    7: acrylic_base,
     8: elaina,
     9: hutao,
     10: tokoyo,

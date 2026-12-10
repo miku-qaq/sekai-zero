@@ -3,6 +3,7 @@
 from math import pi
 
 import numpy as np
+from build_figures_angel_costume import platform_shoes
 from build_figures_shapes import mix
 
 
@@ -45,6 +46,44 @@ def footwear(f, foot, side):
     def at(x, y, z):
         return frame + x * lateral + y * up + z * toe
 
+    if n == 8:
+        # Overlap the rotated instep and the shin with a flared, embroidered boot cuff.
+        shin = np.asarray(f.pose[0 if side < 0 else 1][0]) - ankle
+        crest = ankle + 0.087 * shin
+        f.stroke(
+            "Witch ankle boots",
+            "40334c",
+            [at(0, 0.040, -0.065), ankle, crest],
+            [0.060, 0.061, 0.069],
+            n=22,
+        )
+        f.stroke(
+            "Turned boot tops",
+            "75657e",
+            [ankle + 0.028 * shin, crest],
+            [0.073, 0.079],
+            n=22,
+        )
+        f.stroke(
+            "Cuff gilt edge",
+            "c39c69",
+            [ankle + 0.077 * shin, crest],
+            [0.080, 0.081],
+            n=22,
+            metal=0.35,
+        )
+        f.orb(
+            "Star clasp",
+            "edc079",
+            ankle + [side * 0.052, 0.020, 0.041],
+            (0.014, 0.017, 0.012),
+            n=10,
+            rows=7,
+            metal=0.45,
+        )
+    if n == 7:
+        platform_shoes(f, at, side)
+        return
     if n == 6:
         # The toes share a metatarsal pad and separate only at the distal joints.
         # The shortened front of this last leaves the toe tips visible from above.
@@ -99,7 +138,6 @@ def footwear(f, foot, side):
         2: "sandal",
         4: "sandal",
         5: "leather",
-        7: "sneaker",
         8: "boot",
         9: "leather",
         10: "sandal",

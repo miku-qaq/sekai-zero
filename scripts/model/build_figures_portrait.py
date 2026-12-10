@@ -1,4 +1,4 @@
-"""Sculpted anime portraits. The convex eyes and eyelids share the face's painted UV space."""
+"""Painted figure faces with a sculpted profile, eye glaze and swept lashes."""
 
 from math import pi
 
@@ -6,25 +6,47 @@ import numpy as np
 from build_figures_shapes import mix, smooth
 from PIL import Image, ImageDraw
 
-# Eyelid opening, outer-corner lift, iris size, gaze x/y and mouth expression.
-# In the product portraits, the KAngel salutes with one eye closed and Shiro looks sideways.
-EXPRESSIONS = {
-    1: (1.02, -0.13, 0.99, -0.012, 0.00, "laugh"),
-    2: (0.82, -0.11, 0.96, -0.015, -0.006, "serene"),
-    4: (0.95, -0.22, 0.96, -0.019, -0.006, "smile"),
-    5: (0.92, 0.025, 1.03, 0.002, -0.002, "quiet"),
-    6: (1.02, 0.10, 1.05, -0.022, 0.006, "parted"),
-    7: (1.12, -0.12, 1.01, -0.013, -0.004, "laugh"),
-    8: (1.00, -0.075, 1.02, -0.014, 0.006, "smile"),
-    9: (0.98, -0.16, 1.03, 0.008, -0.009, "grin"),
-    10: (0.79, -0.12, 0.91, -0.021, 0.004, "serene"),
-    11: (0.90, -0.15, 0.94, -0.016, -0.006, "smile"),
-    12: (0.83, -0.23, 0.91, 0.013, -0.006, "quiet"),
-    13: (0.90, -0.105, 0.95, 0.014, -0.008, "quiet"),
-    14: (0.71, 0.035, 0.92, 0.012, -0.002, "serene"),
-    15: (1.08, -0.15, 1.00, 0.011, -0.005, "laugh"),
-    16: (0.68, -0.045, 0.89, 0.023, 0.01, "serene"),
-    17: (1.07, -0.085, 1.02, 0.013, -0.009, "laugh"),
+# Half-width of each eye, upper arch, lower bow, outer lift and iris radius.
+# Coordinates are in the front UV chart shared by the sculpt and the enamel.
+# A low, almost horizontal lid matters as much as the color of Frieren's eyes.
+EYES = {
+    1: (0.117, 0.067, 0.050, 0.013, 0.084),
+    2: (0.115, 0.052, 0.042, 0.016, 0.078),
+    4: (0.115, 0.058, 0.046, 0.037, 0.074),
+    5: (0.111, 0.064, 0.054, -0.004, 0.082),
+    6: (0.121, 0.065, 0.061, -0.017, 0.094),
+    7: (0.115, 0.078, 0.064, 0.008, 0.091),
+    8: (0.116, 0.062, 0.054, 0.015, 0.083),
+    9: (0.119, 0.063, 0.058, 0.022, 0.089),
+    10: (0.114, 0.048, 0.042, 0.022, 0.078),
+    11: (0.115, 0.054, 0.047, 0.025, 0.076),
+    12: (0.119, 0.047, 0.043, 0.035, 0.075),
+    13: (0.115, 0.053, 0.052, 0.012, 0.08),
+    14: (0.109, 0.034, 0.039, -0.001, 0.073),
+    15: (0.123, 0.071, 0.057, 0.019, 0.086),
+    16: (0.110, 0.039, 0.035, 0.010, 0.070),
+    17: (0.118, 0.068, 0.057, 0.005, 0.087),
+}
+
+# The color at the base of the iris reflects the costume as well as the sky.
+# Offsets describe the line of sight independently of the lid angle.
+PORTRAITS = {
+    1: ("72fff0", -0.009, 0.002, "delight"),
+    2: ("aef4cf", -0.012, -0.004, "serene"),
+    4: ("ffda7c", -0.012, -0.002, "smile"),
+    5: ("ffd98c", 0.000, -0.003, "quiet"),
+    6: ("ffbb96", -0.013, 0.004, "parted"),
+    7: ("74edff", -0.003, 0.001, "cheer"),
+    8: ("a9caff", -0.009, 0.004, "delight"),
+    9: ("ffac6f", 0.006, -0.004, "grin"),
+    10: ("95f3c1", -0.014, -0.003, "serene"),
+    11: ("ffb267", -0.012, -0.005, "smile"),
+    12: ("ffe987", 0.010, -0.005, "quiet"),
+    13: ("98c3ff", 0.007, -0.004, "quiet"),
+    14: ("a4d5ab", 0.004, 0.001, "calm"),
+    15: ("78ffed", 0.008, -0.004, "laugh"),
+    16: ("b4f5bd", 0.012, 0.004, "serene"),
+    17: ("ffaace", 0.006, -0.004, "delight"),
 }
 
 SKIN = "ffe2d2"
@@ -33,257 +55,269 @@ UV_WIDTH, UV_HEIGHT = 0.62, 0.754
 
 
 def eye_contours(number, side):
-    """Inner canthus to outer canthus in face UVs, separately shaped upper and lower rims."""
-    opening, tilt, *_ = EXPRESSIONS[number]
-    t = np.linspace(0.001, 0.999, 33)
-    x = 0.066 + 0.254 * t
-    axis = 0.516 + (x - 0.19) * tilt * 0.77 - 0.010 * t
-    curve = np.sin(t * pi)
-    # Upper lid peaks towards the outer third. The lower lid is softer near the tear duct.
-    # Rounder openings on the two racing sculpts, a low lid on Frieren.
-    arch = {1: 0.62, 5: 0.57, 6: 0.54, 7: 0.66, 14: 0.91, 15: 0.61, 17: 0.56}
-    upper = axis - opening * (0.063 + 0.017 * t) * curve ** arch.get(number, 0.74)
-    lower = axis + opening * (0.066 - 0.005 * t) * curve**0.73
+    """Go from tear duct to outer corner. Preserve the low shelf of the lower lid."""
+    radius, arch, bow, lift, _ = EYES[number]
+    t = np.linspace(0.001, 0.999, 49)
+    x = 0.193 + radius * (2 * t - 1)
+    axis = 0.523 + (0.5 - t) * lift
+    bulge = np.sin(t * pi)
     if number == 7 and side == 1:
-        upper = axis - 0.034 * curve**0.8
-        lower = upper
+        # One confident curved stroke, its outer tip turned up.
+        wink = 0.543 - 0.047 * bulge**0.9 - t * 0.009
+        return 0.5 + side * x, wink, wink
+    rounded = number in (1, 5, 6, 7, 8, 15, 17)
+    peak = 0.55 if rounded else 0.70
+    if number in (2, 10, 14, 16):
+        peak = 0.46
+    upper = axis - arch * (0.88 + 0.24 * t) * bulge**peak
+    lower = axis + bow * (1.10 - 0.20 * t) * bulge**0.64
     return 0.5 + side * x, upper, lower
 
 
+def rgb(code):
+    return np.frombuffer(bytes.fromhex(code), dtype=np.uint8).astype(np.float32)
+
+
+def lashes(number):
+    if number in (2, 5, 10, 14, 16):
+        return [(41, 0.014), (46, 0.019)]
+    if number in (4, 11, 12, 13):
+        return [(38, 0.016), (44, 0.022)]
+    return [(35, 0.020), (41, 0.027), (46, 0.024)]
+
+
+def iris_enamel(number, iris, x, y):
+    """Paint a colored limbus, radial pigment, pupil and two reflected light sources."""
+    base = rgb(iris)
+    top = base * 0.22 + [16, 11, 36]
+    reflection = rgb(PORTRAITS[number][0])
+    r = np.hypot(x, y)
+    theta = np.arctan2(y, x)
+    tone = np.clip((y + 0.67) * 0.80, 0, 1)[..., None]
+    paint = top + tone * (base * 1.15 - top)
+    crescent = np.exp(-(((r - 0.72) / 0.21) ** 2)) * np.clip(y * 1.60 + 0.27, 0, 1)
+    paint = paint + (reflection - paint) * crescent[..., None]
+    fiber = 0.54 * np.sin(32 * theta + 4 * r) + 0.46 * np.sin(49 * theta - 3 * r)
+    paint += (fiber * crescent * 15)[..., None]
+    ring = np.clip((r - 0.85) / 0.14, 0, 1)
+    paint += (top - paint) * (0.83 * ring[..., None])
+    pupil_width = {4: 0.26, 6: 0.49, 7: 0.43, 14: 0.32}.get(number, 0.395)
+    pupil = np.hypot(x / pupil_width, (y + 0.105) / 0.585)
+    paint += (top * 0.77 - paint) * np.clip((1 - pupil) * 24, 0, 1)[..., None]
+    # The lower pupil picks up a thin, translucent arc of bounce light.
+    rim = np.exp(-(((pupil - 0.90) / 0.082) ** 2)) * np.clip(y * 2.4, 0, 1)
+    paint += rim[..., None] * reflection * 0.38
+    inner = np.exp(-((x / 0.74) ** 2) - (((y - 0.36) / 0.48) ** 2))
+    paint += inner[..., None] * reflection * 0.13
+    shade = np.clip(0.19 - y, 0, 1)[..., None]
+    sclera = [255, 251, 250] - shade * [35, 44, 29]
+    return np.where((r < 1)[..., None], paint, sclera)
+
+
 def paint(path, iris, hair, number):
-    size = 1024
-    yy, xx = np.mgrid[0:size, 0:size] / (size - 1)
-    base = np.empty((size, size, 3), float)
-    base[:] = list(bytes.fromhex(SKIN))
+    size = 2048
+    v, u = np.ogrid[0:size, 0:size]
+    yy, xx = v.astype(np.float32) / (size - 1), u.astype(np.float32) / (size - 1)
+    base = np.empty((size, size, 3), np.float32)
+    base[:] = rgb(SKIN)
 
-    def tint(rgb, weight):
-        nonlocal base
-        weight = np.clip(weight, 0, 1)[..., None]
-        base = base * (1 - weight) + np.asarray(list(bytes.fromhex(rgb))) * weight
+    def blush(cx, cy, rx, ry, color, strength):
+        weight = np.exp(-(((xx - cx) / rx) ** 2) - ((yy - cy) / ry) ** 2)
+        base[:] += (rgb(color) - base) * (strength * weight[..., None])
 
-    # Very light paint along the cheeks, nose and lips complements the molded relief.
-    for cx in (0.205, 0.795):
-        tint(
-            "e68d88",
-            0.42 * np.exp(-(((xx - cx) / 0.102) ** 2) - ((yy - 0.605) / 0.049) ** 2),
-        )
-    tint(
-        "da9d90",
-        0.14 * np.exp(-(((xx - 0.5) / 0.028) ** 2) - ((yy - 0.626) / 0.025) ** 2),
-    )
-    tint(
-        "db9395",
-        0.21 * np.exp(-(((xx - 0.5) / 0.066) ** 2) - ((yy - 0.733) / 0.028) ** 2),
-    )
-    im = Image.fromarray(base.astype(np.uint8))
+    blush(0.5, 0.51, 0.43, 0.34, "fff3e9", 0.49)
+    cheek_tint = 0.21 if number in (2, 4, 10, 11, 12, 13, 14, 16) else 0.37
+    for side in (-1, 1):
+        blush(0.5 + side * 0.277, 0.607, 0.116, 0.045, "f48191", cheek_tint)
+        blush(0.5 + side * 0.228, 0.476, 0.11, 0.054, "e69284", 0.22)
+    blush(0.5, 0.633, 0.032, 0.017, "ed9a8b", 0.19)
+    blush(0.5, 0.713, 0.070, 0.043, "ed9892", 0.17)
+    im = Image.fromarray(np.rint(base).astype(np.uint8))
+    del base
     draw = ImageDraw.Draw(im)
 
     def pts(points):
         return [(round(u * size), round(v * size)) for u, v in points]
 
-    opening, tilt, scale, gaze_x, gaze_y, expression = EXPRESSIONS[number]
-    rgb = np.array(list(bytes.fromhex(iris)))
+    def ellipse(center, rx, ry, color):
+        x, y = center
+        draw.ellipse(pts([(x - rx, y - ry), (x + rx, y + ry)]), fill=color)
+
+    def pen(curve, color, thickness):
+        draw.line(
+            pts(smooth(curve, 7)),
+            fill=color,
+            width=round(size * thickness),
+            joint="curve",
+        )
+
+    _, look, shift, expression = PORTRAITS[number]
+    _, rise, fall, lift, iris_width = EYES[number]
     for side in (-1, 1):
-        u, vtop, vbottom = eye_contours(number, side)
+        u, upper, lower = eye_contours(number, side)
         t = np.linspace(0, 1, len(u))
         wink = number == 7 and side == 1
-        top = np.column_stack((u, vtop))
-        bottom = np.column_stack((u, vbottom))
+        top = np.column_stack((u, upper))
+        bottom = np.column_stack((u, lower))
         if not wink:
-            aperture = Image.new("L", im.size)
-            ImageDraw.Draw(aperture).polygon(
-                pts(np.vstack((top, bottom[::-1]))), fill=255
+            cx = 0.5 + side * 0.184 + look
+            cy = 0.520 + shift - (rise - fall) * 0.5
+            iris_height = 0.084 if number == 7 else 0.073 + 0.27 * (rise - 0.052)
+            # Calculate the optical detail only inside the local eye rectangle.
+            x0, x1 = int(u.min() * size) - 2, int(u.max() * size) + 3
+            y0, y1 = int(upper.min() * size) - 2, int(lower.max() * size) + 3
+            pix = iris_enamel(
+                number,
+                iris,
+                (xx[:, x0:x1] - cx) / iris_width,
+                (yy[y0:y1] - cy) / iris_height,
             )
-            cx = 0.5 + side * 0.198 + gaze_x
-            cy = 0.507 + gaze_y
-            irx = (xx - cx) / (0.084 * scale)
-            iry = (yy - cy) / (0.085 * opening)
-            r = np.hypot(irx, iry)
-            theta = np.arctan2(iry, irx)
-            # Soft upper-lid shadow cools the white; no solid black outline around the eye.
-            sclera = np.empty((*xx.shape, 3))
-            shade = np.clip((0.55 - yy) * opening / 0.11, 0, 1)
-            for i, (bright, dark) in enumerate(zip((255, 249, 248), (213, 202, 218))):
-                sclera[:, :, i] = bright + (dark - bright) * shade
-            tone = np.clip((iry + 1) * 0.50, 0, 1)
-            lower_light = np.exp(-(((iry - 0.54) / 0.53) ** 2) - (irx / 0.86) ** 2)
-            fiber = (
-                0.6 * np.sin(28 * theta + 0.65 * np.sin(8 * theta))
-                + 0.4 * np.sin(47 * theta + 3.5 * r)
-            ) * np.clip((r - 0.39) / 0.54, 0, 1)
-            middle = rgb * 1.00 + np.array((3, 4, 8))
-            top_tone = rgb * 0.27 + np.array((19, 12, 31))
-            bottom_tone = rgb * 0.59 + np.array((100, 103, 103))
-            pigment = top_tone[None, None, :] + (middle - top_tone) * tone[..., None]
-            pigment += (bottom_tone - middle) * lower_light[..., None]
-            # Paint the reflected lower arc inside the limbic ring. The pearly
-            # crescent follows the iris, even in the sideways gaze and half-lids.
-            arc = np.exp(-(((r - 0.69) / 0.115) ** 2)) * np.clip(iry * 1.75, 0, 1)
-            pigment += arc[..., None] * np.array((43, 57, 68))
-            pigment += fiber[..., None] * 15
-            limbal = np.clip((r - 0.82) / 0.16, 0, 1)[..., None]
-            pigment = pigment * (1 - 0.71 * limbal) + top_tone * 0.71 * limbal
-            pupil = np.hypot(irx / 0.36, (iry + 0.115) / 0.57)
-            pupil_weight = np.clip((1 - pupil) * 14, 0, 1)[..., None]
-            pigment = (
-                pigment * (1 - pupil_weight)
-                + (0.21 * rgb + [21, 13, 28]) * pupil_weight
-            )
-            colors = np.where((r < 1)[..., None], pigment, sclera)
-            # Pinpricks and broad reflected key follow a single consistent light source.
-            eye = Image.fromarray(np.clip(colors, 0, 255).astype(np.uint8))
-            ed = ImageDraw.Draw(eye)
-
-            def spot(x, y, rx, ry, color, target=ed, origin=(cx, cy)):
-                cx, cy = origin
-                target.ellipse(
-                    pts([(cx + x - rx, cy + y - ry), (cx + x + rx, cy + y + ry)]),
-                    fill=color,
-                )
-
-            spot(-0.028, -0.031 * opening, 0.017, 0.014 * opening, "#fffcf9")
-            spot(-0.046, -0.012 * opening, 0.005, 0.004 * opening, "#f7fafb")
-            spot(0.037, 0.028 * opening, 0.009, 0.006 * opening, "#fff1df")
-            spot(0.018, 0.043 * opening, 0.004, 0.003 * opening, "#fff7e8")
+            eye = Image.fromarray(np.rint(np.clip(pix, 0, 255)).astype(np.uint8))
+            aperture = Image.new("L", eye.size)
+            mask = [(x - x0, y - y0) for x, y in pts(np.vstack((top, bottom[::-1])))]
+            ImageDraw.Draw(aperture).polygon(mask, fill=255)
+            im.paste(eye, (x0, y0), aperture)
             if number == 9:
-                for angle in np.arange(5) * 2 * pi / 5:
-                    spot(
-                        0.01 * np.cos(angle),
-                        0.01 * np.sin(angle),
-                        0.0065,
-                        0.0065,
-                        "#ffe9bd",
+                # Plum blossoms in Hu Tao's pupils.
+                for a in np.arange(5) * 2 * pi / 5:
+                    ellipse(
+                        (cx + 0.012 * np.sin(a), cy - 0.012 * np.cos(a)),
+                        0.0078,
+                        0.007,
+                        "#fff1bc",
                     )
-            im.paste(eye, mask=aperture)
-            lower_weight = 0.001 + 0.0035 * t
+                ellipse((cx, cy), 0.006, 0.005, "#fff9dd")
+            glint = 0.77 if number in (10, 14, 16) else 1.0
+            ellipse(
+                (cx - 0.033, cy - rise * 0.47), 0.017 * glint, 0.013 * glint, "#fffeff"
+            )
+            ellipse((cx - 0.052, cy - rise * 0.14), 0.0045, 0.0038, "#fff8fb")
+            ellipse((cx + 0.038, cy + fall * 0.51), 0.008, 0.006, "#fff7db")
+            ellipse((cx + 0.021, cy + fall * 0.72), 0.0045, 0.003, "#fff9ed")
+            if number in (1, 7, 15, 17):
+                # An off-centre four-point sparkle stays clear of the pupil.
+                origin = [cx + 0.047, cy - 0.006]
+                star = np.array(
+                    [
+                        [0, -15],
+                        [3, -3],
+                        [13, 0],
+                        [3, 3],
+                        [0, 15],
+                        [-3, 3],
+                        [-13, 0],
+                        [-3, -3],
+                    ]
+                )
+                draw.polygon(pts(origin + star * 0.001), fill="#fff7f2")
+            edge = np.column_stack((u, lower + (0.0015 + 0.0036 * t)))
+            draw.polygon(pts(np.vstack((bottom[5:], edge[5:][::-1]))), fill="#a76566")
+            pen(bottom[-13:], "#6c4153", 0.0024)
+        weight = 0.001 + 0.012 * np.sin(pi * t) ** 0.64 + 0.007 * t**2
+        lash_color = "#" + mix("26172e", hair, 0.115)
+        inside = np.column_stack((u, upper + weight * 0.22))
+        outside = np.column_stack((u, upper - weight))
+        wing = (u[-1] + side * 0.026, upper[-1] - 0.021)
+        draw.polygon(pts(np.vstack((inside, wing, outside[::-1]))), fill=lash_color)
+        for i, length in lashes(number):
+            start = top[i] - [0, 0.004]
+            tip = start + [side * 0.020, -length]
             draw.polygon(
                 pts(
-                    np.vstack(
-                        (
-                            bottom[3:-2],
-                            np.column_stack(
-                                (u[3:-2], vbottom[3:-2] + lower_weight[3:-2])
-                            )[::-1],
-                        )
-                    )
-                ),
-                fill="#ab787c",
-            )
-        lash_weight = 0.002 + 0.016 * np.sin(pi * t) ** 0.73 + 0.010 * t**2
-        lash_base = np.column_stack((u, vtop - 0.001 + lash_weight * 0.19))
-        wing = (
-            u[-1] + side * 0.019,
-            vtop[-1] - 0.027 if not wink else vtop[-1] - 0.018,
-        )
-        lash_top = np.column_stack((u, vtop - lash_weight))
-        lash_color = mix("362034", hair, 0.18)
-        draw.polygon(
-            pts(np.vstack((lash_base, wing, lash_top[::-1]))), fill="#" + lash_color
-        )
-        for i in (23, 27, 30):
-            root = top[i]
-            end = root + [side * 0.014, -0.016 - (i - 24) * 0.001]
-            draw.polygon(
-                pts([root + [0, -0.003], end, root + [side * 0.016, -0.003]]),
-                fill="#" + lash_color,
-            )
-        crease = vtop - 0.029 - np.sin(t * pi) * 0.008
-        draw.line(
-            pts(np.column_stack((u[7:-3], crease[7:-3]))), fill="#d9b3ac", width=2
-        )
-        brow_mid = (
-            0.394
-            + tilt * 0.40 * (t - 0.5)
-            - 0.029 * np.sin(t * pi)
-            + (0.016 if wink else 0)
-        )
-        brow_u = 0.5 + side * (0.092 + 0.205 * t)
-        half = 0.0005 + 0.005 * np.sin(pi * t) ** 0.6
-        draw.polygon(
-            pts(
-                np.vstack(
-                    (
-                        np.column_stack((brow_u, brow_mid - half)),
-                        np.column_stack((brow_u, brow_mid + half))[::-1],
-                    )
-                )
-            ),
-            fill="#" + mix(hair, "664a51", 0.50),
-        )
-
-    # Two soft shadows on the alae leave the tip of the anime nose in light.
-    for side in (-1, 1):
-        draw.line(
-            pts([(0.5 + side * 0.013, 0.625), (0.5 + side * 0.021, 0.623)]),
-            fill="#d9a79e",
-            width=2,
-        )
-    if expression == "laugh":
-        wide = {1: 0.074, 7: 0.052}.get(number, 0.059)
-        high = 0.065 if number == 7 else 0.034
-        contour = smooth(
-            [
-                (0.5 - wide, 0.705),
-                (0.48, 0.708),
-                (0.524, 0.704),
-                (0.5 + wide, 0.696),
-                (0.5 + wide * 0.68, 0.716 + high * 0.53),
-                (0.511, 0.712 + high),
-                (0.485, 0.714 + high * 0.83),
-                (0.5 - wide * 0.76, 0.716 + high * 0.25),
-                (0.5 - wide, 0.705),
-            ],
-            5,
-        )
-        draw.polygon(pts(contour), fill="#945866")
-        draw.polygon(
-            pts(
-                smooth(
                     [
-                        (0.5 - wide * 0.58, 0.706),
-                        (0.507, 0.707),
-                        (0.5 + wide * 0.8, 0.7),
-                        (0.521, 0.710),
-                        (0.493, 0.712),
-                        (0.5 - wide * 0.58, 0.706),
-                    ],
-                    4,
-                )
-            ),
-            fill="#fff3e7",
+                        start,
+                        start + [side * 0.012, -length * 0.48],
+                        tip,
+                        start + [side * 0.011, 0],
+                    ]
+                ),
+                fill=lash_color,
+            )
+        crease = upper - 0.021 - np.sin(t * pi) * 0.006
+        pen(np.column_stack((u, crease))[8:-7], "#dfaba2", 0.002)
+        brow_mid = (
+            0.404 + lift * (0.5 - t) - 0.018 * np.sin(t * pi) + (0.01 if wink else 0)
         )
-        draw.ellipse(
-            pts(
-                [
-                    (0.5 - wide * 0.36, 0.712 + high * 0.56),
-                    (0.5 + wide * 0.37, 0.710 + high * 0.97),
-                ]
-            ),
-            fill="#e99a9a",
+        brow_u = 0.5 + side * (0.093 + 0.188 * t)
+        half = 0.0005 + 0.0048 * np.sin(pi * t) ** 0.68
+        brow = np.vstack(
+            (
+                np.column_stack((brow_u, brow_mid - half)),
+                np.column_stack((brow_u, brow_mid + half))[::-1],
+            )
         )
+        draw.polygon(pts(brow), fill="#" + mix(hair, "664a51", 0.63))
+        if number in (1, 5, 6, 7, 8, 9, 15, 17):
+            for i in range(3):
+                x = 0.5 + side * (0.235 + i * 0.021)
+                pen([(x, 0.601), (x - 0.009, 0.612)], "#ed9797", 0.0026)
+            ellipse((0.5 + side * 0.291, 0.594), 0.009, 0.0028, "#fff3e3")
+    ellipse((0.496, 0.615), 0.0065, 0.004, "#fff9e9")
+    if expression in ("laugh", "delight", "cheer"):
+        contour = smile_contour(expression)
+        draw.polygon(pts(contour), fill="#ac4a5c")
+        center = contour.mean(axis=0)
+        draw.polygon(pts(center + (contour - center) * [0.93, 0.92]), fill="#dc6675")
+        # Clip the tongue and the tooth edge into the painted aperture.
+        lip_mask = Image.new("L", im.size)
+        ImageDraw.Draw(lip_mask).polygon(
+            pts(center + (contour - center) * 0.88), fill=255
+        )
+        inside = im.copy()
+        smile = ImageDraw.Draw(inside)
+        left, top = contour.min(axis=0)
+        right, bottom = contour.max(axis=0)
+        smile.ellipse(
+            pts([(left, center[1] - 0.008), (right, bottom + 0.035)]), fill="#ff9999"
+        )
+        smile.ellipse(
+            pts([(0.478, center[1] - 0.003), (0.51, center[1] + 0.003)]), fill="#ffb1a8"
+        )
+        if expression == "laugh":
+            smile.ellipse(
+                pts([(left + 0.006, top - 0.010), (right - 0.005, top + 0.012)]),
+                fill="#fff9ef",
+            )
+        im.paste(inside, mask=lip_mask)
     elif expression == "parted":
-        draw.ellipse(pts([(0.483, 0.721), (0.507, 0.734)]), fill="#af8184")
+        ellipse((0.498, 0.705), 0.012, 0.009, "#a65b65")
+        ellipse((0.498, 0.709), 0.009, 0.004, "#ef9798")
     else:
-        rise = {"quiet": 0.001, "serene": 0.007, "smile": 0.014, "grin": 0.020}[
-            expression
+        arc = {
+            "quiet": 0.003,
+            "serene": 0.010,
+            "smile": 0.016,
+            "grin": 0.021,
+            "calm": 0.002,
+        }[expression]
+        width = {"calm": 0.041, "grin": 0.078, "smile": 0.063}.get(expression, 0.051)
+        mouth = [
+            (0.5 - width, 0.710 - arc * 0.7),
+            (0.483, 0.709),
+            (0.503, 0.711),
+            (0.529, 0.710 - arc * 0.35),
+            (0.5 + width, 0.710 - arc),
         ]
-        lip = smooth(
-            [
-                (0.437, 0.720 - rise * 0.65),
-                (0.477, 0.726),
-                (0.505, 0.724),
-                (0.532, 0.723 - rise * 0.4),
-                (0.563, 0.720 - rise),
-            ],
-            6,
-        )
-        draw.line(pts(lip), fill="#985f68", width=4 if expression == "quiet" else 5)
-    draw.line(
-        pts(smooth([(0.481, 0.752), (0.498, 0.755), (0.516, 0.75)], 4)),
-        fill="#ffe7da",
-        width=3,
-    )
-    im.resize((768, 768), Image.Resampling.LANCZOS).save(path)
+        pen(mouth, "#974f58", 0.004)
+        ellipse((0.5 + width, 0.710 - arc), 0.003, 0.0028, "#ab6a67")
+    ellipse((0.499, 0.781 if expression == "cheer" else 0.735), 0.013, 0.003, "#fff5e6")
+    im.resize((1024, 1024), Image.Resampling.LANCZOS).save(path)
+
+
+def smile_contour(expression):
+    """A rounded open mouth for the wink and a broader arc on the racing figures."""
+    wide, high = {
+        "cheer": (0.072, 0.100),
+        "laugh": (0.082, 0.063),
+        "delight": (0.062, 0.053),
+    }[expression]
+    theta = np.linspace(0, 2 * pi, 64, endpoint=False)
+    y = np.sin(theta)
+    x = np.cos(theta) * wide * (1 - 0.16 * y)
+    top = 0.668 if expression == "cheer" else 0.678
+    if expression != "cheer":
+        y = np.where(y < 0, 0.24 * y - 0.76, 1.76 * y - 0.76)
+    return np.column_stack((0.5 + x, top + high * (0.5 + 0.5 * y)))
 
 
 def sculpt_portrait(f):
@@ -308,12 +342,12 @@ def sculpt_portrait(f):
     # At the jaw, move the underside back into the throat while the front chin stays projected.
     profile = smooth(
         [
-            (-0.299, 0.004, 0.008, 0.135),
-            (-0.296, 0.039, 0.047, 0.120),
-            (-0.282, 0.093, 0.104, 0.084),
-            (-0.248, 0.153, 0.158, 0.056),
-            (-0.187, 0.222, 0.197, 0.034),
-            (-0.112, 0.266, 0.228, 0.020),
+            (-0.296, 0.003, 0.007, 0.153),
+            (-0.292, 0.034, 0.044, 0.136),
+            (-0.279, 0.079, 0.094, 0.104),
+            (-0.249, 0.134, 0.157, 0.064),
+            (-0.187, 0.217, 0.201, 0.035),
+            (-0.112, 0.262, 0.228, 0.020),
             (-0.012, 0.284, 0.248, 0.008),
             (0.092, 0.294, 0.257, -0.004),
             (0.175, 0.296, 0.251, -0.014),
@@ -324,15 +358,16 @@ def sculpt_portrait(f):
         ],
         14,
     )
-    profile[:, 1] *= 1 + (0.008 + 0.054 * youth) * np.exp(
-        -(((profile[:, 0] + 0.14) / 0.12) ** 2)
+    profile[:, 1] *= 1 + (-0.023 + 0.087 * youth) * np.exp(
+        -(((profile[:, 0] + 0.16) / 0.096) ** 2)
     )
     # Keep the neck joint inside the jaw while varying the visible cheek line.
     profile[:, 0] += 0.016 * youth * np.exp(-(((profile[:, 0] + 0.29) / 0.11) ** 2))
 
     def surface_z(x, h, cosine):
         rz, offset = [np.interp(h, profile[:, 0], profile[:, i]) for i in (2, 3)]
-        base = 0.012 + offset + rz * np.sign(cosine) * abs(cosine) ** 0.80
+        flat = 0.77 - 0.16 * np.exp(-(((h + 0.044) / 0.125) ** 2))
+        base = 0.012 + offset + rz * np.sign(cosine) * abs(cosine) ** flat
 
         def bump(cx, cy, wx, wy):
             return np.exp(-(((abs(x) - cx) / wx) ** 2) - ((h - cy) / wy) ** 2)
@@ -340,15 +375,14 @@ def sculpt_portrait(f):
         # A shallow socket above a full malar plane gives the eyes a supporting cheek,
         # while the nasal bridge and short columella define a readable lateral profile.
         relief = (
-            0.010 * bump(0.139, -0.087, 0.081, 0.071)
-            - 0.009 * bump(0.128, 0.004, 0.067, 0.056)
-            + 0.006 * bump(0.133, 0.061, 0.075, 0.043)
-            + (0.017 - 0.004 * youth) * bump(0, -0.035, 0.032, 0.081)
-            + (0.017 - 0.005 * youth) * bump(0, -0.079, 0.023, 0.026)
-            + 0.003 * bump(0.019, -0.090, 0.014, 0.013)
-            + 0.010 * bump(0, -0.155, 0.059, 0.034)
-            + 0.004 * bump(0, -0.179, 0.042, 0.015)
-            + 0.006 * bump(0, -0.228, 0.081, 0.046)
+            0.008 * bump(0.150, -0.101, 0.105, 0.061)
+            - 0.004 * bump(0.127, 0.001, 0.080, 0.048)
+            + 0.003 * bump(0.129, 0.061, 0.086, 0.042)
+            + (0.009 - 0.003 * youth) * bump(0, -0.035, 0.041, 0.077)
+            + (0.011 - 0.004 * youth) * bump(0, -0.080, 0.026, 0.031)
+            + 0.006 * bump(0, -0.146, 0.069, 0.036)
+            + 0.002 * bump(0, -0.178, 0.053, 0.015)
+            + 0.004 * bump(0, -0.221, 0.072, 0.041)
         )
         return base + np.maximum(0, cosine) ** 4 * relief
 
@@ -361,9 +395,10 @@ def sculpt_portrait(f):
             np.broadcast_arrays(x, Y + h, surface_z(x, h, facing) + depth), axis=-1
         )
 
-    a = np.linspace(0, 2 * pi, 88, endpoint=False)
-    # Concentrate rings around the round undercut of the chin and the crown.
-    fraction = (1 - np.cos(np.linspace(0, pi, 86))) * 0.5
+    # Put the finer loops on the facial planes and spend fewer on the covered scalp.
+    azimuth = np.linspace(0, 2 * pi, 112, endpoint=False)
+    a = azimuth - 0.42 * np.sin(azimuth)
+    fraction = (1 - np.cos(np.linspace(0, pi, 91))) * 0.5
     heights = profile[0, 0] + fraction * (profile[-1, 0] - profile[0, 0])
     radii = np.interp(heights, profile[:, 0], profile[:, 1])
     x = radii[:, None] * np.sin(a)
@@ -390,10 +425,10 @@ def sculpt_portrait(f):
         "Satin porcelain skin and painted features",
         "ffffff",
         texture=path,
-        roughness=0.71,
+        roughness=0.79,
     )
     glazed = f.model.material(
-        "Glazed painted eyes", "ffffff", texture=path, roughness=0.34
+        "Glazed painted eyes", "ffffff", texture=path, roughness=0.41
     )
     f.surface("Portrait_face", face, rings, uv=uv)
     # Close the two poles explicitly. These caps stay visible in low, upward views.
@@ -414,7 +449,7 @@ def sculpt_portrait(f):
             rows, tex = [], []
             for across in np.linspace(0, 1, 12):
                 v = lower * (1 - across) + upper * across
-                belly = 0.0105 * np.sin(pi * t) ** 0.68 * np.sin(pi * across) ** 0.74
+                belly = 0.006 * np.sin(pi * t) ** 0.72 * np.sin(pi * across) ** 0.8
                 rows.append(projected(u, v, 0.0017 + belly))
                 tex.append(np.column_stack((u, v)))
             f.surface(
@@ -425,16 +460,45 @@ def sculpt_portrait(f):
                 closed=False,
                 reverse=side < 0,
             )
-        line = projected(u, upper - 0.003, 0.002)
+        line = projected(u, upper - 0.004, 0.0028)
+        liner = mix("241329", f.hair, 0.075)
         f.stroke(
             "Sculpted upper eyelids",
-            mix("443040", f.hair, 0.16),
+            liner,
             line,
             0.0007 + 0.0025 * np.sin(pi * t) ** 0.6,
             0.00065 + 0.0018 * np.sin(pi * t) ** 0.6,
-            n=7,
+            n=10,
             steps=1,
             ref=(0, 1, 0),
+        )
+        for i, span in lashes(f.num):
+            x0, y0 = u[i], upper[i]
+            tip = projected(x0 + side * span, y0 - span * 1.06, 0.009)
+            mid = projected(x0 + side * span * 0.71, y0 - span * 0.52, 0.006)
+            f.stroke(
+                "Lacquered lash tips",
+                liner,
+                [line[i], mid, tip],
+                [0.0025, 0.0019, 0.0001],
+                [0.0014, 0.0011, 0.0001],
+                ref=(0, 1, 0),
+                n=7,
+                steps=4,
+            )
+    expression = PORTRAITS[f.num][-1]
+    if expression in ("laugh", "cheer", "delight"):
+        mouth = smile_contour(expression)
+        line = projected(*mouth.T, 0.0007)
+        f.stroke(
+            "Smiling lip edge",
+            "c86672",
+            np.vstack((line, line[0])),
+            0.00083,
+            0.00052,
+            n=8,
+            steps=1,
+            ref=(0, 0, 1),
         )
     # A continuous tapered neck, flaring down towards the collarbones.
     f.loft(

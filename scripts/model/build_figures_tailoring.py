@@ -3,6 +3,7 @@
 from math import cos, pi, sin
 
 import numpy as np
+from build_figures_angel_costume import sailor_outfit
 from build_figures_shapes import mix, unit
 from PIL import Image, ImageDraw
 
@@ -429,84 +430,6 @@ def balloon_sleeves(f, color, rough_metal=0):
             )
 
 
-def sailor_glamour(f):
-    clear_groups(
-        f,
-        (
-            "Bodice",
-            "Buttons",
-            "Front piping",
-            "Standing collar",
-            "Waistband",
-            "Sailor collar",
-            "Pearlescent sailor bow",
-        ),
-    )
-    jacket_body(
-        f,
-        "Pearl sailor blouse",
-        "89c0de",
-        [
-            (1.53, 0.298, 0.202),
-            (1.62, 0.272, 0.190),
-            (1.77, 0.225, 0.17),
-            (1.96, 0.218, 0.173),
-            (2.12, 0.268, 0.192),
-            (2.25, 0.257, 0.151),
-            (2.30, 0.145, 0.109),
-        ],
-        0.016,
-        0.28,
-        shift=0.040,
-    )
-    balloon_sleeves(f, "a3d5e7", 0.26)
-    skirt = hem_skirt(f, 0.405, 0.409, "91c6df", flare=0.06, metallic=0.23)
-    for at, c in [(-3, "d2e8ed"), (-6, "657c91")]:
-        track_on_hem(f, "Sailor stripe", skirt, at, c, 0.006)
-    # The sailor flap overlaps at the bust and lies square across the back.
-    for s in (-1, 1):
-        grid = []
-        for t in np.linspace(0, 1, 17):
-            p = (s * (0.10 + 0.04 * t), 2.32 - 0.22 * t, 0.085 + 0.122 * t)
-            q = (s * (0.287 - 0.19 * t), 2.24 - 0.18 * t, 0.033 + 0.163 * t)
-            grid.append(
-                [
-                    np.array(p) * (1 - u)
-                    + np.array(q) * u
-                    + [0, 0.008 * sin(pi * u), 0.006]
-                    for u in np.linspace(0, 1, 11)
-                ]
-            )
-        dress_panel(
-            f, "Sailor collar front", grid, "d8e5ee", "6c94af", "7ba0bc", (0, 0, 1)
-        )
-    f.panel(
-        "Square sailor collar",
-        "c9dfea",
-        [
-            (-0.25, 2.27, -0.09),
-            (0.25, 2.27, -0.09),
-            (0.21, 2.05, -0.18),
-            (-0.21, 2.05, -0.18),
-        ],
-        0.009,
-    )
-    f.bow("Champagne satin bow", (0.012, 2.107, 0.213), 0.20, "dac79d")
-    f.stroke(
-        "Blouse overlap",
-        "b3a2b2",
-        [
-            (0.016, 2.09, 0.207),
-            (-0.018, 1.90, 0.179),
-            (-0.045, 1.68, 0.202),
-            (-0.13, 1.55, 0.195),
-        ],
-        0.009,
-        n=7,
-    )
-    f.gem("Sailor pendant", (-0.035, 1.72, 0.207), 0.034, "e6c282")
-
-
 def spring(f):
     clear_groups(
         f,
@@ -586,6 +509,58 @@ def spring(f):
         )
 
 
+def seated_witch_skirt(f):
+    """Carry the waist forward over the knees, then let the side panels fall over the broom."""
+    clear_groups(f, ("Pleated skirt", "Bound skirt edge"))
+    a = np.linspace(-pi, pi, 168, endpoint=False)
+    near = np.cos(a)
+    across = np.sin(a)
+    front = np.clip((near - 0.16) / 0.69, 0, 1)
+    front = front**2 * (3 - 2 * front)
+    rows = []
+    for t in np.linspace(0, 1, 31):
+        phase = 10 * a + 0.82 * t + 0.32 * np.sin(3 * a)
+        pleat = 0.025 * np.cos(phase) + 0.008 * np.cos(2 * phase - 0.7)
+        drape = t**1.35 * pleat
+        # The two thigh crests form a shallow saddle, gathered toward the waist.
+        ridge = np.exp(-(((np.abs(across) - 0.36) / 0.23) ** 2))
+        x = (0.213 + 0.269 * t + drape) * across + 0.044 * t
+        z = (0.161 + 0.396 * t + drape) * near + 0.107 * t + 0.049 * t * across**2
+        y = (
+            1.768
+            - 0.068 * t
+            - (0.384 * (1 - front) + 0.056 * front) * t**2.4
+            + (0.034 * ridge + 0.016 * np.cos(phase + 0.4)) * front * t**1.4
+            + 0.022 * t**3 * np.sin(5 * a + 0.6)
+        )
+        # The hem rolls over the kneecaps before dropping toward the shins.
+        z += (0.153 - 0.063 * across + 0.078 * ridge) * front * t**1.4
+        y += front * (0.021 * t**3 - 0.143 * t**13)
+        rows.append(np.stack((x, y, z), axis=-1))
+    outer = np.asarray(rows)
+    velvet = f.model.material("Mulberry wool", "41384e", 0.06, 0.50, double=True)
+    f.surface("Witch lap drape", velvet, outer, reverse=True)
+    # A narrow double welt wraps round the front opening and the dropping coat tails.
+    for i, c, w in [(-1, "93788d", 0.006), (-3, "6e596e", 0.003)]:
+        curve = outer[i]
+        f.stroke(
+            "Mulberry skirt welts", c, np.vstack((curve, curve[0])), w, n=6, steps=1
+        )
+    frill = []
+    for u in np.linspace(0, 1, 7):
+        wave = np.sin(31 * a + 0.50 * u)
+        lace = outer[-1] * [0.972, 1, 0.966]
+        lace[:, 0] += (0.012 * wave + 0.015) * u * across
+        lace[:, 1] -= 0.006 + u * (0.031 + 0.007 * np.cos(31 * a))
+        lace[:, 2] += (0.014 * wave + 0.020) * u * near
+        frill.append(lace)
+    lining = f.model.material(
+        "Witch scalloped petticoat", "e4d5d4", 0.05, 0.63, double=True
+    )
+    f.surface("Scalloped underskirt", lining, frill, reverse=True)
+    f.surface("Turned wool hem", velvet, [outer[-1], frill[0]], reverse=True)
+
+
 def uniform(f):
     n = f.num
     if n == 5:
@@ -630,8 +605,7 @@ def uniform(f):
             n=7,
         )
     if n == 8:
-        skirt = hem_skirt(f, 0.33, 0.407, "443a46", flare=-0.016)
-        track_on_hem(f, "Mulberry skirt hem", skirt, -3, "725363", 0.009)
+        seated_witch_skirt(f)
     if n == 13:
         skirt = hem_skirt(f, 0.43, 0.343, "625563", flare=-0.053, pleats=12)
         track_on_hem(f, "Tunic woven hem", skirt, -4, "cbb180", 0.009)
@@ -684,7 +658,7 @@ def uniform(f):
                     n=6,
                 )
     if n == 7:
-        sailor_glamour(f)
+        sailor_outfit(f)
     if n == 17:
         spring(f)
 

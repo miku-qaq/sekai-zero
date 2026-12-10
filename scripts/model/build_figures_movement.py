@@ -14,7 +14,7 @@ POSES = {
     4: (-15, 18, 7, 6, -16),
     5: (-7, -11, 4, 7, 9),
     6: (-7, -18, -7, 11, 20),
-    7: (7, -12, 2, -9, 10),
+    7: (7, -12, 2, -14, 10),
     8: (6, 14, -3, -7, -15),
     9: (-8, -14, 7, 9, 17),
     10: (4, 19, -3, 2, -14),
@@ -63,6 +63,10 @@ def pose(f):
         "Portrait_face",
         "Convex painted eyes",
         "Sculpted upper eyelids",
+        "Lacquered lash tips",
+        "Smiling lip edge",
+        "Enamel bow barrettes",
+        "Polished barrette rims",
         "Hat talisman",
         "Cherry charms",
         "Carved ear helix",
@@ -112,6 +116,8 @@ def pose(f):
         "pastel fan",
         "cheek curls",
         "hair ornaments",
+        "gathered sections",
+        "kimono tresses",
     )
     hand_props = (
         "flagstaff",
@@ -134,14 +140,23 @@ def pose(f):
 
     # The lower locks of a long hairstyle respond to the shoulder more than
     # the face. Use analytic tangents for the blended portion of the neck.
-    def field(a, origin, rotation, low, high):
+    def field(a, origin, rotation, low, high, *, around_head=False):
         v = a[:, :3] - origin
         diff = v @ (rotation - np.eye(3)).T
-        w = np.clip((a[:, 1] - low) / (high - low), 0, 1)
+        if around_head:
+            # A long pigtail can travel horizontally for most of its length.
+            # Let go of the pose gradually as it leaves the head in any direction.
+            radial = a[:, :3] - [0, 2.846, -0.08]
+            weight = high - np.linalg.norm(radial, axis=1)
+            direction = -unit(radial)
+        else:
+            weight = a[:, 1] - low
+            direction = np.array([0, 1, 0])
+        w = np.clip(weight / (high - low), 0, 1)
         slope = 6 * w * (1 - w) / (high - low)
         w = (w * w * (3 - 2 * w))[:, None]
         jac = np.eye(3) + w[:, :, None] * (rotation - np.eye(3))
-        jac[:, :, 1] += slope[:, None] * diff
+        jac += diff[:, :, None] * (slope[:, None] * direction)[:, None, :]
         a[:, :3] += w * diff
         # Cross products of tangent columns give the cofactor matrix for normals.
         a[:, 3:6] = unit(
@@ -165,6 +180,7 @@ def pose(f):
                 or "vinyl" in name.lower()
             ):
                 continue
+            flowing = name not in cranium and any(k in name.lower() for k in loose)
             if name in cranium or (
                 name in ("Flower petals", "Flower centres")
                 and f.num in (9, 17)
@@ -172,9 +188,15 @@ def pose(f):
             ):
                 a[:, :3] = (a[:, :3] - neck) @ head.T + neck
                 a[:, 3:6] = a[:, 3:6] @ head.T
-            elif name == "Neck" or any(k in name.lower() for k in loose):
+            elif flowing:
+                field(a, neck, head, 0.37, 1.66, around_head=True)
+            elif name == "Neck":
                 field(a, neck, head, 2.24, 2.58)
-            if a[:, 1].min() < 1.71 and not any(k in name.lower() for k in hand_props):
+            if flowing:
+                field(a, waist, body, 0.48, 2.63)
+            elif a[:, 1].min() < 1.71 and not any(
+                k in name.lower() for k in hand_props
+            ):
                 field(a, waist, body, 1.22, 1.71)
             else:
                 a[:, :3] = (a[:, :3] - waist) @ body.T + waist

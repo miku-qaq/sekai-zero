@@ -11,16 +11,18 @@ from build_figures_shapes import mix, smooth, unit
 TAIL_CURVES = {
     1: [
         (0.27, 2.98, -0.12),
-        (0.52, 2.81, -0.10),
-        (0.93, 2.59, -0.23),
-        (1.27, 2.40, -0.27),
-        (1.46, 2.14, -0.17),
-        (1.43, 1.90, 0.04),
-        (1.20, 1.63, 0.15),
-        (0.99, 1.30, 0.23),
-        (0.99, 0.94, 0.15),
-        (1.13, 0.75, -0.02),
-        (1.20, 0.86, -0.09),
+        (0.57, 2.829, -0.22),
+        (0.96, 2.633, -0.278),
+        (1.25, 2.457, -0.263),
+        (1.414, 2.271, -0.193),
+        (1.433, 2.063, -0.094),
+        (1.341, 1.865, -0.002),
+        (1.162, 1.619, 0.095),
+        (1.051, 1.328, 0.185),
+        (1.061, 1.077, 0.254),
+        (1.173, 0.948, 0.286),
+        (1.276, 0.956, 0.264),
+        (1.316, 1.020, 0.207),
     ],
     2: [
         (0.26, 2.99, -0.12),
@@ -37,16 +39,19 @@ TAIL_CURVES = {
         (0.66, 1.08, 0.26),
     ],
     15: [
-        (0.28, 3.04, -0.10),
-        (0.50, 3.14, -0.14),
-        (0.82, 2.88, -0.26),
-        (1.06, 2.52, -0.36),
-        (1.32, 2.10, -0.32),
-        (1.53, 1.75, -0.13),
-        (1.49, 1.43, 0.07),
-        (1.26, 1.21, 0.21),
-        (0.98, 1.16, 0.25),
-        (0.85, 1.27, 0.17),
+        (0.274, 2.998, -0.093),
+        (0.412, 3.058, -0.146),
+        (0.595, 2.999, -0.221),
+        (0.845, 2.823, -0.348),
+        (1.084, 2.571, -0.460),
+        (1.318, 2.260, -0.451),
+        (1.490, 1.898, -0.318),
+        (1.531, 1.586, -0.112),
+        (1.448, 1.361, 0.076),
+        (1.285, 1.207, 0.165),
+        (1.095, 1.143, 0.183),
+        (0.947, 1.162, 0.149),
+        (0.840, 1.238, 0.126),
     ],
     17: [
         (0.24, 2.96, -0.15),
@@ -75,9 +80,9 @@ def tied_hair(f):
         t = np.linspace(0, 1, len(p))
         p[:, 0] *= side
         if side == -1:
-            p[:, 0] += (0.07 + 0.13 * np.sin(2.3 * pi * t)) * t
-            p[:, 1] += 0.21 * np.sin(t * pi * 1.42)
-            p[:, 2] += 0.22 * np.sin(t * pi * 1.50)
+            p[:, 0] += (0.05 + 0.084 * np.sin(2.3 * pi * t)) * t
+            p[:, 1] += (0.10 if n in (1, 15) else 0.19) * np.sin(t * pi * 1.42)
+            p[:, 2] += 0.15 * np.sin(t * pi * 1.50)
         if n == 17 and side == -1:
             # The left tail unfurls over the handbag, the other curls up behind the legs.
             p[-6:] = [
@@ -88,13 +93,11 @@ def tied_hair(f):
                 (-0.93, 0.58, 0.32),
                 (-0.83, 0.67, 0.35),
             ]
-        if n == 1 and side == 1:
-            p[-4:] = [
-                (1.22, 1.41, 0.14),
-                (1.06, 1.09, 0.25),
-                (0.99, 0.90, 0.32),
-                (1.05, 0.79, 0.35),
-            ]
+        if n == 1:
+            p[:, 1] -= 0.35 * t**1.65
+            p[:, 0] -= 0.11 * side * t
+            p[2:7, 0] -= side * np.array([0.005, 0.095, 0.092, 0.043, 0.021])
+            p[2:7, 1] -= np.array([0.054, 0.113, 0.085, 0.036, 0.007])
         cluster(
             f,
             "Parted twin-tail sweep",
@@ -142,21 +145,23 @@ def tied_hair(f):
                     roll=side * 0.72,
                     camber=0.39,
                 )
-        # A narrower outer lock departs early and curls across the broad tail
-        # again near the bottom. 2023 has spare long, fine bow-like extensions.
-        p[:, :] = p + np.column_stack(
-            (
-                side * 0.21 * np.sin(pi * t * 1.6),
-                0.12 * np.sin(2 * pi * t),
-                -0.24 * np.sin(pi * t),
+        # Float a bowed strand over the main sweep. The fine return at the
+        # bottom is swept past the last lock instead of turning back through it.
+        for strand in (-1, 1):
+            fly = p.copy()
+            amplitude = np.sin(t * (1.40 + 0.06 * strand) * pi)
+            fly[:, 0] += side * strand * (0.135 * amplitude + 0.065 * t)
+            fly[:, 1] += strand * (0.084 * np.sin(2 * pi * t) + 0.056 * t)
+            fly[:, 2] -= strand * (0.21 * np.sin(pi * t) + 0.142 * t)
+            if n in (1, 2):
+                # Keep the forward arc behind the hand supporting the umbrella.
+                fly[:, 2] -= 0.31 * np.sin(t * pi) * (1 - strand) * 0.5
+            fly[-4:, 0] += side * strand * np.array([0.025, 0.035, 0.003, -0.069])
+            fly[-4:, 1] -= np.array([0.02, 0.064, 0.135, 0.171]) * (0.87 + strand * 0.4)
+            widths = np.interp(
+                t, [0, 0.19, 0.56, 0.79, 1], [0.009, 0.022, 0.027, 0.014, 0.0007]
             )
-        )
-        p[-3:, 0] += side * np.array([0.10, 0.24, 0.20])
-        p[-3:, 1] += [-0.04, -0.15, -0.02]
-        widths = np.interp(
-            t, [0, 0.19, 0.56, 0.79, 1], [0.014, 0.029, 0.041, 0.024, 0.0015]
-        )
-        ribbon(f, "Separated flyaway", mat, p, widths, roll=-side * 0.75)
+            ribbon(f, "Separated flyaway", mat, fly, widths, roll=side * strand * 0.64)
         root = np.array(TAIL_CURVES[n][0])
         root[0] *= side
         f.orb(
@@ -187,10 +192,10 @@ def dancing_tresses(f):
             [
                 (-0.27, 2.97, -0.12),
                 (-0.53, 2.79, -0.16),
-                (-0.67, 2.42, -0.32),
-                (-0.46, 2.25, -0.50),
-                (0.13, 2.18, -0.57),
-                (0.78, 2.13, -0.48),
+                (-0.687, 2.355, -0.243),
+                (-0.510, 2.025, -0.367),
+                (0.035, 1.900, -0.369),
+                (0.766, 1.932, -0.301),
                 (1.31, 2.20, -0.31),
                 (1.55, 2.43, -0.19),
                 (1.37, 2.59, -0.13),
@@ -198,8 +203,8 @@ def dancing_tresses(f):
             [
                 (0.27, 2.96, -0.11),
                 (0.38, 2.72, -0.20),
-                (0.44, 2.46, -0.37),
-                (0.84, 2.24, -0.37),
+                (0.479, 2.481, -0.308),
+                (0.834, 2.287, -0.264),
                 (1.24, 2.08, -0.15),
                 (1.49, 2.04, 0.10),
                 (1.61, 2.18, 0.26),
@@ -210,14 +215,13 @@ def dancing_tresses(f):
         for side, p in zip((-1, 1), paths):
             # The streams pass before the tilted paper parasol, not through its disk.
             p = np.array(p)
-            p[:, 2] += np.sin(np.linspace(0, 1, len(p)) * pi) * 0.35
             cluster(
                 f,
                 "Wind-tossed kimono tresses",
                 mat,
                 p,
-                0.163,
-                fan=0.28,
+                0.121,
+                fan=0.160,
                 roll=0.86 * side,
                 hand=side,
             )
@@ -292,39 +296,6 @@ def dancing_tresses(f):
         f.orb("Gold hair clasp", "bda16c", points[0], (0.084, 0.098, 0.090), metal=0.47)
 
 
-def candy(f):
-    for s in (-1, 1):
-        for j, (root, color) in enumerate((("eb9cca", "f5b8d7"), ("71cddd", "a1e7ef"))):
-            mat = hair_finish(f, color, root=root)
-            t = np.linspace(0, 1, 31)
-            a = (4.6 * t + 0.70 * j + 0.15 * s) * pi
-            r = (0.090 + 0.33 * np.sin(0.55 * pi * t)) * np.minimum(1, t / 0.075)
-            path = np.stack(
-                (
-                    s * (0.25 + 0.78 * t + r * np.sin(a)),
-                    3.02
-                    - 2.61 * t
-                    + 0.28 * np.sin(pi * np.minimum(1, t / 0.13))
-                    + 0.08 * np.sin(2 * pi * t + j),
-                    -0.13 + r * np.cos(a),
-                ),
-                axis=-1,
-            )
-            widths = np.interp(
-                t, [0, 0.15, 0.55, 0.80, 1], [0.03, 0.084, 0.089, 0.074, 0.009]
-            )
-            ribbon(
-                f,
-                "Spun candy ribbon",
-                mat,
-                path,
-                widths,
-                roll=s * (0.9 + 0.3 * j),
-                camber=0.28,
-                steps=3,
-            )
-
-
 # End, lateral drift, depth and tip dyes for unbound coats of hair. Position-
 # dependent curl leaves clear gaps, with a joined core only close to the scalp.
 LOOSE = {
@@ -391,6 +362,22 @@ def loose(f):
                     0.05 + 0.19 * z + 0.14 * w,
                 ),
             ]
+        # Give the raised forearm and sleeve a relief channel in the nape.
+        # Use an arc across neighbouring locks to keep the back continuous.
+        hand_side, clearance = {
+            4: (1, 0.39),
+            5: (-1, 0.18),
+            8: (1, 0.31),
+            11: (1, 0.10),
+            12: (-1, 0.29),
+        }[n]
+        p = np.array(p)
+        spread = np.clip(0.36 + hand_side * x, 0, 1)
+        p[:, 2] -= clearance * spread * np.array([0.0, 0.62, 1, 1, 0.67, 0.28, 0.12])
+        if n == 4:
+            # Tuck the roots beneath the arm reaching across the crown.
+            p[:3, 0] -= spread * np.array([0.151, 0.131, 0.078])
+            p[:2, 2] -= spread * np.array([0.147, 0.070])
         widths = [0.025, 0.071, 0.095, 0.108, 0.077, 0.040, 0.0015]
         if n == 11:
             widths = [0.029, 0.07, 0.099, 0.11, 0.078, 0.042, 0.0015]
@@ -415,6 +402,9 @@ def loose(f):
                 (0.45 * side + 1.12 * drift, end + 0.29 + 0.13 * side, -0.15 + d),
                 (0.44 * side + 1.2 * drift, end + 0.35 + 0.19 * side, 0.08 + d),
             ]
+            if n == 4 and side == 1:
+                p = np.array(p)
+                p[:, 2] -= [0, 0.21, 0.19, 0.11, 0.06, 0]
             ribbon(
                 f,
                 "Loose outer strands",
@@ -436,21 +426,21 @@ def tied_nape(f):
                 (-0.234, 2.99, -0.14),
                 (-0.314, 3.00, -0.17),
                 (-0.39, 2.86, -0.24),
-                (-0.42, 2.58, -0.29),
-                (-0.40, 2.38, -0.35),
-                (-0.32, 2.22, -0.38),
-                (-0.31, 2.12, -0.31),
-                (-0.35, 2.07, -0.28),
+                (-0.43, 2.58, -0.29),
+                (-0.48, 2.38, -0.33),
+                (-0.555, 2.20, -0.355),
+                (-0.57, 2.055, -0.35),
+                (-0.516, 1.969, -0.321),
             ],
             [
                 (0.232, 2.91, -0.17),
                 (0.31, 2.71, -0.22),
                 (0.46, 2.54, -0.27),
                 (0.69, 2.51, -0.33),
-                (0.96, 2.57, -0.31),
-                (1.18, 2.52, -0.25),
-                (1.31, 2.36, -0.12),
-                (1.28, 2.28, -0.08),
+                (0.936, 2.548, -0.306),
+                (1.127, 2.514, -0.249),
+                (1.252, 2.418, -0.147),
+                (1.292, 2.342, -0.11),
             ],
         ]
         width = 0.087
@@ -459,12 +449,12 @@ def tied_nape(f):
         paths = [
             [
                 (-0.23, 2.66, -0.22),
-                (-0.44, 2.51, -0.28),
-                (-0.63, 2.30, -0.37),
-                (-0.73, 2.12, -0.32),
-                (-0.69, 1.93, -0.23),
-                (-0.47, 1.76, -0.19),
-                (-0.40, 1.57, -0.09),
+                (-0.44, 2.51, -0.47),
+                (-0.63, 2.30, -0.52),
+                (-0.73, 2.12, -0.49),
+                (-0.69, 1.93, -0.44),
+                (-0.47, 1.76, -0.405),
+                (-0.40, 1.57, -0.226),
                 (-0.46, 1.48, -0.04),
             ],
             [
@@ -487,6 +477,25 @@ def tied_nape(f):
         cluster(
             f, "Low tied lengths", mat, p, width, fan=0.10, roll=0.76 * side, hand=side
         )
+        if f.num == 14:
+            # An outer silver wisp and a low swept under-lock frame the pointed ears.
+            for sweep in (-1, 1):
+                filament = np.array(p)
+                t = np.linspace(0, 1, len(p))
+                arc = np.sin(1.42 * pi * t)
+                filament[:, 0] += sweep * side * 0.063 * arc
+                filament[:, 1] += sweep * 0.058 * arc - 0.046 * t
+                filament[:, 2] -= sweep * (0.067 * arc + 0.096 * t)
+                filament[-2:, 0] += side * sweep * np.array([0.025, 0.082])
+                ribbon(
+                    f,
+                    "Low tied lengths",
+                    mat,
+                    filament,
+                    [0.011, 0.025, 0.018, 0.019, 0.022, 0.016, 0.008, 0.0007],
+                    roll=0.43 * sweep,
+                    camber=0.39,
+                )
         # Roots flow from the cap into each real side tie.
         for j in range(3):
             start = (side * (0.12 + 0.048 * j), 2.88 + 0.04 * j, -0.272 + 0.023 * j)
@@ -562,6 +571,9 @@ def shiro(f):
             (0.49 * s, 2.32, 0.12),
             (0.50 * s, 2.40, 0.14),
         ]
+        if s == -1:
+            path = np.asarray(path)
+            path[:, 2] += [0, 0, 0.055, 0.10, 0.125, 0.13, 0.13]
         ribbon(
             f,
             "Cheek curls",
@@ -625,7 +637,9 @@ def tresses(f):
     elif f.num in (9, 14):
         tied_nape(f)
     elif f.num == 7:
-        candy(f)
+        from build_figures_angel_hair import angel_tails
+
+        angel_tails(f)
     elif f.num == 6:
         shiro(f)
     elif f.num == 13:

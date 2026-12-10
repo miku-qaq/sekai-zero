@@ -101,3 +101,13 @@
     radial-gradient(ellipse at 35% 22%, #fffc 0%, transparent 60%),
     linear-gradient(155deg, var(--studio-light) 26%, var(--studio-floor));
 }
+
+.display[data-room="figures"] :global([data-astral-stage]) {
+  height: clamp(420px, 64svh, 760px);
+}
+
+@media (max-width: 680px) {
+  .display[data-room="figures"] :global([data-astral-stage]) {
+    height: clamp(330px, min(106vw, 51svh), 480px);
+  }
+}

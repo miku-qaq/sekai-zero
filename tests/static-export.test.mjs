@@ -683,7 +683,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /40 EPISODES/);
+  assert.match(logs, /41 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -714,9 +714,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 40);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 41);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-040"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-041"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);
@@ -1327,9 +1327,10 @@ test("every figure and Fufu has its own self-contained model, rendered cover and
   );
 });
 
-test("the three Blender exhibits link to their editable project files", async () => {
+test("Blender exhibits link to their editable project files", async () => {
   for (const [id, file] of [
     ["figure-003", "miku-fufu"],
+    ["figure-007", "kangel"],
     ["figure-016", "miku-symphony"],
     ["miku-ryuo", "rog-miku-ryuo"],
   ]) {

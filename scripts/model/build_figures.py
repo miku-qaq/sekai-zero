@@ -3,6 +3,8 @@
 Run with the same NumPy, Shapely 2.1+ and Pillow environment as build_astral.py.
 An optional list of catalog numbers limits regeneration to the selected miniatures.
 Run bake_collectible_occlusion.py with Blender on the result before rendering posters.
+The POP UP PARADE base is staged under work/model-bases. Finish it with
+blender/angel_portrait.py, which also bakes the contact shading.
 The default batch skips the independently sculpted Symphony #016. Export that
 piece from artwork/blender/miku-symphony.blend with scripts/model/blender/export_symphony.py.
 Passing 16 explicitly rebuilds its procedural prototype instead.
@@ -39,10 +41,11 @@ TITLES = {
     16: "Hatsune Miku Symphony: 5th Anniversary",
     17: "Sakura Miku: Hanami Outfit",
 }
-DEST = Path(__file__).resolve().parents[2] / "public/models/collectibles"
+ROOT = Path(__file__).resolve().parents[2]
+DEST = ROOT / "public/models/collectibles"
 
 
-def build(number, temporary):
+def build(number, temporary, directory=None):
     f = Figure(number, temporary)
     if number == 2:
         f.pose = (
@@ -83,7 +86,9 @@ def build(number, temporary):
     for p in all_parts:
         for row in p.vertices:
             row[1] -= ymin
-    dest = DEST / f"figure-{number:03d}.glb"
+    folder = directory or DEST
+    folder.mkdir(parents=True, exist_ok=True)
+    dest = folder / f"figure-{number:03d}.glb"
     f.model.write(
         dest,
         title=TITLES[number],
@@ -101,7 +106,6 @@ if __name__ == "__main__":
     numbers = args.parse_args().numbers or [n for n in TITLES if n != 16]
     if any(n not in TITLES for n in numbers):
         args.error("An unknown figure was requested.")
-    DEST.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory() as tmp:
         for n in numbers:
-            build(n, tmp)
+            build(n, tmp, ROOT / "work/model-bases" if n == 7 else DEST)

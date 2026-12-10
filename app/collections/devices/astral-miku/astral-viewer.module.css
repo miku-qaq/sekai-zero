@@ -426,4 +426,19 @@
   .help {
     margin-block: 0.65rem;
   }
+  /* Keep the instructions available to screen readers and keyboard users
+     without putting desktop shortcuts under the touch controls. */
+  .viewer[data-astral-state="ready"]:not(:has(.canvas:focus-visible)) {
+    padding-bottom: 12px;
+  }
+  .viewer[data-astral-state="ready"]:not(:has(.canvas:focus-visible)) .help {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
