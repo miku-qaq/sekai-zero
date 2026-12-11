@@ -15,7 +15,7 @@
   overflow: hidden;
   aspect-ratio: 16 / 9;
   border: 1px solid #25392e1f;
-  border-radius: 5px;
+  border-radius: var(--radius-large);
   background: #fff;
 }
 .photo button {
@@ -23,6 +23,7 @@
   width: 100%;
   height: 100%;
   border: 0;
+  border-radius: inherit;
   padding: 0;
   background: #fff;
   cursor: zoom-in;
@@ -97,7 +98,7 @@
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-small);
   background: transparent;
   color: var(--muted);
   font: inherit;

@@ -23,6 +23,7 @@
   padding-inline: clamp(16px, 2.5vw, 30px);
   border-block: 1px solid var(--border);
   border-inline-start: 3px solid var(--accent-deep);
+  border-radius: var(--radius-large);
   background: var(--surface);
 }
 .episodeIndex :global(.log-summary-copy) h3 {
@@ -62,7 +63,7 @@
 .production {
   scroll-margin-top: 108px;
   border: 1px solid var(--border);
-  border-radius: 24px;
+  border-radius: var(--radius-large);
   background: var(--surface);
 }
 

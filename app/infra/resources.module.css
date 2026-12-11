@@ -31,7 +31,7 @@
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--lab-line);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--lab-paper);
   color: var(--lab-ink);
 }
@@ -130,7 +130,7 @@
   gap: 0.75rem;
   padding: 0.55rem 0.85rem;
   min-height: 42px;
-  border-radius: 5px;
+  border-radius: var(--radius-small);
   background: var(--lab-ink);
   color: var(--lab-paper);
   font-size: 0.92rem;
@@ -141,7 +141,7 @@
 }
 .explorer {
   border: 1px solid var(--lab-line);
-  border-radius: 14px;
+  border-radius: var(--radius-large);
 }
 .explorerControls {
   display: flex;
@@ -158,7 +158,7 @@
   align-items: center;
   gap: 0;
   padding: clamp(1rem, 2.6vw, 2rem);
-  border-radius: 0 0 14px 14px;
+  border-radius: 0 0 calc(var(--radius-large) - 1px) calc(var(--radius-large) - 1px);
   background-color: color-mix(in srgb, var(--lab-soft) 39%, var(--lab-paper));
   background-image: radial-gradient(var(--lab-line) 0.78px, transparent 0.9px);
   background-size: 13px 13px;
@@ -179,7 +179,7 @@
   background: var(--lab-paper);
   color: var(--lab-ink);
   padding: 0.65rem 0.85rem;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   line-height: 1.45;
 }
 .branch button:hover {
@@ -209,7 +209,7 @@
 }
 .selectedNode {
   border: 1.5px solid var(--lab-accent);
-  border-radius: 9px;
+  border-radius: var(--radius-medium);
   background: var(--lab-soft);
   padding: clamp(0.95rem, 1.9vw, 1.5rem);
 }
@@ -299,7 +299,7 @@
 .paper,
 .question {
   border: 1px solid var(--lab-line);
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   padding: clamp(1rem, 2.1vw, 1.65rem);
 }
 .term {
@@ -412,7 +412,7 @@
   flex-wrap: wrap;
   gap: 1.15rem 0.8rem;
   border: 1px solid var(--lab-line);
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   background: var(--lab-soft);
   padding: clamp(1rem, 2.3vw, 1.6rem);
   margin-bottom: 0.65rem;
@@ -480,7 +480,7 @@
   gap: 1.3rem;
   margin: 1rem 0;
   padding: 0.85rem 1rem;
-  border-radius: 5px;
+  border-radius: var(--radius-medium);
   background: color-mix(in srgb, var(--lab-soft) 60%, var(--lab-paper));
 }
 .paperFacts dt,
@@ -526,6 +526,7 @@
   margin-block: 1rem;
   padding: 0.45rem 0.9rem;
   background: var(--lab-soft);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
 }
 .facts > div {
   display: grid;

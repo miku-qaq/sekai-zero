@@ -39,6 +39,8 @@
   overflow: hidden;
   aspect-ratio: 0.8;
   border: 2px solid var(--sky-paper, var(--surface));
+  border-radius: var(--radius-medium);
+  corner-shape: var(--corner-surface);
   background: var(--surface-muted);
   box-shadow: 0 4px 14px -7px color-mix(in srgb, var(--foreground) 30%, transparent);
 }

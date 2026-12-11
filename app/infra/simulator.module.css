@@ -8,7 +8,7 @@
   color: var(--foreground);
   background: var(--surface);
   border: 1px solid var(--sim-border);
-  border-radius: 14px;
+  border-radius: var(--radius-large);
   line-height: 1.65;
 }
 
@@ -66,7 +66,7 @@
 .parameters select,
 .controls button {
   border: 1px solid var(--sim-border);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   padding: 0.46rem 0.85rem;
   min-height: 42px;
   background-color: var(--surface);
@@ -321,7 +321,7 @@
   background: var(--lab-paper);
   color: var(--lab-ink);
   border: 1px solid var(--lab-line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-small);
   font: inherit;
 }
 .permalink {
@@ -334,7 +334,7 @@
 
 .predictBox {
   border: 1px solid var(--lab-line);
-  border-radius: 7px;
+  border-radius: var(--radius-medium);
   padding: 0.75rem 1rem;
   margin: 0.9rem 0;
   display: flex;
@@ -355,13 +355,13 @@
   background: var(--lab-paper);
   color: var(--lab-ink);
   border: 1px solid var(--lab-line);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   padding: 0.3rem 0.5rem;
 }
 .predictBox button {
   border: 1px solid var(--lab-accent);
   color: var(--lab-accent);
-  border-radius: 5px;
+  border-radius: var(--radius-small);
   min-height: 40px;
   padding: 0.35rem 0.7rem;
 }

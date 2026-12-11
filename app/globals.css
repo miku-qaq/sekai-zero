@@ -37,9 +37,13 @@
   --header-bg: rgb(255 250 253 / 82%);
   --grid-line: rgb(114 91 148 / 7%);
   --selection: #c8f7ee;
-  --radius-small: 8px;
-  --radius-medium: 14px;
-  --radius-large: 22px;
+  /* From thumbnails and controls to panels and full-width cover art. */
+  --radius-thumb: clamp(8px, 0.82vw, 12px);
+  --radius-small: 12px;
+  --radius-medium: clamp(16px, 1.6vw, 20px);
+  --radius-large: clamp(22px, 2.25vw, 30px);
+  --radius-hero: clamp(26px, 3.2vw, 40px);
+  --corner-surface: superellipse(1.32);
   --page-gutter: clamp(20px, 4vw, 56px);
   color-scheme: light;
 }
@@ -321,7 +325,7 @@ main {
   align-items: center;
   min-height: 44px;
   padding: 6px clamp(8px, 0.85vw, 14px);
-  border-radius: 10px;
+  border-radius: var(--radius-small);
   color: var(--muted);
   font-size: 14px;
   font-weight: 650;
@@ -1524,7 +1528,7 @@ main {
   gap: 6px;
   padding: 12px;
   border: 1px solid rgb(255 255 255 / 30%);
-  border-radius: 14px;
+  border-radius: var(--radius-large);
   background: #11151d;
   box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
   color: #f3f6fb;
@@ -1540,7 +1544,7 @@ main {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid #465266;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   background: #090b11;
   color: #f3f6fb;
   font-family: var(--font-geist-mono), monospace;
@@ -1670,7 +1674,8 @@ main {
     max-height: calc(100dvh - var(--header-height) - env(safe-area-inset-bottom));
     padding: 10px clamp(14px, 2vw, 20px) 10px 10px;
     border: 1px solid var(--border-strong);
-    border-radius: 3px 3px 12px 3px;
+    border-radius: var(--radius-large);
+    corner-shape: var(--corner-surface);
     background: var(--surface);
     box-shadow: 0 12px 28px rgb(20 25 40 / 16%);
     overscroll-behavior: contain;
@@ -1679,6 +1684,8 @@ main {
   .menu-illustration {
     grid-column: 1;
     align-self: stretch;
+    border-radius: calc(var(--radius-large) - 11px);
+    corner-shape: var(--corner-surface);
     background: var(--accent-soft) var(--menu-miku-print) 50% 41% / cover no-repeat;
   }
 
@@ -1721,6 +1728,7 @@ main {
   }
 
   .mobile-navigation a:is(:hover, :focus-visible) {
+    border-radius: var(--radius-small);
     background: var(--accent-soft);
     color: var(--foreground);
   }

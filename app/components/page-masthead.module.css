@@ -75,7 +75,8 @@
 .illustration {
   overflow: hidden;
   margin: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-large);
+  corner-shape: var(--corner-surface);
 }
 .illustration img {
   width: 100%;
@@ -106,11 +107,11 @@
 }
 .portrait:first-child {
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
-  border-radius: 8px 0 0 8px;
+  border-radius: var(--radius-medium) 0 0 var(--radius-medium);
 }
 .portrait:last-child {
   clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 var(--radius-medium) var(--radius-medium) 0;
 }
 .portrait[aria-pressed="true"] {
   flex-grow: 2.6;

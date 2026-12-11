@@ -45,7 +45,7 @@
   height: 5.5rem;
   object-fit: contain;
   background: white;
-  border-radius: 0.7rem;
+  border-radius: var(--radius-small);
 }
 .reference h2 {
   margin: 0;

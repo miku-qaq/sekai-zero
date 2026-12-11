@@ -6,13 +6,17 @@
 }
 
 .print {
+  --mat-width: 6px;
+  --print-corner: calc(var(--radius-large) - var(--mat-width) - 1px);
   --paper: #e7f3eb;
   --ink: #244c45;
   position: relative;
   display: block;
   isolation: isolate;
   min-width: 0;
-  padding: 6px;
+  padding: var(--mat-width);
+  border-radius: var(--radius-large);
+  corner-shape: var(--corner-surface);
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--border);
@@ -32,9 +36,11 @@
 .scene {
   display: block;
   overflow: hidden;
+  corner-shape: var(--corner-surface);
 }
 .art {
   aspect-ratio: 1.12;
+  border-radius: var(--print-corner) var(--print-corner) 0 0;
 }
 .art img,
 .scene img {
@@ -50,6 +56,7 @@
 .scene {
   margin-top: 4px;
   aspect-ratio: 3;
+  border-radius: 0 0 var(--print-corner) var(--print-corner);
 }
 .scene img {
   object-position: center;
@@ -57,7 +64,7 @@
 .print h3 {
   position: absolute;
   z-index: 1;
-  left: 6px;
+  left: var(--mat-width);
   bottom: calc(6px + (100% - 20px) * 0.27);
   margin: 0;
   padding: 6px 17px 6px 10px;
@@ -82,10 +89,10 @@
     gap: 10px;
   }
   .print {
+    --mat-width: 4px;
     display: grid;
     grid-template-columns: 25% 1fr;
     gap: 4px;
-    padding: 4px;
   }
   .print[data-portrait="elaina"] {
     margin-top: 0;
@@ -95,6 +102,9 @@
     aspect-ratio: auto;
     height: clamp(100px, 26vw, 143px);
   }
+  .art {
+    border-radius: var(--print-corner) 0 0 var(--print-corner);
+  }
   .art img {
     object-position: center 13%;
   }
@@ -103,12 +113,14 @@
   }
   .scene {
     margin: 0;
+    border-radius: 0 var(--print-corner) var(--print-corner) 0;
   }
   .print h3 {
-    left: 4px;
-    bottom: 4px;
+    bottom: var(--mat-width);
+    border-bottom-left-radius: var(--print-corner);
+    corner-shape: var(--corner-surface);
     max-width: 80%;
-    padding: 4px 14px 4px 6px;
+    padding: 4px 14px 4px 10px;
     font-size: clamp(19px, 4.7vw, 24px);
   }
 }

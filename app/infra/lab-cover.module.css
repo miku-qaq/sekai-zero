@@ -12,7 +12,8 @@
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   grid-template-areas: "intro art";
   color: #f3fcf7;
-  border-radius: 4px clamp(22px, 3.2vw, 46px) 4px 4px;
+  border-radius: var(--radius-hero);
+  corner-shape: var(--corner-surface);
   background:
     radial-gradient(ellipse at 78% 0%, #8277ae8c, transparent 52%),
     linear-gradient(118deg, var(--screen-deep), var(--screen) 58%, #7585a2);
@@ -99,7 +100,7 @@
   background: var(--signal);
   color: var(--screen-deep);
   padding: 0.45rem 1rem;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 .links a:focus-visible {
   outline-color: #fff;

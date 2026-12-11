@@ -12,7 +12,8 @@
   margin-bottom: clamp(1.75rem, 4vw, 3rem);
   min-height: clamp(120px, 15vw, 185px);
   padding: 0 8% 0 4%;
-  border-radius: 22px;
+  border-radius: var(--radius-large);
+  corner-shape: var(--corner-surface);
   border: 1px solid var(--border);
   background: linear-gradient(
     115deg,
@@ -84,6 +85,7 @@
   gap: 10px 12px;
   margin: 0;
   padding: 0 6% 6%;
+  border-radius: var(--radius-hero);
   border-color: color-mix(in srgb, var(--ruby) 22%, transparent);
   background:
     radial-gradient(ellipse at 70% 0%, var(--sky-rose), transparent 85%),
@@ -239,7 +241,6 @@
   .vault {
     min-height: 104px;
     padding-inline: 5%;
-    border-radius: 16px;
   }
   .fan > span {
     width: 56%;
@@ -258,7 +259,7 @@
     gap: 4%;
     min-height: 0;
     padding: 0 5%;
-    border-radius: 16px;
+    border-radius: var(--radius-large);
   }
   .featured::before {
     width: 53%;

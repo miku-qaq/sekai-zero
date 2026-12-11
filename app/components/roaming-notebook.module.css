@@ -4,7 +4,7 @@
   min-width: 0;
   justify-self: end;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--radius-large);
   background: var(--surface);
   color: var(--foreground);
   letter-spacing: normal;
@@ -56,7 +56,8 @@
 
 .sheet {
   padding: 18px;
-  border-radius: 0 0 20px 20px;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
   background:
     radial-gradient(circle at 1px 1px, var(--grid-line) 1px, transparent 1.4px) 0 0 /
       12px 12px,
@@ -119,7 +120,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 8px 4px;
-  border-radius: 14px;
+  border-radius: var(--radius-medium);
   color: var(--muted);
   text-align: center;
 }
@@ -194,7 +195,7 @@
   min-height: 44px;
   padding: 4px 0 4px 6px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-thumb);
   background: none;
   color: var(--muted);
   font: inherit;
@@ -219,7 +220,7 @@
   align-items: center;
   padding: 3px 7px;
   border: 1px solid color-mix(in srgb, var(--accent-deep) 45%, var(--border));
-  border-radius: 5px;
+  border-radius: var(--radius-thumb);
   background: var(--accent-soft);
   color: var(--accent-deep);
   font-size: 9px;

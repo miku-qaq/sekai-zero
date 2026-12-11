@@ -17,7 +17,7 @@
   color: var(--lab-ink);
   background: var(--lab-paper);
   border: 1px solid var(--lab-line);
-  border-radius: 0.32rem;
+  border-radius: var(--radius-small);
   padding: 0.4rem 0.65rem;
   min-height: 2.45rem;
 }
@@ -77,6 +77,7 @@
   white-space: nowrap;
   font-size: 0.92rem;
   padding: 0.24rem 0.48rem;
+  border-radius: 0.32rem;
 }
 .panels table {
   flex: 1;
@@ -104,6 +105,7 @@
   padding: 0.8rem 1rem;
   border-inline-start: 0.18rem solid var(--lab-accent);
   margin: 0.75rem 0;
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
 }
 .predict input {
   width: 6rem;

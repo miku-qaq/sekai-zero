@@ -140,7 +140,6 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--radius-medium);
 }
 .triggerDetail {
   row-gap: 1.3rem;
@@ -183,6 +182,8 @@
 .coolingImage {
   position: relative;
   display: block;
+  overflow: hidden;
+  border-radius: var(--radius-large);
   cursor: zoom-in;
 }
 .coolingImage span {
@@ -190,7 +191,7 @@
   bottom: 0.65rem;
   right: 0.65rem;
   padding: 0.3rem 0.65rem;
-  border-radius: 0.35rem;
+  border-radius: var(--radius-thumb);
   color: #fff;
   background: rgb(18 32 35 / 88%);
   font-size: 0.8rem;

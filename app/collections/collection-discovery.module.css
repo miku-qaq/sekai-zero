@@ -1,7 +1,8 @@
 .discovery {
   padding: clamp(20px, 3vw, 36px) clamp(20px, 3vw, 36px) clamp(24px, 3.5vw, 42px);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-hero);
+  corner-shape: var(--corner-surface);
   background:
     radial-gradient(ellipse at 8% 25%, var(--accent-soft), transparent 57%),
     var(--surface-muted);
@@ -180,7 +181,7 @@
 .counter {
   padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-thumb);
   background: var(--surface);
   font-family: var(--font-geist-mono), monospace;
   font-variant-numeric: tabular-nums;
@@ -366,7 +367,6 @@
 @media (max-width: 600px) {
   .discovery {
     padding: 20px 16px 16px;
-    border-radius: 24px;
   }
 
   .filter select {

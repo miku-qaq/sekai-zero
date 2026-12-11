@@ -25,6 +25,8 @@
     clamp(20px, 5vw, 80px);
   overflow: hidden;
   border-block: 1px solid color-mix(in srgb, var(--thread) 28%, transparent);
+  border-radius: var(--radius-large);
+  corner-shape: var(--corner-surface);
   background:
     radial-gradient(
       ellipse at 10% 92%,
@@ -192,7 +194,7 @@
   gap: 12px;
   padding: 8px 23px 8px 20px;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   background: color-mix(in srgb, var(--thread) 38%, #192b37);
   color: #fff;
   font: inherit;
@@ -271,7 +273,7 @@
 .emptySlot {
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-medium);
 }
 .savedCard {
   display: grid;
@@ -288,6 +290,7 @@
 }
 .savedCard img {
   aspect-ratio: 1.65;
+  border-radius: calc(var(--radius-medium) - 5px);
   height: auto;
   object-position: 50% 21%;
 }

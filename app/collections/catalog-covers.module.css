@@ -7,7 +7,8 @@
   display: block;
   overflow: hidden;
   aspect-ratio: 2 / 3;
-  border-radius: 2px 5px 5px 2px;
+  border-radius: var(--radius-thumb) var(--radius-medium) var(--radius-medium)
+    var(--radius-thumb);
   background: var(--surface-muted);
   box-shadow: 1px 3px 6px rgb(29 45 36 / 13%);
 }

@@ -59,7 +59,7 @@
 .download {
   border: 1px solid var(--lab-line);
   padding: 0.4rem 0.8rem;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
 }
 .download small {
   font-family: var(--font-geist-mono), monospace;
@@ -74,7 +74,7 @@
 .controls a {
   padding: 0.38rem 0.95rem;
   border: 1px solid var(--lab-line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-small);
   text-decoration: none;
   font-weight: 650;
 }
@@ -97,13 +97,14 @@
   background: var(--lab-soft);
   padding: 0.75rem 1rem;
   border-left: 3px solid var(--lab-accent);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
 }
 .setup strong {
   margin-right: 0.7rem;
 }
 .workspace {
   border: 1px solid var(--lab-line);
-  border-radius: 0.7rem;
+  border-radius: var(--radius-large);
   display: grid;
   grid-template-columns: minmax(180px, 0.8fr) minmax(0, 3.2fr);
   overflow: hidden;
@@ -167,7 +168,7 @@
 .code {
   background: #192b2a;
   color: #ebf4ed;
-  border-radius: 0.35rem;
+  border-radius: var(--radius-medium);
   overflow: hidden;
   padding: 0.3rem 0;
 }
@@ -208,14 +209,14 @@
 .annotation {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--lab-line);
-  border-radius: 0.35rem;
+  border-radius: var(--radius-small);
   margin: 0.45rem 0 1rem;
 }
 .flow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--lab-line);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-medium);
   overflow: hidden;
 }
 .flow li {
@@ -276,7 +277,7 @@
   }
   .steps a {
     border: 1px solid var(--lab-line);
-    border-radius: 0.25rem;
+    border-radius: var(--radius-thumb);
   }
   .steps {
     min-width: 0;

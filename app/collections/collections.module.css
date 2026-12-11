@@ -53,7 +53,8 @@
   overflow: hidden;
   color: var(--cover-ink);
   border: 1px solid color-mix(in srgb, var(--cover-ink) 16%, transparent);
-  border-radius: 5px 24px 5px 5px;
+  border-radius: var(--radius-hero);
+  corner-shape: var(--corner-surface);
   background:
     radial-gradient(ellipse at 0% 20%, var(--cover-paper), transparent 61%),
     linear-gradient(
@@ -130,7 +131,7 @@
   background: var(--cover-ink);
   color: var(--cover-button-text);
   padding: 0 16px;
-  border-radius: 5px;
+  border-radius: var(--radius-small);
 }
 .coverActions a:last-child {
   text-decoration: underline;
@@ -217,6 +218,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.jacket img {
   border-radius: inherit;
 }
 .jacket::after {
@@ -294,7 +297,7 @@
   background: #fff;
   box-shadow: 1px 3px 6px #20372c20;
   border: 1px solid #26372f20;
-  border-radius: 2px 5px 5px 2px;
+  border-radius: var(--radius-medium);
 }
 .room[data-room="fufu"] img,
 .room[data-room="headphones"] img,
@@ -359,7 +362,6 @@
   }
   .bookCover {
     grid-template-columns: 46% 54%;
-    border-radius: 22px;
   }
   .introduction {
     padding: clamp(20px, 2.45vw, 34px) 0 clamp(20px, 2.45vw, 34px)

@@ -21,7 +21,8 @@
   width: min(100%, 1060px);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
-  border-radius: 5px 20px 8px 6px;
+  border-radius: var(--radius-hero);
+  corner-shape: var(--corner-surface);
   background:
     radial-gradient(ellipse at 2% 0, var(--glow), transparent 52%),
     linear-gradient(120deg, var(--paper) 30%, var(--paper-shadow) 100%);
@@ -37,7 +38,8 @@
   z-index: -1;
   inset: 8px;
   border: 1px solid color-mix(in srgb, var(--line) 32%, transparent);
-  border-radius: 2px 13px 3px 2px;
+  border-radius: calc(var(--radius-hero) - 9px);
+  corner-shape: var(--corner-surface);
   content: "";
 }
 
@@ -288,7 +290,6 @@
   }
   .sleeve {
     grid-template-columns: minmax(0, 1fr);
-    border-radius: 4px 16px 7px 4px;
   }
   .liner {
     padding: 28px 54px 0 25px;

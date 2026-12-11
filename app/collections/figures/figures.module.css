@@ -122,7 +122,7 @@
   grid-template-rows: auto 1fr;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: var(--radius-medium);
+  border-radius: var(--radius-large);
   background: var(--surface);
   box-shadow: var(--collection-shadow);
   transition:
@@ -170,7 +170,7 @@
   overflow: hidden;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: max(var(--radius-small), calc(var(--radius-large) - 12px));
   background: #f4f3f6;
   box-shadow: 0 6px 15px rgb(40 29 65 / 6%);
   cursor: zoom-in;

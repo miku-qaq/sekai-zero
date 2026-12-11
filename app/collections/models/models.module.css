@@ -141,7 +141,8 @@
   grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr);
   grid-template-rows: auto;
   border-color: transparent;
-  border-radius: 14px;
+  border-radius: var(--radius-hero);
+  corner-shape: var(--corner-surface);
   background: #173f3a;
   color: #f1f8f4;
 }
@@ -179,9 +180,6 @@
   min-height: 44px;
   align-items: center;
 }
-.tile {
-  border-radius: 12px;
-}
 @media (max-width: 980px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -211,7 +209,7 @@
   .index a {
     justify-content: space-between;
     padding: 0.3rem 0.7rem;
-    border-radius: 6px;
+    border-radius: var(--radius-small);
     font-size: 0.85rem;
   }
   .grid {
@@ -297,7 +295,7 @@
 .toyTile {
   min-width: 0;
   overflow: hidden;
-  border-radius: 0.85rem;
+  border-radius: var(--radius-medium);
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--foreground);

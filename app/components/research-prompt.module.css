@@ -45,7 +45,8 @@
   min-width: 0;
   padding: 20px 22px 16px;
   border: 1px solid var(--border);
-  border-radius: 4px 20px 20px 20px;
+  border-radius: var(--radius-thumb) var(--radius-large) var(--radius-large)
+    var(--radius-large);
   background:
     repeating-linear-gradient(
       transparent 0 27px,

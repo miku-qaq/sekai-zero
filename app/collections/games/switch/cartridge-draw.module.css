@@ -61,6 +61,7 @@
   padding: 0;
   border: 1px solid #ffffff80;
   border-radius: 32px;
+  corner-shape: var(--corner-surface);
   background: #312951;
   color: #fff;
   overscroll-behavior: contain;

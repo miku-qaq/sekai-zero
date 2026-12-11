@@ -153,7 +153,7 @@
   grid-column: 1 / -1;
   padding: 16px 18px;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-large);
   background: color-mix(in srgb, var(--study-blue) 4%, var(--surface));
 }
 
@@ -174,7 +174,7 @@
   min-height: 44px;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-small);
   color: var(--foreground);
   background: var(--surface);
   font: inherit;
@@ -276,7 +276,7 @@
   overflow-x: auto;
   margin-top: 22px;
   border: 1px solid #34435a;
-  border-radius: 18px;
+  border-radius: var(--radius-medium);
   background: #101722;
   box-shadow: 5px 5px 0 var(--study-blue);
   color: #edf5ff;
@@ -305,7 +305,7 @@
   grid-column: 2;
   padding: 24px;
   border: 1px solid var(--foreground);
-  border-radius: 22px;
+  border-radius: var(--radius-large);
   color: #111722;
 }
 
@@ -619,7 +619,9 @@
     repeating-linear-gradient(transparent 0 24px, var(--rule) 24px 25px),
     radial-gradient(ellipse at 92% 30%, var(--wash), transparent 68%), var(--sheet);
   border: 1px solid var(--binding);
-  border-radius: 3px 15px 12px 3px;
+  border-radius: var(--radius-small) var(--radius-hero) var(--radius-hero)
+    var(--radius-small);
+  corner-shape: var(--corner-surface);
   box-shadow:
     0 3px 0 -1px var(--sheet),
     0 4px 0 -1px var(--binding);
@@ -715,7 +717,7 @@
   min-width: 44px;
   margin: 0;
   border: 3px solid var(--surface);
-  border-radius: 2px;
+  border-radius: var(--radius-thumb) var(--radius-thumb) 0 0;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--tip)), 0 100%);
   transform: rotate(var(--tilt, 0deg));
   transform-origin: 50% 12%;
@@ -804,7 +806,7 @@
   flex: 1 1 16rem;
   padding: 0 1rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-medium);
   background: var(--background);
 }
 .magnifier {
@@ -956,6 +958,14 @@
 }
 .note {
   border-bottom: 0;
+}
+.note:is([open], [data-targeted="true"]),
+.note > summary:is(:hover, :focus-visible),
+.note[data-current="true"] > summary {
+  border-radius: var(--radius-medium);
+}
+.note[open] > summary {
+  border-radius: var(--radius-medium) var(--radius-medium) 0 0;
 }
 .noteIndex {
   display: grid;

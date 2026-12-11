@@ -6,7 +6,8 @@
   width: 100%;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-hero);
+  corner-shape: var(--corner-surface);
   background: #f7fbfa;
   color: var(--ink);
 }
@@ -56,7 +57,7 @@
   min-height: 41px;
   padding: 0 0.85rem;
   border: 1px solid #b6ceca;
-  border-radius: 0.55rem;
+  border-radius: var(--radius-small);
   color: #215b54;
   background: #eef6f3;
   font-size: 0.85rem;
@@ -198,7 +199,7 @@
   margin: 12px 17px 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-medium);
   background: #edf4f1;
 }
 .triggerPicker,
@@ -214,7 +215,7 @@
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid #b4cbc4;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   background: #fff;
   color: var(--ink);
   font: inherit;
@@ -245,7 +246,7 @@
   gap: 4px 14px;
   margin: 12px 17px 0;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-medium);
   background: #eaf2ef;
 }
 .fanCount {
@@ -272,7 +273,7 @@
   font-weight: 600;
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-small);
   background-color: #fff;
 }
 .fanPicker select:focus-visible {
@@ -361,9 +362,6 @@
   }
   .stage {
     height: clamp(265px, 67vw, 355px);
-  }
-  .viewer {
-    border-radius: 13px;
   }
   .toolbar {
     padding: 10px 12px 0;
