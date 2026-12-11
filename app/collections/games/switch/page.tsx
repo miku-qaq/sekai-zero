@@ -30,14 +30,6 @@ export default function SwitchRoom() {
           <span>/</span>
           <CollectionLink href="/collections/games/">游戏展柜</CollectionLink>
         </nav>
-        <header className={styles.heading}>
-          <h1>
-            <span>Switch</span> 卡带展示柜
-          </h1>
-          <p>
-            <b>{cartridges.length}</b> 枚
-          </p>
-        </header>
         <Vault />
         <CollectionCredit label="Switch 卡带展示柜" source="Nintendo Switch · 实体卡带">
           <p>

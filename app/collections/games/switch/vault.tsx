@@ -14,6 +14,7 @@ import { GameCard } from "./cartridge";
 import { Turntable, wrap } from "./turntable";
 import { lightCard } from "./card-light";
 import { Inspection } from "./inspection";
+import { CartridgeDraw } from "./cartridge-draw";
 import { Keepsake } from "./keepsake";
 import styles from "./vault.module.css";
 
@@ -37,10 +38,12 @@ function subscribe(listener: () => void) {
   };
 }
 
-function updateSelection(key: "view" | "card", value: string) {
+function updateSelection(changes: Partial<Record<"view" | "card" | "draw", string>>) {
   const url = new URL(location.href);
-  if (value) url.searchParams.set(key, value);
-  else url.searchParams.delete(key);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
   history.replaceState(history.state, "", url);
   window.dispatchEvent(new Event("cartridge-change"));
 }
@@ -86,16 +89,18 @@ export function Vault() {
     visible.findIndex((card) => card.id === selection),
   );
   const current = visible[index];
-  function select(card: Cartridge, surprise = false) {
-    setDrawn(surprise ? card.id : null);
-    updateSelection("card", card.id);
+  function select(card: Cartridge) {
+    setDrawn(null);
+    updateSelection({ card: card.id });
   }
-  function draw() {
-    if (visible.length < 2) return;
-    setTouring(false);
-    // Commit the result immediately, so a gesture can always interrupt the spin.
-    const offset = 1 + Math.floor(Math.random() * (visible.length - 1));
-    select(visible[wrap(index + offset, visible.length)], true);
+  function takeCard(card: Cartridge) {
+    // List mode has no spotlight. Show the chosen game in the orbital display.
+    setDrawn(card.id);
+    updateSelection({
+      draw: "",
+      card: card.id,
+      ...(view === "列表" ? { view: viewKeys.星轨 } : {}),
+    });
   }
   function step(amount: number) {
     select(visible[wrap(index + amount, visible.length)]);
@@ -126,6 +131,26 @@ export function Vault() {
 
   return (
     <>
+      <header className={styles.heading}>
+        <h1>
+          <span>Switch</span> 卡带展示柜
+        </h1>
+        <p>
+          <b>{cartridges.length}</b> 枚
+        </p>
+        <CartridgeDraw
+          cards={visible}
+          scope={
+            query.trim() ? "搜索结果" : generation ? generations[generation] : "全收藏"
+          }
+          open={params.get("draw") === "1"}
+          setOpen={(open) => {
+            setTouring(false);
+            updateSelection({ draw: open ? "1" : "" });
+          }}
+          take={takeCard}
+        />
+      </header>
       <div className={styles.tools} onPointerDown={() => setTouring(false)}>
         <div className={styles.generations} role="group" aria-label="卡带世代">
           {generations.map((label, i) => (
@@ -154,7 +179,7 @@ export function Vault() {
               aria-pressed={view === label}
               onClick={() => {
                 setDrawn(null);
-                updateSelection("view", viewKeys[label]);
+                updateSelection({ view: viewKeys[label] });
                 setTouring(false);
               }}
             >
@@ -320,36 +345,6 @@ export function Vault() {
                 <span aria-hidden="true" />
                 360° 检视
               </button>
-              {visible.length > 1 && (
-                <button type="button" className={styles.draw} onClick={draw}>
-                  <svg
-                    key={drawn ?? "idle"}
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="currentColor"
-                    aria-hidden="true"
-                    data-rolled={!!drawn}
-                  >
-                    <rect
-                      x="3"
-                      y="3"
-                      width="18"
-                      height="18"
-                      rx="5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-                    <circle cx="8" cy="8" r="1.5" />
-                    <circle cx="12" cy="12" r="1.5" />
-                    <circle cx="16" cy="16" r="1.5" />
-                    <circle cx="8" cy="16" r="1.5" />
-                    <circle cx="16" cy="8" r="1.5" />
-                  </svg>
-                  抽一枚
-                </button>
-              )}
               {visible.length > 1 && (
                 <button
                   type="button"

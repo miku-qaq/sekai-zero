@@ -52,7 +52,7 @@
   color: var(--cherry);
 }
 .heading p {
-  margin: 0;
+  margin: 0 auto 0 0;
   white-space: nowrap;
   color: var(--muted);
   font-weight: 600;
@@ -685,15 +685,6 @@
 .play[aria-pressed="true"] {
   color: var(--cherry);
 }
-.draw {
-  color: var(--cherry);
-  border: 1px solid color-mix(in srgb, var(--cherry) 24%, transparent);
-  background: color-mix(in srgb, var(--surface-raised) 91%, var(--cherry));
-}
-.draw svg {
-  rotate: -14deg;
-  flex-shrink: 0;
-}
 .empty {
   text-align: center;
   padding: 12vh 0;
@@ -785,10 +776,10 @@
     gap: 6px;
   }
   .heading h1 {
-    font-size: clamp(1.55rem, 7.15vw, 2.35rem);
+    font-size: clamp(1.3rem, 6.9vw, 2.35rem);
   }
   .heading p {
-    font-size: 0.86rem;
+    display: none;
   }
   .tools {
     display: grid;
@@ -928,6 +919,9 @@
   }
 }
 @media (max-width: 360px) {
+  .heading h1 {
+    font-size: 6.35vw;
+  }
   .generations button span {
     display: none;
   }
@@ -1203,17 +1197,13 @@
     opacity: 1;
     transition-duration: 0.07s;
   }
-  .draw svg[data-rolled="true"] {
-    animation: roll 0.72s cubic-bezier(0.24, 0.72, 0.2, 1);
-  }
   .title h2 {
     animation: caption-in 0.32s ease-out;
   }
   .actions button,
   .prev,
   .next,
-  .tools button,
-  .draw svg {
+  .tools button {
     transition:
       scale 0.22s,
       translate 0.22s,
@@ -1260,9 +1250,6 @@
   }
   .page :is(.actions, .tools, .caption) button:hover:not(:disabled) {
     translate: 0 -2px;
-  }
-  .draw:hover svg {
-    rotate: 16deg;
   }
   .dial button:hover span {
     transform: translateY(-7px) scale(1.32);
@@ -1322,14 +1309,6 @@
   100% {
     scale: 1;
     rotate: 0deg;
-  }
-}
-@keyframes roll {
-  30% {
-    translate: 0 -5px;
-  }
-  100% {
-    transform: rotate(360deg);
   }
 }
 @keyframes caption-in {

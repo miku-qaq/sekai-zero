@@ -9,6 +9,41 @@ async function readProjectFile(path) {
   return readFile(new URL(path, projectUrl), "utf8");
 }
 
+test("cartridge draws finish each filtered round before repeating", async () => {
+  const [{ cartridges }, { createCartridgeDraw }] = await Promise.all(
+    ["content/cartridges.ts", "lib/cartridge-draw.ts"].map(async (path) => {
+      const { outputText } = ts.transpileModule(await readProjectFile(path), {
+        compilerOptions: {
+          target: ts.ScriptTarget.ES2020,
+          module: ts.ModuleKind.ESNext,
+        },
+      });
+      return import(
+        `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+      );
+    }),
+  );
+  const draw = createCartridgeDraw();
+  const red = cartridges.filter((card) => card.generation === 2);
+  const first = draw(cartridges);
+  assert.equal(first.remaining, cartridges.length - 1);
+  const winners = red.map(() => draw(red).card);
+  assert.deepEqual(new Set(winners), new Set(red));
+  assert.notEqual(draw(red).card, winners.at(-1));
+
+  // Returning to the first set resumes its round, regardless of presentation order.
+  const all = [first.card];
+  while (all.length < cartridges.length) {
+    const { card, remaining } = draw(cartridges.toReversed());
+    all.push(card);
+    assert.equal(remaining, cartridges.length - all.length);
+  }
+  assert.deepEqual(new Set(all), new Set(cartridges));
+  assert.notEqual(draw(cartridges).card, all.at(-1));
+  assert.deepEqual(draw([first.card]), { card: first.card, remaining: 0 });
+  assert.throws(() => draw([]), RangeError);
+});
+
 test("keeps the generated Steam catalog public, deterministic and private by design", async () => {
   const rawCatalog = await readProjectFile("content/games-catalog.json");
   const catalog = JSON.parse(rawCatalog);
