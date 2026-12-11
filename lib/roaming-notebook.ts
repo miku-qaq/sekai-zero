@@ -29,7 +29,8 @@ export function roamingPlaceForPath(
     else if (path.startsWith(`${base}/`)) path = path.slice(base.length);
   }
   if (path === "/") return "home";
-  if (path === "/anime" || path === "/games") return "collections";
+  if (path === "/anime" || path === "/games" || path === "/collections/games/switch")
+    return "collections";
   if (path === "/projects") return "logs";
   if (
     /^\/collections\/(?:anime|games|figures|fufu|controllers|devices|headphones|gallery)$/.test(

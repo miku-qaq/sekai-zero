@@ -1,0 +1,181 @@
+.cartridge {
+  --plastic: #28292f;
+  --light: #404147;
+  --rim: #141419;
+  --seam: #0b0b0e;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 21.4/31.2;
+  transform-style: preserve-3d;
+  container-type: inline-size;
+  user-select: none;
+}
+.cartridge[data-generation="2"] {
+  --plastic: #ec252d;
+  --light: #ff4546;
+  --rim: #ae161a;
+  --seam: #851416;
+}
+.face,
+.depth {
+  position: absolute;
+  inset: 0;
+  border-radius: 9.6% / 6.6%;
+}
+.depth {
+  background: linear-gradient(175deg, var(--plastic), var(--rim) 40%, var(--seam));
+  transform: translateX(var(--edge, 0px)) translateY(var(--lip, 0px));
+  box-shadow: inset 0 0 0.9cqw #0006;
+}
+.depth::before {
+  content: "";
+  inset: 0;
+  position: absolute;
+  border-radius: inherit;
+  background: linear-gradient(
+    175deg,
+    var(--light),
+    var(--rim) 18%,
+    var(--rim) 80%,
+    var(--plastic)
+  );
+  box-shadow: 0 0 0 0.55cqw var(--seam);
+  transform: translateX(calc(var(--edge, 0px) * -0.5))
+    translateY(calc(var(--lip, 0px) * -0.5));
+}
+.face {
+  background: linear-gradient(
+    140deg,
+    var(--light),
+    var(--plastic) 26%,
+    color-mix(in srgb, var(--plastic) 86%, black) 95%
+  );
+  box-shadow:
+    inset 0.55cqw 0.7cqw 0.9cqw #fff3,
+    inset -0.4cqw -0.45cqw 0.85cqw #0004,
+    0 0 0.32cqw var(--rim),
+    0 0.78cqw 0 var(--rim);
+}
+.face::before,
+.face::after {
+  position: absolute;
+  content: "";
+  left: 50%;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--seam) 76%, var(--plastic));
+}
+.face::before {
+  top: 3.4%;
+  height: 1.6%;
+  width: 34%;
+  border-radius: 1cqw;
+  box-shadow:
+    inset 0 0.66cqw 0.9cqw #0005,
+    0 0.38cqw 0.26cqw #fff2;
+}
+.face::after {
+  bottom: 4.1%;
+  width: 10.5%;
+  height: 3.6%;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.label {
+  position: absolute;
+  inset: 7.2% 7.5% 9.8%;
+  display: grid;
+  grid-template-rows: 22% 66% 12%;
+  overflow: hidden;
+  background: #101014;
+  border-radius: 5% / 3.8%;
+  box-shadow:
+    0 -0.52cqw 0.45cqw #0008,
+    0 0.57cqw 0.35cqw #fff2,
+    0 0 0 0.54cqw var(--rim);
+}
+.label::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(117deg, #fff1, transparent 37%, transparent 74%, #fff1);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0.52cqw #0006;
+}
+.label img {
+  position: absolute;
+  top: 22%;
+  left: 0;
+  height: 66%;
+  width: 100%;
+  pointer-events: none;
+}
+.code {
+  grid-row: 3;
+  display: grid;
+  background: #101014;
+  place-items: center;
+  color: white;
+  font:
+    500 5.45cqw/1 "SFMono-Regular",
+    Consolas,
+    monospace;
+  letter-spacing: 0.06cqw;
+}
+.brand,
+.joycons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand {
+  grid-row: 1;
+  background: #e60012;
+  color: white;
+  gap: 3.5cqw;
+  font:
+    750 4.65cqw/1.18 Arial,
+    sans-serif;
+  letter-spacing: 1.05cqw;
+}
+.brand b {
+  display: block;
+  font:
+    800 7.1cqw/1 Arial,
+    sans-serif;
+  letter-spacing: 0.4cqw;
+}
+.brand strong {
+  font:
+    bold 16cqw/1 Arial,
+    sans-serif;
+  margin-left: -1.7cqw;
+}
+.joycons {
+  gap: 1.15cqw;
+}
+.joycons i {
+  position: relative;
+  width: 6.5cqw;
+  height: 15cqw;
+  border: 1.24cqw solid white;
+  border-radius: 5cqw 0 0 5cqw;
+}
+.joycons i:last-child {
+  background: white;
+  transform: rotate(180deg);
+}
+.joycons i::after {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  content: "";
+  width: 3cqw;
+  height: 3cqw;
+  background: white;
+  border-radius: 50%;
+}
+.joycons i:last-child::after {
+  background: #e60012;
+  top: 29%;
+}

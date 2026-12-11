@@ -43,7 +43,7 @@ export const currentBroadcast = {
       title: "Nintendo Switch · Steam",
       compactTitle: "游戏收藏",
       illustration: "/artwork/clubroom/play.webp",
-      copy: "Steam 游戏已收进收藏馆。",
+      copy: "转转卡带柜，逛逛 Steam 游戏库。",
       href: "/collections/games/",
       action: "逛游戏收藏",
       tone: "mint",

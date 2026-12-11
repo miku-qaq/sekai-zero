@@ -290,7 +290,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
 
   const collections = exported.get("collections/index.html");
   assert.match(collections, /07 间/);
-  assert.match(collections, /269 条/);
+  assert.match(collections, /284 条/);
   assert.match(collections, /动画展柜/);
   assert.match(collections, /游戏展柜/);
   assert.match(collections, /手办收藏/);
@@ -362,8 +362,28 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(games, new RegExp(`href="${basePath}/collections/fufu/"`));
   assert.match(games, /我的 Steam 游玩记录/);
   assert.match(games, /玩过 \/ 不排名/);
-  assert.match(games, /Nintendo Switch 收藏待补充/);
-  assert.match(games, /正在整理中/);
+  assert.match(games, /Switch 卡带展示柜/);
+  assert.match(games, new RegExp(`href="${basePath}/collections/games/switch/"`));
+  const vaultPath = "collections/games/switch/index.html";
+  const vault = await readExportedPage(vaultPath);
+  await assertRouteArtifacts(vaultPath, vault);
+  await assertBasePathSafeReferences(vault, vaultPath, basePath);
+  assert.equal(vault.match(/data-generation="1"/g)?.length, 11);
+  assert.equal(vault.match(/data-generation="2"/g)?.length, 4);
+  assert.match(vault, /LA-H-BGW5A-USA-0/);
+  assert.match(vault, /360° 检视/);
+  const covers = new Set(
+    [...vault.matchAll(/src="[^"]*\/cartridges\/([\w-]+\.webp)"/g)].map(
+      (match) => match[1],
+    ),
+  );
+  assert.equal(covers.size, 15);
+  for (const cover of covers) {
+    const data = await readFile(
+      new URL(`../dist/pages/cartridges/${cover}`, import.meta.url),
+    );
+    assert.equal(data.toString("ascii", 8, 12), "WEBP");
+  }
   assert.match(games, /https:\/\/store\.steampowered\.com\/app\//);
   assert.doesNotMatch(
     games,
@@ -683,7 +703,7 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const logs = exported.get("logs/index.html");
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /43 EPISODES/);
+  assert.match(logs, /44 EPISODES/);
   assert.match(logs, /CASE \/ 001/);
   assert.match(logs, /https:\/\/github\.com\/miku-qaq\/sekai-zero/);
   assert.match(logs, /id="ep-018"/);
@@ -714,9 +734,9 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   assert.match(logs, /EP\.010/);
   assert.match(logs, /把网站内容重新交还给访客/);
   assert.match(logs, /id="ep-009"/);
-  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 43);
+  assert.equal(logs.match(/id="ep-\d{3}"/g)?.length, 44);
   assert.match(logs, /id="ep-030"/);
-  assert.ok(logs.indexOf('id="ep-043"') < logs.indexOf('id="project-overview"'));
+  assert.ok(logs.indexOf('id="ep-044"') < logs.indexOf('id="project-overview"'));
 
   const projects = exported.get("projects/index.html");
   assert.match(projects, /id="project-overview"/);

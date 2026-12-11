@@ -198,7 +198,7 @@ test("keeps eight owner-provided systems chapters current while retaining earlie
   assert.match(study, /https:\/\/cs231n\.github\.io\/convolutional-networks\//);
 });
 
-test("keeps five top-level worlds, seven collection rooms and EP.043 as the latest release", async () => {
+test("keeps five top-level worlds, seven collection rooms and EP.044 as the latest release", async () => {
   const [
     site,
     collections,
@@ -250,7 +250,7 @@ test("keeps five top-level worlds, seven collection rooms and EP.043 as the late
   ]);
   assert.deepEqual(roomHrefs, roomIds);
   assert.match(collections, /count: animeCatalog\.length/);
-  assert.match(collections, /count: gameCatalog\.length/);
+  assert.match(collections, /count: gameCatalog\.length \+ cartridges\.length/);
   assert.match(collections, /count: figureCollection\.length/);
   assert.match(collections, /count: fufuCollection\.length/);
   assert.match(collections, /count: controllerCollection\.length/);
@@ -414,6 +414,14 @@ test("keeps five top-level worlds, seven collection rooms and EP.043 as the late
   const gameCount = JSON.parse(gameCatalogRaw).items.length;
   assert.equal(animeCount, 89);
   assert.equal(gameCount, 146);
+  const cartridgeSource = await readProjectFile("content/cartridges.ts");
+  const cartridgeIds = Array.from(
+    cartridgeSource.matchAll(/id: "([\w-]+)"/g),
+    (match) => "switch-" + match[1],
+  );
+  assert.equal(cartridgeIds.length, 15);
+  assert.equal(cartridgeSource.match(/code: "LA-H-/g)?.length, 11);
+  assert.equal(cartridgeSource.match(/code: "LB-/g)?.length, 4);
   const controllers = await readProjectFile("content/controllers.ts");
   const controllerEntries = [
     ...controllers.matchAll(/\{\s+id: "(controller-[^"]+)",([^]*?)\n {2}\},/g),
@@ -531,36 +539,38 @@ test("keeps five top-level worlds, seven collection rooms and EP.043 as the late
   assert.equal(
     animeCount +
       gameCount +
+      cartridgeIds.length +
       figureEntries.length +
       fufuEntries.length +
       controllerEntries.length +
       deviceEntries.length +
       headphoneEntries.length,
-    269,
+    284,
   );
   const collectionIds = [
     ...JSON.parse(animeCatalogRaw).map((entry) => entry.id),
     ...JSON.parse(gameCatalogRaw).items.map((entry) => entry.id),
+    ...cartridgeIds,
     ...figureEntries.map((entry) => entry[1]),
     ...fufuEntries.map((entry) => entry[1]),
     ...controllerEntries.map((entry) => entry[1]),
     ...deviceEntries.map((entry) => entry[1]),
     ...headphoneEntries.map((entry) => entry[1]),
   ];
-  assert.equal(collectionIds.length, 269);
+  assert.equal(collectionIds.length, 284);
   assert.equal(
     new Set(collectionIds).size,
-    269,
+    284,
     "collection IDs must not repeat across rooms",
   );
 
   const episodes = [...releases.matchAll(/episode: "EP\.(\d{3})"/g)].map(
     (match) => match[1],
   );
-  assert.equal(episodes.length, 43);
+  assert.equal(episodes.length, 44);
   assert.equal(new Set(episodes).size, episodes.length);
-  assert.equal(episodes[0], "043");
-  assert.deepEqual(episodes.slice(0, 3), ["043", "042", "041"]);
+  assert.equal(episodes[0], "044");
+  assert.deepEqual(episodes.slice(0, 3), ["044", "043", "042"]);
   assert.match(releases, /episode: "EP\.018"[^]*?Mac/);
   assert.match(releases, /episode: "EP\.018"[^]*?(?:GitHub|环境自检)/);
   assert.match(releases, /episode: "EP\.017"[^]*?手办/);

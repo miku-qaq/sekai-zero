@@ -1,4 +1,5 @@
 import { animeCatalog } from "./anime";
+import { cartridges, cartridgeLink } from "./cartridges";
 import type { CollectionRoomId } from "./collections";
 import { collectionStories } from "./collection-stories";
 import { controllerCollection } from "./controllers";
@@ -59,6 +60,20 @@ export const collectionItems: readonly CollectionItem[] = [
         ]
       : [],
   ),
+  ...cartridges.map((card): CollectionItem => ({
+    id: "switch-" + card.id,
+    room: "games",
+    title: card.title,
+    subtitle: card.generation === 2 ? "Nintendo Switch 2" : "Nintendo Switch",
+    image: card.image,
+    imageAlt: card.title + "游戏封面",
+    sourceUrl: cartridgeLink(card),
+    sourceLabel: "查看实体卡带",
+    imageNote: "任天堂游戏图标 · " + card.code,
+    fit: "contain",
+    keywords: [card.aliases, card.code, card.region, "卡带"],
+    story: "",
+  })),
   ...figureCollection.flatMap((entry): CollectionItem[] => {
     const product = entry.product;
     if (!product?.image) return [];

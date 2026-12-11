@@ -171,8 +171,8 @@ test("server-renders a visitor-first homepage with personal and playful content"
   assert.match(html, /rel="apple-touch-icon"[^>]*href="\/apple-touch-icon\.png"/);
 
   // 首页只给出最新日志入口，完整制作档案仍留在日志页。
-  assert.match(html, /href="\/logs\/#ep-043"/);
-  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.043"]);
+  assert.match(html, /href="\/logs\/#ep-044"/);
+  assert.deepEqual([...new Set(html.match(/EP\.\d{3}/g))], ["EP.044"]);
   assert.match(html, /动效已开启/);
   assert.match(html, /陪逛已开启/);
   assert.doesNotMatch(html, /aria-label="暂时收起陪逛角色"/);
@@ -400,7 +400,7 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="project-overview"/);
   assert.match(logs, /关于 SEKAI \/ 00 的制作记录/);
   assert.match(logs, /SEKAI \/ 00 的制作选择与更新/);
-  assert.match(logs, /43 EPISODES/);
+  assert.match(logs, /44 EPISODES/);
   assert.match(logs, /项目公开入口/);
   assert.match(logs, /打开公开网站/);
   assert.match(logs, /查看 GitHub 仓库/);
@@ -436,9 +436,9 @@ test("publishes the project overview and complete release history only in Logs",
   assert.match(logs, /id="ep-001"/);
 
   const episodeIds = [...logs.matchAll(/id="ep-(\d{3})"/g)].map((match) => match[1]);
-  assert.equal(episodeIds.length, 43);
-  assert.deepEqual(episodeIds.slice(0, 3), ["043", "042", "041"]);
-  assert.ok(logs.indexOf('id="ep-043"') < logs.indexOf('id="project-overview"'));
+  assert.equal(episodeIds.length, 44);
+  assert.deepEqual(episodeIds.slice(0, 3), ["044", "043", "042"]);
+  assert.ok(logs.indexOf('id="ep-044"') < logs.indexOf('id="project-overview"'));
   assert.equal(new Set(episodeIds).size, episodeIds.length);
 });
 
@@ -501,7 +501,7 @@ test("keeps the Wonder Collection hub concise while linking all seven rooms", as
   const html = await response.text();
 
   assert.match(html, /07 间/);
-  assert.match(html, /269 条/);
+  assert.match(html, /284 条/);
   assert.match(html, /收藏扭蛋机/);
   assert.match(html, /aria-label="转动旋钮，抽取一件收藏"/);
   const discovery = html.match(
@@ -528,7 +528,7 @@ test("keeps the Wonder Collection hub concise while linking all seven rooms", as
   assert.match(visibleHtml, /16 件/);
   assert.match(visibleHtml, /6 只毛绒/);
   assert.match(visibleHtml, /89 部已看/);
-  assert.match(visibleHtml, /146 款记录/);
+  assert.match(visibleHtml, /161 款记录/);
 
   // The hub is an overview, not a duplicate rendering of the full archives.
   assert.equal(html.match(/src="\/anime\/[^"]+\.webp"/g)?.length, 7);
@@ -601,8 +601,8 @@ test("publishes 146 played Steam games while keeping private activity data local
   assert.match(html, /我的 Steam 游玩记录/);
   assert.match(html, /玩过 \/ 不排名/);
   assert.match(html, /游戏名称与封面版权归各自权利方所有/);
-  assert.match(html, /Nintendo Switch 收藏待补充/);
-  assert.match(html, /正在整理中/);
+  assert.match(html, /Switch 卡带展示柜/);
+  assert.match(html, /href="\/collections\/games\/switch\/"/);
   assert.match(html, /https:\/\/store\.steampowered\.com\/app\//);
 
   // Privacy disclosures may explain what is withheld, but no private field or

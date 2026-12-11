@@ -5,6 +5,7 @@ import {
   collectibleAssetKey,
 } from "@/content/collectible-exhibits";
 import { publicProfile } from "@/content/profile";
+import { cartridgePath, cartridges } from "@/content/cartridges";
 import type { Metadata } from "next";
 import {
   hardwareExhibits,
@@ -57,6 +58,9 @@ export default function ModelMuseum() {
           </p>
         </header>
         <nav className={styles.index} aria-label="展柜目录">
+          <CollectionLink href={cartridgePath}>
+            Switch 卡带<small>{cartridges.length}</small>
+          </CollectionLink>
           {collectibleRooms.map((r) => (
             <a key={r.id} href={"#" + r.id}>
               {r.name}

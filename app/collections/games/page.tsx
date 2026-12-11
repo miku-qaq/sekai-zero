@@ -1,10 +1,9 @@
 import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
-import {
-  gameCatalog,
-  gameCatalogMeta,
-  switchCollectionPlaceholder,
-} from "@/content/games";
+import { gameCatalog, gameCatalogMeta } from "@/content/games";
+import { cartridgePath, cartridges, cartridgeCounts } from "@/content/cartridges";
+import { GameCard } from "./switch/cartridge";
+import { CollectionLink } from "../collection-link";
 import { absoluteSiteUrl } from "@/lib/site-url";
 import { JourneyNavigation } from "../../components/journey-navigation";
 import { PageMasthead } from "../../components/page-masthead";
@@ -16,7 +15,7 @@ import styles from "../games.module.css";
 
 export const dynamic = "force-static";
 
-const description = `奇妙收藏馆的游戏展柜：整理 ${publicProfile.handle} 在 Steam 留下的实际游玩记录，并为 Nintendo Switch 收藏保留可扩展入口。`;
+const description = `${publicProfile.handle} 的游戏展柜，收藏 ${cartridges.length} 枚 Nintendo Switch 实体卡带与 ${gameCatalog.length} 款 Steam 游戏的游玩记录。`;
 
 export const metadata: Metadata = {
   title: "游戏收藏 · 奇妙收藏馆",
@@ -36,14 +35,14 @@ export default function CollectionsGamesPage() {
         animate={false}
         subpageLabel="游戏展柜"
         title="玩过的世界，也值得收藏。"
-        lead="我的 Steam 游玩记录，总有一段想重温的旅程。"
+        lead="我的 Steam 游玩记录，和一枚枚装进口袋的 Switch 卡带。"
         meta={[
           {
             label: "Steam 记录",
             value: `${String(gameCatalog.length).padStart(3, "0")} 款`,
           },
           { label: "作品封面", value: `${String(coverCount).padStart(3, "0")} 张` },
-          { label: "展示方式", value: "玩过 / 不排名" },
+          { label: "Switch 卡带", value: cartridges.length + " 枚" },
         ]}
       />
 
@@ -51,6 +50,21 @@ export default function CollectionsGamesPage() {
         className="section-shell section-pad"
         aria-labelledby="game-archive-title"
       >
+        <CollectionLink href={cartridgePath} className={styles.vault}>
+          <div>
+            <strong>Switch 卡带展示柜</strong>
+            <small>
+              一代 {cartridgeCounts[1]} 枚 · 二代 {cartridgeCounts[2]} 枚
+            </small>
+          </div>
+          <span className={styles.fan} aria-hidden="true">
+            {[1, 9, 2].map((i) => (
+              <span key={cartridges[i].id}>
+                <GameCard card={cartridges[i]} />
+              </span>
+            ))}
+          </span>
+        </CollectionLink>
         <CollectionNavigation
           current="games"
           title="Steam 游戏库"
@@ -59,28 +73,8 @@ export default function CollectionsGamesPage() {
 
         <GameCatalog />
 
-        <aside className={styles.platformShelf} aria-label="游戏平台收藏状态">
-          <div className={styles.platformIntro}>
-            <span>PLATFORM SHELVES</span>
-            <strong>游戏平台</strong>
-          </div>
-          <div className={styles.platformCurrent}>
-            <span>01 / ONLINE</span>
-            <strong>Steam</strong>
-            <small>
-              {gameCatalog.length} 款 · {coverCount} 张封面 ·{" "}
-              {gameCatalogMeta.updatedAt}
-            </small>
-          </div>
-          <div className={styles.platformFuture}>
-            <span>02 / NEXT</span>
-            <b>{switchCollectionPlaceholder.title}</b>
-            <small>{switchCollectionPlaceholder.copy}</small>
-            <strong>正在整理中</strong>
-          </div>
-        </aside>
-
         <CollectionCredit label="游戏资料与封面来源" source="Steam">
+          <p>{gameCatalogMeta.updatedAt} · 玩过 / 不排名</p>
           <p>{gameCatalogMeta.rightsNote}</p>
           <a href={gameCatalogMeta.sourceUrl} target="_blank" rel="noreferrer">
             打开 Steam 商店<span className="sr-only">（将在新标签页打开）</span>

@@ -111,7 +111,8 @@
 }
 .coverActions {
   margin-top: 22px;
-  gap: 22px;
+  gap: 0 18px;
+  flex-wrap: wrap;
 }
 .coverActions a,
 .moreWays a {
@@ -375,7 +376,7 @@
   }
   .coverActions {
     margin-top: 12px;
-    gap: 18px;
+    gap: 0 clamp(10px, 3.2vw, 18px);
   }
   .counter {
     width: min(100%, 490px);

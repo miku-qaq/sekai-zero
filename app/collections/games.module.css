@@ -1,132 +1,114 @@
 .gamesPage {
-  --game-violet: var(--secondary);
-  --game-pink: var(--pink);
-  --game-mint: var(--accent);
-  --game-yellow: var(--lemon);
+  --ruby: #c61936;
 }
-
-.platformShelf span,
-.platformShelf small,
-.platformFuture > strong {
-  font-family: var(--font-geist-mono), monospace;
+:global([data-theme="dark"]) .gamesPage {
+  --ruby: #ff9ba7;
 }
-
-.platformShelf {
-  display: grid;
-  grid-template-columns: minmax(150px, 0.5fr) minmax(210px, 0.75fr) minmax(0, 1.35fr);
-  gap: 10px;
-  margin-bottom: 20px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
-  box-shadow: 0 15px 36px rgb(50 40 76 / 7%);
-}
-
-.platformIntro,
-.platformCurrent,
-.platformFuture {
-  display: grid;
-  min-width: 0;
-  align-content: center;
-  gap: 5px;
-  padding: 15px 16px;
-  border-radius: 17px;
-}
-
-.platformIntro span,
-.platformCurrent span,
-.platformFuture span {
-  color: color-mix(in srgb, var(--game-violet) 42%, var(--foreground));
-  font-size: 10px;
-  font-weight: 820;
-  letter-spacing: 0.09em;
-}
-
-.platformIntro strong,
-.platformCurrent strong,
-.platformFuture b {
-  font-size: 16px;
-  font-weight: 760;
-  letter-spacing: -0.025em;
-}
-
-.platformCurrent {
-  border: 1px solid color-mix(in srgb, var(--game-violet) 42%, var(--border));
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--game-mint) 21%, transparent),
-      transparent 52%
-    ),
-    var(--surface-muted);
-}
-
-.platformFuture {
+.vault {
   position: relative;
-  padding-right: 130px;
-  border: 1px dashed color-mix(in srgb, var(--game-pink) 40%, var(--border));
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--game-pink) 17%, transparent),
-      transparent 52%
-    ),
-    var(--surface-muted);
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: clamp(1.75rem, 4vw, 3rem);
+  min-height: clamp(120px, 15vw, 185px);
+  padding: 0 8% 0 4%;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: linear-gradient(
+    115deg,
+    var(--surface-raised),
+    color-mix(in srgb, var(--surface) 74%, var(--sky-rose)) 58%,
+    var(--sky-lilac)
+  );
+  color: var(--foreground);
+  box-shadow: var(--collection-shadow);
 }
-
-.platformShelf small {
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.55;
-}
-
-.platformFuture > strong {
+.vault::before {
+  content: "";
   position: absolute;
-  top: 50%;
-  right: 14px;
-  max-width: 105px;
-  color: var(--muted);
-  font-size: 9px;
+  z-index: -1;
+  width: 54%;
+  aspect-ratio: 1.8;
+  right: -4%;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  transform: rotate(-20deg);
+  box-shadow:
+    0 0 0 26px #fff2,
+    0 0 0 27px #fff6;
+}
+.vault strong,
+.vault small {
+  display: block;
+}
+.vault strong {
+  color: var(--ruby);
+  font-size: clamp(1.05rem, 3vw, 2rem);
   font-weight: 760;
-  letter-spacing: 0.05em;
-  line-height: 1.45;
-  text-align: right;
-  transform: translateY(-50%);
+  letter-spacing: -0.04em;
 }
-
-@media (max-width: 960px) {
-  .platformShelf {
-    grid-template-columns: 1fr 1fr;
+.vault small {
+  font-size: clamp(0.8rem, 1.4vw, 1rem);
+  margin-top: 0.2rem;
+  color: var(--muted);
+}
+.fan {
+  position: relative;
+  width: clamp(86px, 29vw, 250px);
+  align-self: stretch;
+  flex: none;
+}
+.fan > span {
+  position: absolute;
+  top: 14%;
+  left: 28%;
+  width: 48%;
+  rotate: -6deg;
+  filter: drop-shadow(-4px 4px 6px #21132640);
+  transition:
+    translate 0.3s,
+    rotate 0.3s;
+}
+.fan > span:first-child {
+  left: 0;
+  rotate: -25deg;
+  top: 27%;
+}
+.fan > span:nth-child(2) {
+  left: 54%;
+  top: 19%;
+  rotate: 18deg;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="off"])) .vault:hover .fan > span:first-child {
+    translate: -13% -6%;
+    rotate: -29deg;
   }
-
-  .platformIntro {
-    grid-column: 1 / -1;
+  :global(html:not([data-motion="off"])) .vault:hover .fan > span:nth-child(2) {
+    translate: 12% -4%;
+    rotate: 24deg;
+  }
+  :global(html:not([data-motion="off"])) .vault:hover .fan > span:last-child {
+    translate: 0 -8%;
+    rotate: 0deg;
   }
 }
-
-@media (max-width: 700px) {
-  .platformShelf {
-    grid-template-columns: 1fr;
+@media (max-width: 600px) {
+  .vault {
+    min-height: 104px;
+    padding-inline: 5%;
+    border-radius: 16px;
   }
-
-  .platformIntro {
-    grid-column: auto;
+  .fan > span {
+    width: 56%;
+    top: 13%;
   }
-
-  .platformFuture {
-    padding-right: 16px;
+  .fan > span:first-child {
+    top: 26%;
   }
-
-  .platformFuture > strong {
-    position: static;
-    max-width: none;
-    margin-top: 4px;
-    text-align: left;
-    transform: none;
+  .fan > span:nth-child(2) {
+    top: 24%;
   }
-}
-
-.platformShelf {
-  margin-top: 24px;
 }

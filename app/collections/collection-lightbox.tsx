@@ -352,7 +352,11 @@ export function CollectionLightbox({
               <div>
                 {item.imageNote ? <p>{item.imageNote}</p> : null}
                 {item.sourceUrl ? (
-                  <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={sitePath(item.sourceUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     {item.sourceLabel ?? "商品资料"}
                     <span className="sr-only">（将在新标签页打开）</span>
                   </a>

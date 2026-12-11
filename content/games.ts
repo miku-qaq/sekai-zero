@@ -36,8 +36,3 @@ export const gameCatalogMeta = {
   rightsNote:
     "游戏名称与封面版权归各自权利方所有；Steam 商店链接用于核对作品，本站不声称拥有这些素材。",
 } as const;
-
-export const switchCollectionPlaceholder = {
-  title: "Nintendo Switch 收藏待补充",
-  copy: "游戏清单整理中。",
-} as const;

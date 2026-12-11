@@ -1,4 +1,5 @@
 import { animeCatalog } from "./anime";
+import { cartridges } from "./cartridges";
 import { controllerCollection } from "./controllers";
 import { deviceCollection } from "./devices";
 import { figureCollection } from "./figures";
@@ -27,11 +28,11 @@ export const collectionRooms = [
     index: "02",
     href: "/collections/games/",
     label: "游戏展柜",
-    count: gameCatalog.length,
+    count: gameCatalog.length + cartridges.length,
     unit: "款记录",
     motif: "▣",
     tone: "violet",
-    description: "整理 Steam 游玩足迹，并为 Nintendo Switch 收藏保留入口。",
+    description: "在 Switch 卡带与 Steam 游戏库之间，重逢玩过的世界。",
   },
   {
     id: "figures",
