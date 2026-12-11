@@ -374,7 +374,7 @@
     0 0 20px #80dff248,
     inset 0 0 25px #c8b7ff5e;
 }
-.turntable[data-view="星轨"] .slot[aria-current] {
+.turntable[data-view="星轨"] .slot[aria-current] .surface {
   box-shadow:
     0 0 0 2px #fff9,
     0 0 18px #fff7,
@@ -468,6 +468,7 @@
 .rack {
   position: absolute;
   inset: 0;
+  isolation: isolate;
   user-select: none;
   touch-action: none;
   -webkit-touch-callout: none;
@@ -489,6 +490,14 @@
   touch-action: none;
   cursor: grab;
   -webkit-tap-highlight-color: transparent;
+}
+.float,
+.surface {
+  display: block;
+  position: relative;
+  border-radius: 9.6% / 6.6%;
+}
+.surface {
   box-shadow: 0 11px 16px #24173028;
 }
 .page .turntable[data-view="画廊"] :is(.rack, .slot) {
@@ -513,13 +522,14 @@
 .slot:focus-visible {
   outline-offset: 6px;
 }
-.slot:not([aria-current])::after {
+.slot:not([aria-current]) .surface::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 9% / 7%;
   background: linear-gradient(100deg, #44355905, #36244722);
   pointer-events: none;
+  z-index: 1;
 }
 .dock {
   position: relative;
@@ -675,6 +685,15 @@
 .play[aria-pressed="true"] {
   color: var(--cherry);
 }
+.draw {
+  color: var(--cherry);
+  border: 1px solid color-mix(in srgb, var(--cherry) 24%, transparent);
+  background: color-mix(in srgb, var(--surface-raised) 91%, var(--cherry));
+}
+.draw svg {
+  rotate: -14deg;
+  flex-shrink: 0;
+}
 .empty {
   text-align: center;
   padding: 12vh 0;
@@ -710,10 +729,8 @@
   width: 100%;
   text-align: center;
 }
-.grid button > :first-child {
-  transition: transform 0.32s cubic-bezier(0.21, 0.7, 0.33, 1);
+.grid .surface {
   box-shadow: 0 12px 14px -7px #1b153942;
-  border-radius: 10%/7%;
 }
 .name {
   display: block;
@@ -725,19 +742,12 @@
 }
 
 @media (hover: hover) {
-  .grid button:hover > :first-child {
-    transform: translateY(-5%) rotate(-2deg);
-  }
   .tools button:not([aria-pressed="true"]):hover,
   .prev:hover,
   .next:hover,
   .play:hover {
     background: var(--surface-raised);
     box-shadow: 0 4px 12px #29134c21;
-  }
-  .dial button:not([aria-pressed="true"]):hover span {
-    opacity: 1;
-    transform: translateY(-3px);
   }
   .inspect:hover {
     background: var(--accent-deep);
@@ -873,11 +883,14 @@
   }
   .actions {
     margin-top: 12px;
+    gap: clamp(5px, 2vw, 10px);
   }
   .actions button {
     min-height: 41px;
     font-size: 0.86rem;
-    padding: 0 17px;
+    padding: 0 clamp(9px, 3vw, 17px);
+    gap: 7px;
+    white-space: nowrap;
   }
   .caption {
     width: calc(100% - 1.6rem);
@@ -919,8 +932,9 @@
     display: none;
   }
   .actions button {
-    padding: 0 13px;
-    gap: 7px;
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 0.81rem;
   }
 }
 @media (max-height: 910px) and (min-width: 701px) {
@@ -973,11 +987,428 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .grid button > :first-child {
-    transition: none;
+
+/* Moving light stays on the plastic, leaving the hit area and rack pose stable. */
+.surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 58% 42% at calc(var(--px, 0.5) * 100%) calc(var(--py, 0.5) * 100%),
+      #fff5,
+      #ccf8ff18 65%,
+      transparent
+    ),
+    linear-gradient(
+        112deg,
+        transparent 33%,
+        #84ffff25 42%,
+        #fff5 46%,
+        #ffc8e925 49%,
+        transparent 58%
+      )
+      calc(100% - var(--px, 0.5) * 100%) 50% / 280% 100%;
+  box-shadow:
+    inset 0 0 0 1px #fff8,
+    inset 0 0 13px #effaff63;
+}
+
+.trail {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.trail i,
+.reveal i::after {
+  display: block;
+  width: 13px;
+  height: 16px;
+  background: currentColor;
+  clip-path: polygon(
+    50% 0,
+    61% 34%,
+    71% 42%,
+    100% 50%,
+    70% 59%,
+    60% 68%,
+    50% 100%,
+    40% 68%,
+    30% 59%,
+    0 50%,
+    30% 42%,
+    40% 34%
+  );
+}
+.trail i {
+  position: absolute;
+  opacity: 0;
+  color: white;
+}
+.trail i:nth-child(3n + 1) {
+  color: #96fff0;
+  scale: 0.75;
+}
+.trail i:nth-child(3n + 2) {
+  color: #ffd5e7;
+}
+.reveal {
+  position: absolute;
+  inset: -5% -23%;
+  pointer-events: none;
+  --delay: 220ms;
+  --reach: 58%;
+}
+.reveal[data-drawn="true"] {
+  --delay: 555ms;
+  --reach: 72%;
+}
+.reveal[data-drawn="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 5% 0;
+  border: 2px solid #fffc;
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px #ccfff1,
+    inset 0 0 24px #ffe2f7;
+  opacity: 0;
+  animation: halo 0.62s var(--delay) ease-out;
+}
+@keyframes halo {
+  from {
+    scale: 0.61;
+    opacity: 0.7;
+  }
+  to {
+    scale: 1.34;
+    opacity: 0;
   }
 }
-:global([data-motion="off"]) .grid button > :first-child {
-  transition: none;
+.reveal i {
+  position: absolute;
+  inset: 0;
+  rotate: var(--angle);
+  opacity: 0;
+  color: white;
+  filter: drop-shadow(0 0 4px #bb7afe);
+}
+.reveal i:nth-child(3n + 1) {
+  color: #a6fff1;
+  filter: drop-shadow(0 0 4px #00babd);
+}
+.reveal i:nth-child(3n + 2) {
+  color: #ffefab;
+  filter: drop-shadow(0 0 4px #ff859d);
+}
+.reveal i::after {
+  content: "";
+  margin: 0 auto;
+  rotate: calc(-1 * var(--angle));
+}
+.reveal[data-drawn="true"] i:nth-child(odd)::after {
+  width: 22px;
+  height: 28px;
+}
+.orbit i {
+  position: absolute;
+  offset-path: ellipse(50% 50% at 50% 50%);
+  offset-anchor: 100% 50%;
+  width: clamp(42px, 7vw, 95px);
+  height: 2px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, currentColor);
+  color: #b6fff6;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+.orbit i::before {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 8px 2px currentColor;
+}
+.orbit i + i {
+  color: #ffcaeb;
+  offset-distance: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slot[aria-current] .float {
+    animation: drift 4.6s ease-in-out infinite;
+  }
+  .turntable[data-view="星轨"] .slot:not([aria-current]) .float {
+    animation: drift 5.2s ease-in-out infinite;
+    animation-delay: -2s;
+  }
+  .turntable[data-view="星轨"] .slot:nth-child(3n) .float {
+    animation-delay: -3.5s;
+  }
+  .turntable[data-view="星轨"] .slot:nth-child(3n + 1) .float {
+    animation-delay: -0.8s;
+  }
+  .turntable[data-view="画廊"] .float {
+    --height: -1.4%;
+  }
+  .slot[aria-current]::before {
+    animation: breathe 4.6s ease-in-out infinite;
+  }
+  .orbit i {
+    animation: comet 10s linear infinite;
+  }
+  .orbit i + i {
+    animation-delay: -5s;
+  }
+  .shell:is([data-ambient-paused="true"], :has(dialog[open])) .turntable *,
+  .shell:is([data-ambient-paused="true"], :has(dialog[open])) .turntable *::before {
+    animation-play-state: paused !important;
+  }
+  .surface {
+    transition:
+      transform 0.36s cubic-bezier(0.19, 0.85, 0.27, 1.22),
+      box-shadow 0.35s;
+  }
+  .surface::after {
+    transition: opacity 0.26s;
+  }
+  .reveal i {
+    animation: scatter 0.64s var(--delay) cubic-bezier(0.19, 0.67, 0.22, 1) both;
+  }
+  .reveal i:nth-child(even) {
+    animation-delay: calc(var(--delay) + 80ms);
+  }
+  .float:has(.reveal[data-drawn="true"]) .surface {
+    animation: catch 0.54s 0.51s cubic-bezier(0.24, 0.84, 0.24, 1);
+  }
+  .rack[data-dragging] .reveal,
+  .rack[data-dragging] .surface {
+    animation: none;
+  }
+  .rack[data-dragging] .reveal {
+    display: none;
+  }
+  .page :is(.grid button, .rack:not([data-dragging]) .slot):active .surface {
+    transform: perspective(750px) scale(0.95) rotateX(4deg);
+    transition-duration: 0.09s;
+  }
+  .page :is(.grid button, .rack:not([data-dragging]) .slot):active .surface::after {
+    opacity: 1;
+    transition-duration: 0.07s;
+  }
+  .draw svg[data-rolled="true"] {
+    animation: roll 0.72s cubic-bezier(0.24, 0.72, 0.2, 1);
+  }
+  .title h2 {
+    animation: caption-in 0.32s ease-out;
+  }
+  .actions button,
+  .prev,
+  .next,
+  .tools button,
+  .draw svg {
+    transition:
+      scale 0.22s,
+      translate 0.22s,
+      rotate 0.3s,
+      background-color 0.22s,
+      box-shadow 0.22s;
+  }
+  .page :is(.actions, .tools, .caption) button:active:not(:disabled) {
+    scale: 0.94;
+  }
+  .grid li {
+    animation: unpack 0.45s cubic-bezier(0.17, 0.75, 0.16, 1) backwards;
+  }
+  .grid li:nth-child(3n + 2) {
+    animation-delay: 0.05s;
+  }
+  .grid li:nth-child(3n) {
+    animation-delay: 0.1s;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="off"]))
+    .page
+    :is(.grid button, .rack:not([data-dragging]) .slot):is(:hover, :focus-visible):not(
+      :active
+    )
+    .surface {
+    transform: perspective(760px) translateY(-4%) scale(var(--lift, 1.055))
+      rotateX(calc(9deg - 18deg * var(--py, 0.5)))
+      rotateY(calc(22deg * var(--px, 0.5) - 11deg));
+    transition:
+      transform 0.16s ease-out,
+      box-shadow 0.22s;
+    box-shadow:
+      0 19px 22px -6px #1610354a,
+      0 0 0 2px #fffd,
+      0 0 30px #b4fff575;
+  }
+  .turntable[data-view="星轨"] .slot:not([aria-current]) {
+    --lift: 1.28;
+  }
+  :is(.grid button, .rack:not([data-dragging]) .slot):hover .surface::after {
+    opacity: 1;
+  }
+  .page :is(.actions, .tools, .caption) button:hover:not(:disabled) {
+    translate: 0 -2px;
+  }
+  .draw:hover svg {
+    rotate: 16deg;
+  }
+  .dial button:hover span {
+    transform: translateY(-7px) scale(1.32);
+    opacity: 1;
+  }
+  .dial button:has(+ button:hover) span,
+  .dial button:hover + button span {
+    transform: translateY(-3px) scale(1.08);
+    opacity: 1;
+  }
+}
+@keyframes scatter {
+  0% {
+    opacity: 0;
+    transform: scale(0.42);
+  }
+  24% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--reach))) scale(0.55);
+  }
+}
+@keyframes drift {
+  50% {
+    translate: 0 var(--height, -3.2%);
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.6;
+    scale: 0.83;
+  }
+}
+@keyframes comet {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes catch {
+  0% {
+    scale: 0.91;
+    rotate: -4deg;
+  }
+  45% {
+    scale: 1.09;
+    rotate: 2deg;
+  }
+  78% {
+    scale: 0.98;
+    rotate: -0.6deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@keyframes roll {
+  30% {
+    translate: 0 -5px;
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes caption-in {
+  from {
+    opacity: 0.4;
+    translate: 0 5px;
+  }
+}
+@keyframes unpack {
+  from {
+    opacity: 0.3;
+    translate: 0 16px;
+    rotate: -3deg;
+  }
+}
+
+/* A press lifts one cartridge without changing the selected game underneath. */
+.page .rack .slot[data-held] {
+  transform: translate(-50%, -50%) scale(1.07);
+  z-index: 2100 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.rack:has([data-held]) .slot:not([data-held]) {
+  opacity: 0.18 !important;
+}
+.rack:has([data-held]) :is(.mirror, .reveal),
+.rack:has([data-held]) .slot::before {
+  display: none;
+}
+.slot[data-held] .float {
+  animation: none !important;
+}
+.page .rack .slot[data-held] .surface {
+  --edge: 2px;
+  --lip: 3px;
+  animation: none;
+  box-shadow:
+    0 17px 28px -7px #22123377,
+    0 0 40px #fff6;
+}
+.page .rack .slot[data-held] .surface::after {
+  opacity: 0.88;
+}
+.slot[data-held]::after {
+  content: attr(data-title);
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: calc(100% + 8px);
+  padding: 4px 13px;
+  max-width: min(76vw, 24rem);
+  width: max-content;
+  background: #191831e6;
+  border-radius: 24px;
+  font-size: 0.86rem;
+  color: white;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="off"])) .page .rack .slot[data-held] .surface {
+    transform: perspective(750px) rotateX(calc(16deg - 32deg * var(--py)))
+      rotateY(calc(44deg * var(--px) - 22deg)) !important;
+    transition: transform 0.12s ease-out;
+  }
+}
+@media (max-width: 700px) {
+  .page .rack .slot[data-held] {
+    transform: translate(-50%, -54%) scale(1.24);
+  }
+}
+/* Keep the floating companion clear of the left-hand controls on narrow screens. */
+@media (max-width: 1399px) {
+  :global(body):has(.shell:not([data-ambient-paused="true"]))
+    :global(aside[aria-label="页角陪逛"]) {
+    display: none;
+  }
 }

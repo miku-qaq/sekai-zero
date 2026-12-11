@@ -12,6 +12,7 @@ import { cartridges, cartridgeCounts, type Cartridge } from "@/content/cartridge
 import { sitePath } from "@/lib/site-path";
 import { GameCard } from "./cartridge";
 import { Turntable, wrap } from "./turntable";
+import { lightCard } from "./card-light";
 import { Inspection } from "./inspection";
 import { Keepsake } from "./keepsake";
 import styles from "./vault.module.css";
@@ -43,9 +44,6 @@ function updateSelection(key: "view" | "card", value: string) {
   history.replaceState(history.state, "", url);
   window.dispatchEvent(new Event("cartridge-change"));
 }
-function select(card: Cartridge) {
-  updateSelection("card", card.id);
-}
 
 function normalize(value: string) {
   return value
@@ -76,6 +74,7 @@ export function Vault() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [inspecting, setInspecting] = useState(false);
   const [touring, setTouring] = useState(false);
+  const [drawn, setDrawn] = useState<string | null>(null);
   const stage = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const selection = params.get("card") || defaultId;
@@ -87,6 +86,17 @@ export function Vault() {
     visible.findIndex((card) => card.id === selection),
   );
   const current = visible[index];
+  function select(card: Cartridge, surprise = false) {
+    setDrawn(surprise ? card.id : null);
+    updateSelection("card", card.id);
+  }
+  function draw() {
+    if (visible.length < 2) return;
+    setTouring(false);
+    // Commit the result immediately, so a gesture can always interrupt the spin.
+    const offset = 1 + Math.floor(Math.random() * (visible.length - 1));
+    select(visible[wrap(index + offset, visible.length)], true);
+  }
   function step(amount: number) {
     select(visible[wrap(index + amount, visible.length)]);
   }
@@ -109,6 +119,7 @@ export function Vault() {
     setInspecting(true);
   }
   function closeSearch() {
+    setDrawn(null);
     setQuery("");
     setSearchOpen(false);
   }
@@ -123,6 +134,7 @@ export function Vault() {
               key={label}
               aria-pressed={generation === i}
               onClick={() => {
+                setDrawn(null);
                 setGeneration(i);
                 setTouring(false);
               }}
@@ -141,6 +153,7 @@ export function Vault() {
               key={label}
               aria-pressed={view === label}
               onClick={() => {
+                setDrawn(null);
                 updateSelection("view", viewKeys[label]);
                 setTouring(false);
               }}
@@ -179,6 +192,7 @@ export function Vault() {
             placeholder="搜索游戏名称或卡带编号"
             value={query}
             onChange={(e) => {
+              setDrawn(null);
               setQuery(e.target.value);
               setTouring(false);
               setSearchOpen(true);
@@ -239,6 +253,7 @@ export function Vault() {
               view={view}
               cards={visible}
               index={index}
+              drawn={drawn === current.id}
               select={(card) => {
                 setTouring(false);
                 select(card);
@@ -279,7 +294,7 @@ export function Vault() {
                 }}
               />
               <div className={styles.title} aria-live="polite" aria-atomic="true">
-                <h2>{current.title}</h2>
+                <h2 key={current.id}>{current.title}</h2>
                 <p>
                   {current.region && <span>{current.region}</span>}
                   <code>{current.code}</code>
@@ -306,6 +321,36 @@ export function Vault() {
                 360° 检视
               </button>
               {visible.length > 1 && (
+                <button type="button" className={styles.draw} onClick={draw}>
+                  <svg
+                    key={drawn ?? "idle"}
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="currentColor"
+                    aria-hidden="true"
+                    data-rolled={!!drawn}
+                  >
+                    <rect
+                      x="3"
+                      y="3"
+                      width="18"
+                      height="18"
+                      rx="5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    />
+                    <circle cx="8" cy="8" r="1.5" />
+                    <circle cx="12" cy="12" r="1.5" />
+                    <circle cx="16" cy="16" r="1.5" />
+                    <circle cx="8" cy="16" r="1.5" />
+                    <circle cx="16" cy="8" r="1.5" />
+                  </svg>
+                  抽一枚
+                </button>
+              )}
+              {visible.length > 1 && (
                 <button
                   type="button"
                   className={styles.play}
@@ -330,9 +375,13 @@ export function Vault() {
               <button
                 type="button"
                 aria-label={"检视" + card.title}
+                onPointerMove={lightCard}
+                onPointerDown={lightCard}
                 onClick={() => inspect(card)}
               >
-                <GameCard card={card} />
+                <span className={styles.surface}>
+                  <GameCard card={card} />
+                </span>
                 <span className={styles.name}>{card.title}</span>
               </button>
             </li>

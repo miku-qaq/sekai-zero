@@ -12,6 +12,7 @@ import {
 } from "react";
 import type { Cartridge } from "@/content/cartridges";
 import { GameCard } from "./cartridge";
+import { lightCard, liftCard, reducedMotion, setLight } from "./card-light";
 import styles from "./vault.module.css";
 
 type Layout = "转盘" | "阵列" | "画廊" | "星轨";
@@ -22,13 +23,6 @@ export function wrap(index: number, count: number) {
 
 function offsetFromCenter(offset: number, count: number) {
   return wrap(offset + count / 2, count) - count / 2;
-}
-
-function reducedMotion() {
-  return (
-    document.documentElement.dataset.motion === "off" ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 }
 
 // The same transform sequence keeps the cards upright as the display changes.
@@ -154,19 +148,24 @@ type Props = {
   view: Layout;
   cards: Cartridge[];
   index: number;
+  drawn: boolean;
   select: (card: Cartridge) => void;
   inspect: (card: Cartridge) => void;
 };
 
 const CardFace = memo(GameCard);
 
-export function Turntable({ view, cards, index, select, inspect }: Props) {
+export function Turntable({ view, cards, index, drawn, select, inspect }: Props) {
   const stage = useRef<HTMLDivElement>(null);
+  const trail = useRef<HTMLDivElement>(null);
+  const lastSpark = useRef({ x: 0, y: 0, time: -Infinity, next: 0 });
   const [position, setPosition] = useState(index);
   const frame = useRef(0);
   const previousView = useRef(view);
   const drag = useRef<{
     id: number;
+    timer?: number;
+    held?: HTMLButtonElement;
     x: number;
     y: number;
     start: number;
@@ -177,6 +176,22 @@ export function Turntable({ view, cards, index, select, inspect }: Props) {
   } | null>(null);
   const count = cards.length;
   const suppressClick = useRef(false);
+
+  useEffect(() => {
+    function cancelHold() {
+      const state = drag.current;
+      if (!state) return;
+      window.clearTimeout(state.timer);
+      if (state.held) state.held.removeAttribute("data-held");
+      if (stage.current) delete stage.current.dataset.dragging;
+      drag.current = null;
+    }
+    window.addEventListener("blur", cancelHold);
+    return () => {
+      window.removeEventListener("blur", cancelHold);
+      cancelHold();
+    };
+  }, [view, index]);
 
   useLayoutEffect(() => {
     const from = previousView.current;
@@ -194,7 +209,7 @@ export function Turntable({ view, cards, index, select, inspect }: Props) {
     }
   }, [view, index, count]);
 
-  function settle(target: number) {
+  function settle(target: number, spin = false) {
     cancelAnimationFrame(frame.current);
     const delta = offsetFromCenter(target - position, count);
     if (Math.abs(delta) < 0.001 || reducedMotion()) {
@@ -203,23 +218,55 @@ export function Turntable({ view, cards, index, select, inspect }: Props) {
     }
     const start = performance.now();
     const tick = (now: number) => {
-      const t = Math.min(1, Math.max(0, now - start) / 420);
+      const t = reducedMotion()
+        ? 1
+        : Math.min(1, Math.max(0, now - start) / (spin ? 780 : 420));
       if (t < 1) {
-        setPosition(position + delta * (1 - (1 - t) ** 4));
+        const progress = spin ? 1 - (1 - t) ** 3 * (1 + 3 * t) : 1 - (1 - t) ** 4;
+        setPosition(position + delta * progress);
         frame.current = requestAnimationFrame(tick);
       } else setPosition(target);
     };
     frame.current = requestAnimationFrame(tick);
   }
-  const align = useEffectEvent(settle);
+  const align = useEffectEvent((target: number) => settle(target, drawn));
   useEffect(() => {
     frame.current = requestAnimationFrame(() => align(index));
     return () => cancelAnimationFrame(frame.current);
   }, [index, count, view]);
 
+  // Reuse a bounded pool. Pointer movement never adds nodes or triggers a render.
+  function sparkle(event: PointerEvent<HTMLDivElement>) {
+    const layer = trail.current;
+    const last = lastSpark.current;
+    const { clientX: x, clientY: y, timeStamp: time } = event;
+    if (
+      !layer ||
+      !event.isPrimary ||
+      (event.type !== "pointerdown" &&
+        (time - last.time < 46 || Math.hypot(x - last.x, y - last.y) < 18)) ||
+      reducedMotion()
+    )
+      return;
+    const mote = layer.children[last.next] as HTMLElement;
+    const rect = layer.getBoundingClientRect();
+    mote.style.left = x - rect.left + "px";
+    mote.style.top = y - rect.top + "px";
+    for (const animation of mote.getAnimations()) animation.cancel();
+    mote.animate(
+      [
+        { opacity: 0, transform: "translate(-50%, -50%) scale(.3)" },
+        { opacity: 1, transform: "translate(-50%, -65%) scale(1)", offset: 0.18 },
+        { opacity: 0, transform: "translate(-50%, -210%) rotate(80deg) scale(.15)" },
+      ],
+      { duration: 430, easing: "ease-out" },
+    );
+    lastSpark.current = { x, y, time, next: (last.next + 1) % layer.children.length };
+  }
+
   const lastTurn = useRef(-Infinity);
   const onWheel = useEffectEvent((event: WheelEvent) => {
-    if (count < 2 || event.ctrlKey || event.metaKey) return;
+    if (count < 2 || event.ctrlKey || event.metaKey || drag.current) return;
     const delta =
       Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     if (!delta) return;
@@ -244,6 +291,7 @@ export function Turntable({ view, cards, index, select, inspect }: Props) {
 
   function down(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary || event.button !== 0) return;
+    sparkle(event);
     suppressClick.current = false;
     drag.current = {
       id: event.pointerId,
@@ -254,14 +302,31 @@ export function Turntable({ view, cards, index, select, inspect }: Props) {
       lastTime: event.timeStamp,
       speed: 0,
     };
+    const slot = (event.target as Element).closest("button");
+    if (!slot) return;
+    const rack = event.currentTarget;
+    const state = drag.current;
+    state.timer = window.setTimeout(() => {
+      if (drag.current !== state || state.axis || !slot.isConnected) return;
+      state.held = slot;
+      suppressClick.current = true;
+      rack.setPointerCapture(state.id);
+      liftCard(slot, true);
+    }, 360);
   }
   function move(event: PointerEvent<HTMLDivElement>) {
+    sparkle(event);
     const state = drag.current;
     if (!state || state.id !== event.pointerId) return;
     const dx = state.x - event.clientX;
     const dy = state.y - event.clientY;
+    if (state.held) {
+      if (!reducedMotion()) setLight(state.held, 0.38 - dx / 185, 0.42 - dy / 185);
+      return;
+    }
     if (!state.axis) {
       if (Math.hypot(dx, dy) < 6) return;
+      window.clearTimeout(state.timer);
       cancelAnimationFrame(frame.current);
       state.axis =
         view === "阵列"
@@ -270,9 +335,10 @@ export function Turntable({ view, cards, index, select, inspect }: Props) {
             ? "x"
             : "y";
       state.start = position;
+      event.currentTarget.dataset.dragging = "true";
       suppressClick.current = true;
       for (const effect of event.currentTarget.getAnimations({ subtree: true })) {
-        if (effect.id === "arrange-cards") effect.cancel();
+        if (effect.id === "arrange-cards" || effect.id === "lift-card") effect.cancel();
       }
       event.currentTarget.setPointerCapture(event.pointerId);
     }
@@ -298,14 +364,19 @@ export function Turntable({ view, cards, index, select, inspect }: Props) {
     const state = drag.current;
     if (!state || state.id !== event.pointerId) return;
     drag.current = null;
+    window.clearTimeout(state.timer);
+    delete event.currentTarget.dataset.dragging;
+    if (state.held) {
+      liftCard(state.held, false);
+      return;
+    }
     if (!state.axis) return;
     const momentum =
       event.timeStamp - state.lastTime > 90
         ? 0
         : Math.max(-0.42, Math.min(0.42, state.speed * 55));
     const target = state.start + state.distance + momentum;
-    const next =
-      event.type === "pointercancel" ? index : wrap(Math.round(target), count);
+    const next = event.type !== "pointerup" ? index : wrap(Math.round(target), count);
     if (next === index) settle(index);
     else select(cards[next]);
   }
@@ -317,7 +388,19 @@ export function Turntable({ view, cards, index, select, inspect }: Props) {
       role="group"
       aria-label={"卡带" + view}
     >
-      <div className={styles.orbit} aria-hidden="true" />
+      <div className={styles.orbit} aria-hidden="true">
+        {view === "星轨" && (
+          <>
+            <i />
+            <i />
+          </>
+        )}
+      </div>
+      <div ref={trail} className={styles.trail} aria-hidden="true">
+        {Array.from({ length: 10 }, (_, i) => (
+          <i key={i} />
+        ))}
+      </div>
       <div
         className={styles.rack}
         ref={stage}
@@ -325,12 +408,29 @@ export function Turntable({ view, cards, index, select, inspect }: Props) {
         onPointerMove={move}
         onPointerUp={release}
         onPointerCancel={release}
+        onContextMenu={(event) => {
+          if (drag.current) event.preventDefault();
+        }}
+        onLostPointerCapture={(event) => {
+          if (event.target === event.currentTarget) release(event);
+        }}
+        onPointerLeave={(event) => {
+          if (
+            event.pointerType === "mouse" &&
+            !drag.current?.axis &&
+            !drag.current?.held
+          )
+            release(event);
+        }}
       >
         {cards.map((card, i) => (
           <button
             key={card.id}
             type="button"
             className={styles.slot}
+            data-title={card.title}
+            onPointerMove={lightCard}
+            onPointerDown={lightCard}
             style={pose(view, i - position, count) as CSSProperties}
             aria-label={i === index ? "检视" + card.title : "选中" + card.title}
             tabIndex={i === index ? 0 : -1}
@@ -370,7 +470,25 @@ export function Turntable({ view, cards, index, select, inspect }: Props) {
               else select(card);
             }}
           >
-            <CardFace card={card} />
+            <span className={styles.float}>
+              <span className={styles.surface}>
+                <CardFace card={card} />
+              </span>
+              {i === index && (
+                <span aria-hidden="true" className={styles.reveal} data-drawn={drawn}>
+                  {Array.from({ length: drawn ? 12 : 6 }, (_, n) => (
+                    <i
+                      key={n}
+                      style={
+                        {
+                          "--angle": (n + 0.5) * (drawn ? 30 : 60) + "deg",
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                </span>
+              )}
+            </span>
             {view === "画廊" && (
               <span className={styles.mirror} aria-hidden="true">
                 <CardFace card={card} />

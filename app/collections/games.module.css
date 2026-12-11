@@ -58,6 +58,7 @@
   width: clamp(86px, 29vw, 250px);
   align-self: stretch;
   flex: none;
+  pointer-events: none;
 }
 .fan > span {
   position: absolute;
@@ -66,9 +67,6 @@
   width: 48%;
   rotate: -6deg;
   filter: drop-shadow(-4px 4px 6px #21132640);
-  transition:
-    translate 0.3s,
-    rotate 0.3s;
 }
 .fan > span:first-child {
   left: 0;
@@ -161,18 +159,80 @@
   outline: 3px solid var(--ruby);
   outline-offset: 3px;
 }
+@keyframes hover-card {
+  50% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes catch-light {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="off"])) .fan {
+    transition: scale 240ms ease-out;
+  }
+  :global(html:not([data-motion="off"])) .vault:active .fan {
+    scale: 0.94;
+    transition-duration: 85ms;
+  }
+  :global(html:not([data-motion="off"])) .fan > span {
+    animation: hover-card 4.8s ease-in-out infinite;
+    transition:
+      translate 370ms cubic-bezier(0.2, 0.8, 0.25, 1.26),
+      rotate 330ms ease-out;
+  }
+  :global(html:not([data-motion="off"])) .fan > span:nth-child(2) {
+    animation-delay: -1.6s;
+  }
+  :global(html:not([data-motion="off"])) .fan > span:last-child {
+    animation-delay: -3.2s;
+  }
+}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="off"])) .vault:hover .fan > span:first-child {
+  :global(html:not([data-motion="off"]))
+    .vault:is(:hover, :focus-visible)
+    .fan
+    > span:first-child {
     translate: -13% -6%;
     rotate: -29deg;
   }
-  :global(html:not([data-motion="off"])) .vault:hover .fan > span:nth-child(2) {
+  :global(html:not([data-motion="off"]))
+    .vault:is(:hover, :focus-visible)
+    .fan
+    > span:nth-child(2) {
     translate: 12% -4%;
     rotate: 24deg;
   }
-  :global(html:not([data-motion="off"])) .vault:hover .fan > span:last-child {
+  :global(html:not([data-motion="off"]))
+    .vault:is(:hover, :focus-visible)
+    .fan
+    > span:last-child {
     translate: 0 -8%;
     rotate: 0deg;
+  }
+  :global(html:not([data-motion="off"]))
+    .vault:is(:hover, :focus-visible)
+    .fan
+    > span:last-child::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9.6% / 6.6%;
+    background: linear-gradient(
+        112deg,
+        transparent 39%,
+        #b9fff62e 46%,
+        #fff6 49%,
+        #ffcee633 52%,
+        transparent 59%
+      )
+      0 0 / 300% 100%;
+    animation: catch-light 720ms ease-in-out both;
   }
 }
 @media (max-width: 600px) {

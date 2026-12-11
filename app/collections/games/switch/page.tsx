@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 export default function SwitchRoom() {
   return (
     <main id="main-content" className={styles.page}>
-      <div className={`section-shell ${styles.shell}`}>
+      <div className={`section-shell ${styles.shell}`} data-ambient-motion>
         <nav className={styles.crumb} aria-label="展柜位置">
           <CollectionLink href="/collections/">奇妙收藏馆</CollectionLink>
           <span>/</span>
