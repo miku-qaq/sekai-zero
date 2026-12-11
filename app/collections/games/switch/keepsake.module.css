@@ -1,0 +1,186 @@
+button.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 620;
+  height: 40px;
+  flex: none;
+  min-height: 0;
+  border-radius: 99px;
+  padding: 0 13px;
+  background: var(--paper, var(--surface-raised));
+  border: 1px solid var(--hairline, var(--border));
+  color: var(--cherry);
+}
+.trigger span {
+  display: block;
+  width: 17px;
+  height: 12px;
+  margin-top: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px;
+  border-radius: 1px 1px 4px 4px;
+  position: relative;
+}
+.trigger span::before,
+.trigger span::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  transform: translateX(-50%);
+}
+.trigger span::before {
+  width: 2px;
+  height: 12px;
+  background: currentColor;
+}
+.trigger span::after {
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: translateX(-50%) rotate(-45deg);
+}
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-width: 96vw;
+  width: min(92vw, 480px);
+  max-height: 95dvh;
+  overscroll-behavior: contain;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  padding: clamp(14px, 4vw, 22px);
+  box-shadow: 0 28px 96px #16142154;
+}
+.dialog::backdrop {
+  background: #14102791;
+  backdrop-filter: blur(10px);
+}
+.dialog header,
+.choices,
+.actions {
+  display: flex;
+  align-items: center;
+}
+.dialog header {
+  justify-content: space-between;
+  gap: 6px;
+}
+.dialog h2 {
+  font-size: clamp(1rem, 4.2vw, 1.4rem);
+  font-weight: 730;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.dialog button,
+.actions a {
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  min-height: 40px;
+  cursor: pointer;
+  font-weight: 630;
+  font-size: 0.9rem;
+}
+.choices {
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--surface-muted);
+  margin-left: auto;
+}
+.choices button {
+  font-size: 0.83rem;
+  color: var(--muted);
+  min-height: 34px;
+  padding: 0 clamp(9px, 2.9vw, 17px);
+}
+.choices button[aria-pressed="true"] {
+  color: var(--foreground);
+  background: var(--surface-raised);
+  box-shadow: 0 1px 4px #25133a24;
+}
+.choices button:focus-visible {
+  outline-width: 2px;
+  outline-offset: -2px;
+}
+.dialog .close {
+  width: 40px;
+  font-size: 1.6rem;
+  font-weight: 430;
+  line-height: 1;
+  margin-right: -5px;
+}
+.print {
+  display: grid;
+  margin: 16px auto 20px;
+  aspect-ratio: 12 / 17;
+  width: min(100%, max(160px, calc(65dvh - 105px)));
+  place-items: center;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px -7px #48235142;
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.print img {
+  width: 100%;
+  height: auto;
+  -webkit-touch-callout: default;
+}
+.actions {
+  gap: 10px;
+}
+.actions > * {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--border);
+}
+.actions a,
+.actions button:disabled {
+  background: var(--foreground);
+  color: var(--background);
+}
+.actions button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.manual {
+  display: block;
+  margin-top: 12px;
+  font-size: 0.84rem;
+}
+.manual input {
+  width: 100%;
+  padding: 7px 10px;
+  background: var(--surface-muted);
+  border-radius: 8px;
+  font-size: 1rem;
+}
+@media (hover: hover) {
+  .dialog button:hover:not(:disabled),
+  .trigger:hover {
+    color: var(--accent-deep);
+  }
+  .actions a:hover {
+    background: var(--accent-deep);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="off"])) .print img {
+    animation: print-in 260ms ease-out;
+  }
+}
+@keyframes print-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

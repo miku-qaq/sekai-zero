@@ -1,19 +1,31 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import { cartridges, cartridgeCounts, type Cartridge } from "@/content/cartridges";
-import { Cover, GameCard } from "./cartridge";
+import { sitePath } from "@/lib/site-path";
+import { GameCard } from "./cartridge";
 import { Turntable, wrap } from "./turntable";
 import { Inspection } from "./inspection";
+import { Keepsake } from "./keepsake";
 import styles from "./vault.module.css";
 
-const views = ["转盘", "阵列", "画廊", "列表"] as const;
+const views = ["转盘", "阵列", "画廊", "星轨", "列表"] as const;
+const viewKeys = {
+  转盘: "",
+  阵列: "stack",
+  画廊: "gallery",
+  星轨: "stars",
+  列表: "list",
+};
 const generations = ["全部", "一代", "二代"] as const;
 const defaultId = "splatoon-3";
-
-function readSelection() {
-  return new URLSearchParams(location.search).get("card") || defaultId;
-}
 
 function subscribe(listener: () => void) {
   window.addEventListener("popstate", listener);
@@ -24,11 +36,15 @@ function subscribe(listener: () => void) {
   };
 }
 
-function select(card: Cartridge) {
+function updateSelection(key: "view" | "card", value: string) {
   const url = new URL(location.href);
-  url.searchParams.set("card", card.id);
+  if (value) url.searchParams.set(key, value);
+  else url.searchParams.delete(key);
   history.replaceState(history.state, "", url);
   window.dispatchEvent(new Event("cartridge-change"));
+}
+function select(card: Cartridge) {
+  updateSelection("card", card.id);
 }
 
 function normalize(value: string) {
@@ -47,13 +63,22 @@ function matches(card: Cartridge, query: string) {
 }
 
 export function Vault() {
-  const [view, setView] = useState<(typeof views)[number]>("转盘");
+  const params = new URLSearchParams(
+    useSyncExternalStore(
+      subscribe,
+      () => location.search,
+      () => "",
+    ),
+  );
+  const view = views.find((name) => viewKeys[name] === params.get("view")) ?? "转盘";
   const [generation, setGeneration] = useState(0);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [inspecting, setInspecting] = useState(false);
+  const [touring, setTouring] = useState(false);
+  const stage = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  const selection = useSyncExternalStore(subscribe, readSelection, () => defaultId);
+  const selection = params.get("card") || defaultId;
   const visible = cartridges.filter(
     (card) => (!generation || card.generation === generation) && matches(card, query),
   );
@@ -62,14 +87,26 @@ export function Vault() {
     visible.findIndex((card) => card.id === selection),
   );
   const current = visible[index];
-  const wheel = view === "转盘";
-
-  function inspect(card: Cartridge) {
-    select(card);
-    setInspecting(true);
-  }
   function step(amount: number) {
     select(visible[wrap(index + amount, visible.length)]);
+  }
+
+  const advance = useEffectEvent(() => {
+    if (document.hidden || document.querySelector("dialog[open]")) return;
+    const bounds = stage.current?.getBoundingClientRect();
+    if (bounds && bounds.bottom > 100 && bounds.top < window.innerHeight - 100) step(1);
+  });
+
+  useEffect(() => {
+    if (!touring || inspecting || visible.length < 2 || view === "列表") return;
+    const timer = window.setInterval(() => advance(), 3400);
+    return () => window.clearInterval(timer);
+  }, [touring, inspecting, visible.length, view]);
+
+  function inspect(card: Cartridge) {
+    setTouring(false);
+    select(card);
+    setInspecting(true);
   }
   function closeSearch() {
     setQuery("");
@@ -78,14 +115,17 @@ export function Vault() {
 
   return (
     <>
-      <div className={styles.tools}>
+      <div className={styles.tools} onPointerDown={() => setTouring(false)}>
         <div className={styles.generations} role="group" aria-label="卡带世代">
           {generations.map((label, i) => (
             <button
               type="button"
               key={label}
               aria-pressed={generation === i}
-              onClick={() => setGeneration(i)}
+              onClick={() => {
+                setGeneration(i);
+                setTouring(false);
+              }}
             >
               {label}
               {i > 0 && (
@@ -100,28 +140,35 @@ export function Vault() {
               type="button"
               key={label}
               aria-pressed={view === label}
-              onClick={() => setView(label)}
+              onClick={() => {
+                updateSelection("view", viewKeys[label]);
+                setTouring(false);
+              }}
             >
+              {label === "星轨" && <span className={styles.star} aria-hidden="true" />}
               {label}
             </button>
           ))}
         </div>
-        <button
-          className={styles.find}
-          type="button"
-          aria-expanded={searchOpen || view === "列表"}
-          aria-label="搜索卡带"
-          onClick={() => {
-            if (searchOpen && view !== "列表") {
-              closeSearch();
-              return;
-            }
-            setSearchOpen(true);
-            requestAnimationFrame(() => search.current?.focus());
-          }}
-        >
-          <span aria-hidden="true" />
-        </button>
+        <div className={styles.utilities}>
+          {current && <Keepsake card={current} />}
+          <button
+            className={styles.find}
+            type="button"
+            aria-expanded={searchOpen || view === "列表"}
+            aria-label="搜索卡带"
+            onClick={() => {
+              if (searchOpen && view !== "列表") {
+                closeSearch();
+                return;
+              }
+              setSearchOpen(true);
+              requestAnimationFrame(() => search.current?.focus());
+            }}
+          >
+            <span aria-hidden="true" />
+          </button>
+        </div>
       </div>
       {(searchOpen || view === "列表") && (
         <div className={styles.search}>
@@ -133,6 +180,7 @@ export function Vault() {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
+              setTouring(false);
               setSearchOpen(true);
             }}
             onKeyDown={(e) => {
@@ -160,60 +208,112 @@ export function Vault() {
             查看全部
           </button>
         </div>
-      ) : wheel ? (
-        <section className={styles.stage} aria-label="转盘展台">
-          <Turntable
-            key={visible.map((card) => card.id).join(",")}
-            cards={visible}
-            index={index}
-            select={select}
-            inspect={inspect}
-          />
-          <div className={styles.dial} role="group" aria-label="快速选卡">
-            {visible.map((card, i) => (
+      ) : view !== "列表" ? (
+        <section
+          className={styles.stage}
+          aria-label={view + "展台"}
+          ref={stage}
+          data-layout={view}
+          style={{ "--cover": `url("${sitePath(current.image)}")` } as CSSProperties}
+        >
+          <div
+            className={styles.scene}
+            onPointerDown={() => setTouring(false)}
+            onWheel={() => setTouring(false)}
+            onFocus={() => setTouring(false)}
+          >
+            <div className={styles.glow} key={current.id} aria-hidden="true" />
+            <span className={styles.edition} data-shell={current.generation}>
+              {current.generation === 1 ? "一代黑卡" : "二代红卡"}
+            </span>
+            <span className={styles.counter}>
+              <b>{String(index + 1).padStart(2, "0")}</b> /{" "}
+              {String(visible.length).padStart(2, "0")}
+            </span>
+            <Turntable
+              key={visible.map((card) => card.id).join(",")}
+              view={view}
+              cards={visible}
+              index={index}
+              select={(card) => {
+                setTouring(false);
+                select(card);
+              }}
+              inspect={inspect}
+            />
+          </div>
+          <div className={styles.dock}>
+            {view !== "星轨" && visible.length > 1 && (
+              <div className={styles.dial} role="group" aria-label="快速选卡">
+                {visible.map((card, i) => (
+                  <button
+                    type="button"
+                    key={card.id}
+                    aria-label={"转到" + card.title}
+                    aria-pressed={index === i}
+                    onClick={() => {
+                      setTouring(false);
+                      select(card);
+                    }}
+                  >
+                    <span
+                      style={{ backgroundImage: `url("${sitePath(card.image)}")` }}
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className={styles.caption}>
               <button
                 type="button"
-                key={card.id}
-                aria-label={"转到" + card.title}
-                aria-pressed={index === i}
-                onClick={() => select(card)}
-                data-shell={card.generation}
+                className={styles.prev}
+                aria-label="上一张卡带"
+                disabled={visible.length === 1}
+                onClick={() => {
+                  setTouring(false);
+                  step(-1);
+                }}
               />
-            ))}
-          </div>
-          <div className={styles.caption}>
-            <button
-              type="button"
-              className={styles.prev}
-              aria-label="上一张卡带"
-              disabled={visible.length === 1}
-              onClick={() => step(-1)}
-            />
-            <div className={styles.title} aria-live="polite" aria-atomic="true">
-              <h2>{current.title}</h2>
-              <p>
-                <span>
-                  {index + 1} / {visible.length}
-                </span>
-                {current.region && <span>{current.region}</span>}
-                <code>{current.code}</code>
-              </p>
+              <div className={styles.title} aria-live="polite" aria-atomic="true">
+                <h2>{current.title}</h2>
+                <p>
+                  {current.region && <span>{current.region}</span>}
+                  <code>{current.code}</code>
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.next}
+                aria-label="下一张卡带"
+                disabled={visible.length === 1}
+                onClick={() => {
+                  setTouring(false);
+                  step(1);
+                }}
+              />
             </div>
-            <button
-              type="button"
-              className={styles.next}
-              aria-label="下一张卡带"
-              disabled={visible.length === 1}
-              onClick={() => step(1)}
-            />
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={styles.inspect}
+                onClick={() => inspect(current)}
+              >
+                <span aria-hidden="true" />
+                360° 检视
+              </button>
+              {visible.length > 1 && (
+                <button
+                  type="button"
+                  className={styles.play}
+                  aria-pressed={touring}
+                  onClick={() => setTouring(!touring)}
+                >
+                  <span aria-hidden="true" />
+                  {touring ? "暂停巡展" : "自动巡展"}
+                </button>
+              )}
+            </div>
           </div>
-          <button
-            type="button"
-            className={styles.inspect}
-            onClick={() => inspect(current)}
-          >
-            360° 检视
-          </button>
         </section>
       ) : (
         <ul
@@ -228,7 +328,7 @@ export function Vault() {
                 aria-label={"检视" + card.title}
                 onClick={() => inspect(card)}
               >
-                {view === "画廊" ? <Cover card={card} /> : <GameCard card={card} />}
+                <GameCard card={card} />
                 <span className={styles.name}>{card.title}</span>
               </button>
             </li>

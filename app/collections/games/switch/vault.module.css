@@ -37,7 +37,7 @@
 .heading {
   justify-content: space-between;
   gap: 1rem;
-  margin: 1.2rem 0 1.5rem;
+  margin: 0.8rem 0 1.15rem;
 }
 .heading h1 {
   font-size: clamp(2rem, 4.2vw, 3.8rem);
@@ -90,7 +90,28 @@
   margin-left: auto;
   box-shadow: inset 0 0 0 1px var(--hairline);
 }
-.tools button,
+.star {
+  display: inline-block;
+  width: 12px;
+  height: 14px;
+  vertical-align: -1px;
+  margin-right: 4px;
+  clip-path: polygon(
+    50% 0,
+    64% 36%,
+    100% 50%,
+    64% 64%,
+    50% 100%,
+    36% 64%,
+    0 50%,
+    36% 36%
+  );
+  background: var(--cherry);
+}
+.switcher button[aria-pressed="true"] .star {
+  background: currentColor;
+}
+:is(.generations, .switcher) button,
 .inspect,
 .empty button,
 .search button {
@@ -106,7 +127,7 @@
     background-color 0.2s,
     box-shadow 0.2s;
 }
-.tools button[aria-pressed="true"],
+:is(.generations, .switcher) button[aria-pressed="true"],
 .inspect,
 .empty button {
   background: var(--foreground);
@@ -121,16 +142,22 @@
   margin-left: 0.45em;
   opacity: 0.85;
 }
-.tools .find {
+.utilities {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.find {
   display: grid;
   place-items: center;
   padding: 0;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   flex: none;
   background: var(--paper);
   border: 1px solid var(--hairline);
   border-radius: 50%;
+  color: var(--muted);
 }
 .find span {
   display: block;
@@ -179,71 +206,264 @@
   padding: 0 6px;
   color: var(--accent-deep);
 }
+
 .stage {
+  margin-top: 18px;
+  isolation: isolate;
+  text-align: center;
+  border-radius: 30px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--surface-raised) 80%, transparent);
+  background: linear-gradient(
+    156deg,
+    var(--sky-aura),
+    var(--surface-raised) 42%,
+    var(--sky-bloom)
+  );
+  box-shadow: 0 22px 64px -36px #35235a45;
+}
+.scene {
+  overflow: hidden;
   position: relative;
   isolation: isolate;
-  margin: 1.4rem auto 0;
-  text-align: center;
+}
+.glow {
+  background-image: var(--cover);
+  background-position: 50% 54%;
+  background-size: cover;
+  filter: blur(15px) saturate(1.7);
+  opacity: 0.28;
+  position: absolute;
+  inset: 31%;
+  transform: scale(3.2);
+  z-index: -2;
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background:
-    radial-gradient(
-      ellipse at 32% 28%,
-      color-mix(in srgb, var(--sky-aura) 32%, transparent),
-      transparent 55%
-    ),
-    radial-gradient(
-      ellipse at 78% 30%,
-      color-mix(in srgb, var(--sky-bloom) 35%, transparent),
-      transparent 60%
-    ),
+    radial-gradient(ellipse at 48% 43%, var(--surface-raised), transparent 64%),
     linear-gradient(
-      167deg,
-      var(--paper),
-      color-mix(in srgb, var(--surface) 85%, transparent)
+      175deg,
+      transparent 45%,
+      color-mix(in srgb, var(--surface-raised) 71%, transparent)
     );
-  border: 1px solid color-mix(in srgb, var(--surface-raised) 70%, transparent);
-  border-radius: 32px;
-  box-shadow: 0 25px 60px -38px #34225240;
-  padding-bottom: clamp(22px, 3.6vh, 38px);
-  overflow: hidden;
+}
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.33;
+  background: radial-gradient(closest-side, var(--surface-raised) 25%, transparent 32%)
+    0 0/9px 9px;
+  mask-image: linear-gradient(130deg, black, transparent 35% 72%, black);
+}
+.edition,
+.counter {
+  position: absolute;
+  z-index: 2;
+  top: clamp(12px, 1.6vw, 20px);
+  pointer-events: none;
+  font-weight: 660;
+  font-size: 0.84rem;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--surface-raised) 83%, transparent);
+  backdrop-filter: blur(10px);
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding-inline: 13px;
+  gap: 0.45em;
+}
+.edition {
+  left: clamp(12px, 1.6vw, 22px);
+}
+.edition::before {
+  content: "";
+  width: 10px;
+  aspect-ratio: 0.72;
+  border-radius: 2px;
+  background: linear-gradient(140deg, #534e5d, #141419);
+  box-shadow: inset 0 -2px #0002;
+}
+.edition[data-shell="2"]::before {
+  background: linear-gradient(140deg, #ff595d, #d10d29);
+}
+.counter {
+  right: clamp(12px, 1.6vw, 22px);
+  font-family: var(--font-geist-mono), monospace;
+  color: var(--muted);
+  font-weight: 500;
+}
+.counter b {
+  color: var(--cherry);
+  font-weight: 750;
+}
+.stage[data-layout="星轨"] .scene {
+  background:
+    radial-gradient(ellipse at 50% 55%, #bd92ed88 1%, transparent 51%),
+    radial-gradient(ellipse at 0% 14%, #21949494, transparent 58%),
+    radial-gradient(ellipse at 95% 118%, #9a4b87, transparent 60%), #171937;
+}
+.stage[data-layout="星轨"] .scene::before {
+  background:
+    radial-gradient(circle, #ffffff 0 0.8px, transparent 1.2px) 1px 0 / 83px 79px,
+    radial-gradient(circle, #ffecfb 0 0.65px, transparent 1px) 0 12px / 43px 77px,
+    radial-gradient(circle, #bffdfeb0 0 0.8px, transparent 1.5px) 0 6px / 69px 49px;
+  opacity: 0.82;
+}
+.stage[data-layout="星轨"] .scene::after {
+  background: linear-gradient(
+    158deg,
+    transparent 25%,
+    #79d9e733 41%,
+    #fbafdc33 55%,
+    transparent 68%
+  );
+  mask-image: none;
+  opacity: 1;
+}
+.stage[data-layout="星轨"] .glow {
+  opacity: 0.1;
+}
+.stage[data-layout="星轨"] .dock {
+  padding-top: 16px;
+}
+.turntable[data-view="星轨"] {
+  height: calc(var(--card-width) * 2.02 + 34px);
+}
+.stage[data-layout="星轨"] :is(.edition, .counter) {
+  background: #18153191;
+  color: #fff;
+}
+.stage[data-layout="星轨"] .counter b {
+  color: #ffc0cf;
+}
+.stage[data-layout="星轨"] .edition::before {
+  outline: 1px solid #fff9;
+}
+.turntable[data-view="星轨"] .rack {
+  container-type: size;
+}
+.turntable[data-view="星轨"] .orbit {
+  inset: 12% 14%;
+  border: 1px solid #fbd8ff90;
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px #ffd1fa77,
+    inset 0 0 18px #ffebfc33;
+}
+.turntable[data-view="星轨"] .orbit::before {
+  inset: 5% 2%;
+  border: 1px dashed #c8faff87;
+  border-radius: inherit;
+}
+.turntable[data-view="星轨"] .orbit::after {
+  inset: 26% -9%;
+  border: 1px solid #efffffa3;
+  border-radius: inherit;
+  transform: rotate(-14deg);
+  box-shadow:
+    0 0 20px #80dff248,
+    inset 0 0 25px #c8b7ff5e;
+}
+.turntable[data-view="星轨"] .slot[aria-current] {
+  box-shadow:
+    0 0 0 2px #fff9,
+    0 0 18px #fff7,
+    0 0 78px 12px #ecd1ff75;
+}
+.turntable[data-view="星轨"] .slot[aria-current]::before {
+  inset: -14% -21%;
+  width: auto;
+  height: auto;
+  background:
+    radial-gradient(ellipse 4px 12px at 4% 37%, white 10%, transparent 90%),
+    radial-gradient(ellipse 11px 4px at 4% 37%, white 10%, transparent 90%),
+    radial-gradient(ellipse 4px 14px at 94% 73%, white 10%, transparent 90%),
+    radial-gradient(ellipse 12px 4px at 94% 73%, white 10%, transparent 90%);
+  filter: none;
+  pointer-events: none;
 }
 .turntable {
-  --card-width: clamp(158px, min(23vw, calc(46svh - 208px)), 265px);
+  --card-width: clamp(155px, min(21vw, calc(45svh - 184px)), 255px);
   position: relative;
-  height: calc(var(--card-width) * 1.89);
+  height: calc(var(--card-width) * 2.02);
   isolation: isolate;
 }
 .orbit,
 .orbit::before,
 .orbit::after {
+  content: "";
   position: absolute;
   pointer-events: none;
-  border-radius: 50%;
 }
 .orbit {
   z-index: -1;
-  left: 50%;
-  top: 48%;
-  width: 117%;
-  height: 70%;
-  transform: translate(-50%, -50%);
-  border: 1px solid color-mix(in srgb, var(--surface-raised) 80%, transparent);
-  box-shadow:
-    0 0 0 15px color-mix(in srgb, var(--surface-raised) 11%, transparent),
-    0 0 0 16px color-mix(in srgb, var(--surface-raised) 56%, transparent);
+  inset: 0;
 }
-.orbit::before {
-  content: "";
+.turntable[data-view="转盘"] .orbit {
+  border-radius: 50%;
+  top: 49%;
+  left: 50%;
+  width: 114%;
+  height: 75%;
+  transform: translate(-50%, -50%);
+  border: 1px solid #fffc;
+  box-shadow:
+    0 0 0 14px #ffffff18,
+    0 0 0 15px #ffffff68,
+    inset 0 -26px 60px #ffffff2a;
+}
+.turntable[data-view="转盘"] .orbit::before {
   inset: 8% 5%;
   border: 1px dashed color-mix(in srgb, var(--foreground) 14%, transparent);
+  border-radius: 50%;
 }
-.orbit::after {
-  content: "";
-  inset: 16% 5% -7%;
-  background: radial-gradient(
-    ellipse at 50% 100%,
-    color-mix(in srgb, var(--sky-lilac) 42%, transparent),
-    transparent 68%
-  );
+.turntable[data-view="阵列"] .orbit {
+  inset: 27% -14% -52%;
+  transform: rotate(-20deg);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 55px, #ffffff6b 55px 56px),
+    repeating-linear-gradient(0deg, transparent 0 29px, #ffffff6b 29px 30px);
+  mask-image: linear-gradient(transparent, #000 32%, #000 70%, transparent);
+}
+.turntable[data-view="阵列"] .orbit::before {
+  inset: 20% 0 24%;
+  background: linear-gradient(transparent, #ffffff54, transparent);
+  border-block: 1px solid #fffd;
+  box-shadow: 0 10px 0 -9px #fffa;
+}
+.turntable[data-view="画廊"] .orbit {
+  top: 68%;
+  background:
+    linear-gradient(to bottom, #fff3, transparent),
+    linear-gradient(to right, transparent, var(--sky-ray), transparent);
+  border-top: 1px solid #ffffff80;
+  box-shadow: 0 -12px 48px #fff2;
+}
+.turntable[data-view="画廊"] .orbit::before {
+  inset: 0;
+  background: radial-gradient(ellipse at center, var(--sky-ray), transparent 75%);
+}
+.mirror {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  transform: scaleY(-1);
+  mask-image: linear-gradient(to top, black 0, transparent 31%);
+  opacity: 0.3;
+  filter: blur(1px);
+}
+.turntable[data-view="画廊"] .slot::before {
+  bottom: -4%;
+  height: 7%;
 }
 .rack {
   position: absolute;
@@ -258,21 +478,23 @@
   cursor: grabbing;
 }
 .page .slot {
-  --lip: -2.4cqw;
   width: var(--card-width);
   position: absolute;
-  top: 51%;
+  top: 50%;
   left: 50%;
-  border-radius: 9%;
+  border-radius: 9% / 7%;
   transform: translate(-50%, -50%) var(--row);
   padding: 0;
   display: block;
   touch-action: none;
   cursor: grab;
-  transform-style: preserve-3d;
   -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 11px 16px #24173028;
 }
-.slot[aria-current] {
+.page .turntable[data-view="画廊"] :is(.rack, .slot) {
+  touch-action: pan-y;
+}
+.page .slot[aria-current] {
   cursor: zoom-in;
 }
 .slot > span {
@@ -285,55 +507,60 @@
   left: -11%;
   width: 122%;
   height: 11%;
-  background: radial-gradient(ellipse, #2e1d4754, transparent 70%);
-  transform: rotateZ(2deg) translateZ(-16px);
-  filter: blur(5px);
+  background: radial-gradient(ellipse, #29172f5c, transparent 70%);
+  filter: blur(4px);
 }
 .slot:focus-visible {
-  outline-offset: 8px;
+  outline-offset: 6px;
 }
 .slot:not([aria-current])::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 9% / 7%;
-  background: linear-gradient(100deg, #4435590c, #36244716);
+  background: linear-gradient(100deg, #44355905, #36244722);
   pointer-events: none;
+}
+.dock {
+  position: relative;
+  padding: 10px 0 20px;
+  background: color-mix(in srgb, var(--surface-raised) 84%, transparent);
+  border-top: 1px solid var(--sky-ray);
 }
 .dial {
   justify-content: center;
-  gap: 1px;
-  margin: 0 auto 12px;
+  width: min(92%, 585px);
+  margin: 0 auto 10px;
 }
 .dial button {
   display: grid;
   place-items: center;
-  width: clamp(16px, 2vw, 26px);
-  height: 32px;
-  padding: 0;
+  min-width: 0;
+  flex: 0 1 42px;
+  height: 42px;
+  padding: 0 3px;
+  border-radius: 8px;
 }
-.dial button::after {
-  content: "";
-  display: block;
-  width: 6px;
-  height: 6px;
-  background: color-mix(in srgb, var(--muted) 42%, transparent);
-  border-radius: 50%;
-  transition: transform 0.25s;
+.dial button span {
+  background-position: center;
+  background-size: cover;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 21%;
+  opacity: 0.75;
+  box-shadow: 0 2px 5px #28223421;
 }
-.dial button[data-shell="2"]::after {
-  background: color-mix(in srgb, var(--cherry) 65%, transparent);
-}
-.dial button[aria-pressed="true"]::after {
-  background: var(--cherry);
-  transform: scale(1.5);
+.dial button[aria-pressed="true"] span {
+  opacity: 1;
+  transform: translateY(-4px) scale(1.12);
   box-shadow:
     0 0 0 2px var(--surface-raised),
-    0 0 0 3px var(--cherry);
+    0 0 0 4px var(--cherry),
+    0 4px 9px #40235a50;
 }
 .caption {
   margin: auto;
-  width: min(100% - 3rem, 35rem);
+  width: min(100% - 3rem, 34rem);
   justify-content: space-between;
   gap: 12px;
 }
@@ -349,7 +576,7 @@
   text-wrap: balance;
 }
 .title p {
-  margin: 9px 0 0;
+  margin: 6px 0 0;
   color: var(--muted);
   font-size: 0.9rem;
   gap: 0.95rem;
@@ -388,12 +615,65 @@
 .next::before {
   transform: translateX(-16%) rotate(135deg);
 }
-.inspect {
-  border-radius: 99px;
-  padding: 0 1.55rem;
+
+.actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   min-height: 44px;
-  margin-top: 18px;
-  letter-spacing: 0.02em;
+  padding: 0 22px;
+  border-radius: 99px;
+  font-weight: 640;
+  font-size: 0.92rem;
+}
+.inspect span {
+  display: inline-block;
+  width: 19px;
+  height: 12px;
+  position: relative;
+  border: 1.7px solid;
+  border-radius: 50%;
+  border-block-start-color: transparent;
+  transform: rotate(-13deg);
+}
+.inspect span::after {
+  position: absolute;
+  content: "";
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  transform: rotate(-100deg);
+  border-left: 2px solid;
+  border-top: 2px solid;
+}
+.play {
+  background: var(--surface-raised);
+  border: 1px solid var(--hairline);
+  color: var(--foreground);
+}
+.play span {
+  display: inline-block;
+  border: 6px solid transparent;
+  border-left: 10px solid currentColor;
+  border-right: 0;
+}
+.play[aria-pressed="true"] span {
+  width: 10px;
+  height: 12px;
+  border: 0;
+  border-inline: 3px solid;
+}
+.play[aria-pressed="true"] {
+  color: var(--cherry);
 }
 .empty {
   text-align: center;
@@ -435,11 +715,6 @@
   box-shadow: 0 12px 14px -7px #1b153942;
   border-radius: 10%/7%;
 }
-.grid button > img {
-  width: 100%;
-  border-radius: 16px;
-  aspect-ratio: 1;
-}
 .name {
   display: block;
   font-size: 1rem;
@@ -448,75 +723,44 @@
   font-weight: 620;
   text-wrap: balance;
 }
-.grid[data-view="画廊"] {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2.1rem 1.4rem;
-}
-.grid[data-view="阵列"] {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 3.3% 3% 3% 5%;
-  gap: clamp(28px, 5vw, 55px) 0;
-  background: var(--paper);
-  border: 1px solid var(--hairline);
-  border-radius: 22px;
-  transform: perspective(1500px) rotateX(5deg);
-  transform-origin: top;
-}
-.grid[data-view="阵列"] li {
-  --edge: 7.4cqw;
-  --lip: 1.6cqw;
-  padding-inline: 10%;
-  position: relative;
-}
-.grid[data-view="阵列"] li::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 100%;
-  height: 7px;
-  border-block: 1px solid #77738a35;
-  background: linear-gradient(180deg, #fff9, #afa7b140);
-  box-shadow: 0 5px 7px #30204112;
-}
-.grid[data-view="阵列"] .name {
-  display: none;
-}
-.grid[data-view="阵列"] button > span:first-child {
-  transform: perspective(630px) rotateY(-31deg) rotateX(4deg);
-  box-shadow: -7px 8px 15px #1b153944;
-}
+
 @media (hover: hover) {
-  .grid button:hover > :first-child,
-  .grid[data-view="阵列"] button:hover > :first-child {
-    transform: perspective(620px) translateY(-6%) rotateY(-5deg) scale(1.04);
+  .grid button:hover > :first-child {
+    transform: translateY(-5%) rotate(-2deg);
   }
   .tools button:not([aria-pressed="true"]):hover,
   .prev:hover,
-  .next:hover {
+  .next:hover,
+  .play:hover {
     background: var(--surface-raised);
-    box-shadow: 0 4px 18px #27184217;
+    box-shadow: 0 4px 12px #29134c21;
+  }
+  .dial button:not([aria-pressed="true"]):hover span {
+    opacity: 1;
+    transform: translateY(-3px);
   }
   .inspect:hover {
     background: var(--accent-deep);
     color: var(--surface);
   }
-  .dial button:hover::after {
-    transform: scale(1.45);
-  }
 }
-@media (max-width: 850px) {
+@media (max-width: 940px) {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .grid[data-view="画廊"] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .tools button {
-    padding-inline: 0.75rem;
+  :is(.generations, .switcher) button {
+    padding-inline: 0.7rem;
   }
   .turntable {
-    --card-width: clamp(155px, 32vw, 220px);
+    --card-width: clamp(160px, 25vw, 210px);
+  }
+}
+@media (max-width: 825px) {
+  :is(.generations, .switcher) button {
+    padding-inline: 0.55rem;
+  }
+  .tools {
+    gap: 6px;
   }
 }
 @media (max-width: 700px) {
@@ -527,7 +771,7 @@
     width: calc(100% - 32px);
   }
   .heading {
-    margin: 0.78rem 0 1rem;
+    margin: 0.62rem 0 0.78rem;
     gap: 6px;
   }
   .heading h1 {
@@ -538,7 +782,7 @@
   }
   .tools {
     display: grid;
-    gap: 9px 4px;
+    gap: 7px 4px;
     grid-template-columns: 1fr auto;
   }
   .switcher {
@@ -548,41 +792,92 @@
     padding: 3px;
     border-radius: 13px;
   }
-  .tools button {
+  :is(.generations, .switcher) button {
     min-height: 37px;
-    padding: 0 0.75rem;
+    padding: 0 clamp(8px, 2.8vw, 15px);
     font-size: 0.89rem;
-  }
-  .tools .find {
-    width: 38px;
-    height: 38px;
   }
   .switcher button {
     flex: 1;
     min-width: 0;
+    padding-inline: 0;
     border-radius: 10px;
   }
   .generations {
     gap: 1px;
   }
+
   .stage {
-    margin: 13px -7px 0;
+    margin: 12px -7px 0;
     border-radius: 22px;
-    padding-bottom: 20px;
+  }
+  .edition,
+  .counter {
+    top: 10px;
+    font-size: 0.76rem;
+    height: 27px;
+    padding: 0 10px;
+  }
+  .edition {
+    left: 11px;
+  }
+  .counter {
+    right: 11px;
   }
   .turntable {
-    --card-width: clamp(119px, min(37vw, 18.5svh), 204px);
-    height: calc(var(--card-width) * 2.52);
+    --card-width: clamp(115px, min(38vw, 18.6svh), 203px);
+    height: calc(var(--card-width) * 2.42);
   }
   .page .slot {
-    top: 50%;
+    top: 51%;
     transform: translate(-50%, -50%) var(--arc);
   }
-  .orbit {
-    width: 158%;
-    height: 92%;
-    left: 97%;
+  .turntable[data-view="转盘"] .orbit {
+    width: 168%;
+    height: 94%;
+    top: 51%;
+    left: 99%;
+  }
+  .turntable[data-view="阵列"] .orbit {
+    transform: rotate(-48deg);
+    inset: 28% -36% -13%;
+  }
+  .turntable[data-view="画廊"] .orbit {
+    top: 64%;
+  }
+  .turntable[data-view="星轨"] .orbit {
+    inset-inline: 11%;
+  }
+  .turntable[data-view="星轨"] {
+    height: calc(var(--card-width) * 2.42 + 28px);
+  }
+  .turntable[data-view="星轨"] .slot {
     top: 50%;
+  }
+  .dock {
+    padding: 5px 0 14px;
+  }
+  .dial {
+    margin-bottom: 5px;
+  }
+  .dial button {
+    height: 33px;
+    padding: 0 1.5px;
+    flex-basis: 30px;
+  }
+  .dial button[aria-pressed="true"] span {
+    transform: translateY(-2px) scale(1.08);
+    box-shadow:
+      0 0 0 1.5px var(--surface-raised),
+      0 0 0 3px var(--cherry);
+  }
+  .actions {
+    margin-top: 12px;
+  }
+  .actions button {
+    min-height: 41px;
+    font-size: 0.86rem;
+    padding: 0 17px;
   }
   .caption {
     width: calc(100% - 1.6rem);
@@ -608,68 +903,81 @@
   .title h2 {
     font-size: clamp(1.15rem, 5.45vw, 1.6rem);
   }
-  .dial {
-    margin: 0 auto 7px;
-    max-width: 90%;
-  }
-  .dial button {
-    width: 6%;
-    height: 28px;
-  }
-  .dial button::after {
-    width: 5px;
-    height: 5px;
-  }
-  .inspect {
-    margin-top: 15px;
-    min-height: 42px;
-  }
+
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 1.35rem 0;
+    margin: 1.3rem 0;
     gap: 1.35rem 0.72rem;
-  }
-  .grid[data-view="画廊"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.35rem 0.9rem;
-  }
-  .grid[data-view="阵列"] {
-    padding: 6% 2% 8% 4%;
-    gap: 23px 0;
-  }
-  .grid[data-view="阵列"] li {
-    padding-inline: 7%;
   }
   .name {
     font-size: 0.875rem;
     margin-top: 9px;
   }
 }
+@media (max-width: 360px) {
+  .generations button span {
+    display: none;
+  }
+  .actions button {
+    padding: 0 13px;
+    gap: 7px;
+  }
+}
 @media (max-height: 910px) and (min-width: 701px) {
   .heading {
-    margin: 0.6rem 0 0.9rem;
-  }
-  .turntable {
-    --card-width: clamp(142px, calc(44svh - 174px), 225px);
+    margin: 0.55rem 0 0.8rem;
   }
   .stage {
-    margin-top: 1rem;
-    padding-bottom: 1.1rem;
+    margin-top: 14px;
+  }
+  .dock {
+    padding: 6px 0 14px;
   }
   .dial {
-    margin-bottom: 0.2rem;
+    margin-bottom: 6px;
   }
-  .inspect {
-    margin-top: 0.85rem;
+  .actions {
+    margin-top: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="off"])) .turntable[data-view="星轨"] .orbit::before {
+    animation: starlight 3.6s ease-in-out infinite alternate;
+  }
+  :global(html:not([data-motion="off"]))
+    .turntable[data-view="星轨"]
+    .slot[aria-current]::before {
+    animation: starlight 1.8s ease-in-out infinite alternate;
+  }
+  :global(html:not([data-motion="off"])) .dial span {
+    transition:
+      transform 0.24s,
+      opacity 0.24s;
+  }
+  :global(html:not([data-motion="off"])) .glow {
+    animation: illuminate 560ms ease-out;
+  }
+}
+@keyframes starlight {
+  from {
+    opacity: 0.35;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+@keyframes illuminate {
+  from {
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .grid button > :first-child,
-  .dial button::after {
+  .grid button > :first-child {
     transition: none;
   }
 }
-:global([data-motion="off"]) .grid button > :first-child,
-:global([data-motion="off"]) .dial button::after {
+:global([data-motion="off"]) .grid button > :first-child {
   transition: none;
 }

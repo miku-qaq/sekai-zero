@@ -1,15 +1,14 @@
 import {
   CanvasTexture,
-  Color,
   DirectionalLight,
   ExtrudeGeometry,
   Group,
   HemisphereLight,
   Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
+  PointLight,
   RepeatWrapping,
   Scene,
   Shape,
@@ -18,111 +17,99 @@ import {
 } from "three";
 import type { Cartridge } from "@/content/cartridges";
 import { sitePath } from "@/lib/site-path";
+import { frontPrint, printSurface } from "./cartridge-print";
 
 export type CardRenderer = {
   position: (x: number, y: number, animate: boolean) => void;
   dispose: () => void;
 };
 
-function printSurface(w: number, h: number) {
-  const surface = document.createElement("canvas");
-  surface.width = w;
-  surface.height = h;
-  const ctx = surface.getContext("2d");
-  if (!ctx) throw Error("Canvas unavailable");
-  return ctx;
-}
-
-function frontPrint(card: Cartridge, image: HTMLImageElement) {
-  const ctx = printSurface(896, 1280);
-  ctx.fillStyle = "#121216";
-  ctx.fillRect(0, 0, 896, 1280);
-  ctx.fillStyle = "#e60012";
-  ctx.fillRect(0, 0, 896, 280);
-  ctx.drawImage(image, 0, 280, 896, 866);
-  ctx.fillStyle = "#fff";
-  ctx.textAlign = "center";
-  ctx.font = "bold 57px monospace";
-  ctx.fillText(card.code, 448, 1231, 827);
-  ctx.translate(card.generation === 2 ? -63 : 0, 0);
-  ctx.fillStyle = "#fff";
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 12;
-  ctx.beginPath();
-  ctx.roundRect(177, 69, 57, 146, [42, 1, 1, 42]);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.roundRect(252, 63, 70, 158, [1, 45, 45, 1]);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(206, 106, 15, 0, 2 * Math.PI);
-  ctx.fill();
-  ctx.fillStyle = "#e60012";
-  ctx.beginPath();
-  ctx.arc(286, 151, 16, 0, 2 * Math.PI);
-  ctx.fill();
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 54px Arial";
-  ctx.letterSpacing = "8px";
-  ctx.fillText("NINTENDO", 546, 121, 364);
-  ctx.font = "bold 81px Arial";
-  ctx.letterSpacing = "3px";
-  ctx.fillText("SWITCH", 546, 205, 364);
-  if (card.generation === 2) {
-    ctx.font = "bold 177px Arial";
-    ctx.fillText("2", 808, 207);
-  }
-  return ctx.canvas;
-}
-
 function backPrint(second: boolean) {
   const ctx = printSurface(960, 594);
+  ctx.fillStyle = "#f6f6f6";
+  ctx.fillRect(0, 0, 960, 594);
   ctx.textAlign = "center";
   ctx.font = "bold 101px Arial";
   ctx.lineWidth = 13;
-  ctx.shadowColor = "#000c";
-  ctx.shadowBlur = 5;
-  ctx.shadowOffsetY = -4;
-  for (const light of [true, false]) {
-    ctx.fillStyle = ctx.strokeStyle = light
-      ? "#ffffff66"
-      : second
-        ? "#db252d"
-        : "#303034";
-    ctx.translate(0, light ? 4 : -4);
+  ctx.fillStyle = ctx.strokeStyle = "#d5d5d5";
+  ctx.shadowColor = "#0009";
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = -2;
+  ctx.beginPath();
+  ctx.roundRect(153, 54, 654, 150, 79);
+  ctx.stroke();
+  ctx.fillText("Nintendo", 480, 164, 554);
+  ctx.font = "bold 82px Arial";
+  ctx.fillText(second ? "BEE-006" : "HAC-008", 254, 403);
+  for (const x of [640, 863]) {
     ctx.beginPath();
-    ctx.roundRect(153, 54, 654, 150, 79);
+    ctx.arc(x, 381, 111, Math.PI * 0.47, Math.PI * 1.53);
+    ctx.lineWidth = 36;
     ctx.stroke();
-    ctx.fillText("Nintendo", 480, 164, 554);
-    ctx.font = "bold 82px Arial";
-    ctx.fillText(second ? "BEE-006" : "HAC-008", 263, 403);
-    ctx.font = "bold 101px Arial";
-    for (const x of [668, 887]) {
-      ctx.beginPath();
-      ctx.arc(x, 381, 111, Math.PI * 0.47, Math.PI * 1.53);
-      ctx.lineWidth = 36;
-      ctx.stroke();
-    }
-    ctx.fillRect(770, 363, 104, 36);
-    ctx.lineWidth = 13;
   }
+  ctx.fillRect(747, 363, 104, 36);
   return ctx.canvas;
 }
 
-function rounded(width: number, height: number, radius: number) {
+function rounded(
+  width: number,
+  height: number,
+  radius: number,
+  notch = 0,
+  centerY = 0,
+) {
   const shape = new Shape();
-  const x = width / 2,
-    y = height / 2;
-  shape.moveTo(-x + radius, -y);
-  shape.lineTo(x - radius, -y);
-  shape.quadraticCurveTo(x, -y, x, -y + radius);
-  shape.lineTo(x, y - radius);
-  shape.quadraticCurveTo(x, y, x - radius, y);
-  shape.lineTo(-x + radius, y);
-  shape.quadraticCurveTo(-x, y, -x, y - radius);
-  shape.lineTo(-x, -y + radius);
-  shape.quadraticCurveTo(-x, -y, -x + radius, -y);
+  const x = width / 2;
+  const bottom = centerY - height / 2;
+  const top = centerY + height / 2;
+  shape.moveTo(-x + radius, bottom);
+  shape.lineTo(x - radius, bottom);
+  shape.quadraticCurveTo(x, bottom, x, bottom + radius);
+  if (notch) {
+    // The latch bites further into the rear half of the case.
+    shape.lineTo(x, -11.44);
+    shape.lineTo(x - notch, -11.28);
+    shape.lineTo(x - notch, -8.08);
+    shape.lineTo(x, -7.91);
+  }
+  shape.lineTo(x, top - radius);
+  shape.quadraticCurveTo(x, top, x - radius, top);
+  shape.lineTo(-x + radius, top);
+  shape.quadraticCurveTo(-x, top, -x, top - radius);
+  shape.lineTo(-x, bottom + radius);
+  shape.quadraticCurveTo(-x, bottom, -x + radius, bottom);
   return shape;
+}
+
+function contactBoard() {
+  const ctx = printSurface(708, 648);
+  // In this view 40 pixels correspond to one millimetre of circuit board.
+  ctx.scale(40, 40);
+  const shade = ctx.createLinearGradient(0, 0, 0, 16.2);
+  shade.addColorStop(0, "#060a0b");
+  shade.addColorStop(0.22, "#1a312d");
+  shade.addColorStop(0.8, "#10211d");
+  shade.addColorStop(1, "#070e0c");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 17.7, 16.2);
+  return ctx;
+}
+
+function drawTrace(board: CanvasRenderingContext2D, x: number, lane: number) {
+  const start = 1 + lane * 0.49;
+  board.strokeStyle = "#2f4942";
+  board.lineWidth = 0.1;
+  board.beginPath();
+  board.moveTo(x, start);
+  board.lineTo(x, 15.2);
+  board.stroke();
+  board.fillStyle = "#080e0b";
+  for (const y of [start, 15.2]) {
+    board.beginPath();
+    board.arc(x, y, 0.14, 0, Math.PI * 2);
+    board.fill();
+    board.stroke();
+  }
 }
 
 function makeCartridge(card: Cartridge, image: HTMLImageElement) {
@@ -132,46 +119,74 @@ function makeCartridge(card: Cartridge, image: HTMLImageElement) {
   const grain = printSurface(128, 128);
   const pixels = grain.createImageData(128, 128);
   for (let i = 0; i < pixels.data.length; i += 4) {
-    const level = 236 + Math.floor(Math.random() * 20);
+    const level = 210 + Math.floor(Math.random() * 46);
     pixels.data.set([level, level, level, 255], i);
   }
   grain.putImageData(pixels, 0, 0);
   const texture = new CanvasTexture(grain.canvas);
   texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.repeat.set(0.16, 0.16);
+  texture.repeat.set(0.084, 0.084);
   const resin = new MeshStandardMaterial({
     map: texture,
-    color: second ? 0xe6222b : 0x292a30,
-    roughness: 0.55,
+    bumpMap: texture,
+    bumpScale: 0.022,
+    color: second ? 0xe7212b : 0x29292d,
+    roughness: 0.49,
   });
   const shadow = new MeshStandardMaterial({
     color: second ? 0x9e1318 : 0x101015,
     roughness: 0.74,
   });
-  const wafer = new MeshStandardMaterial({ color: 0x13251f, roughness: 0.83 });
-  const glint = printSurface(64, 256);
-  const bands = glint.createLinearGradient(0, 0, 32, 256);
+  const board = contactBoard();
+  const glint = printSurface(128, 512);
+  const bands = glint.createLinearGradient(0, 0, 48, 512);
   for (const [stop, color] of [
-    [0, "#dba052"],
-    [0.31, "#ffda8f"],
-    [0.41, "#ffedbd"],
-    [0.59, "#eabe6b"],
-    [1, "#b47731"],
+    [0, "#99651e"],
+    [0.18, "#ffce74"],
+    [0.38, "#fff7cd"],
+    [0.44, "#ffdb83"],
+    [0.67, "#d49742"],
+    [0.92, "#ffdd86"],
+    [1, "#99651e"],
   ] as const)
     bands.addColorStop(stop, color);
   glint.fillStyle = bands;
-  glint.fillRect(0, 0, 64, 256);
+  glint.fillRect(0, 0, 128, 512);
+  for (let x = 0; x < 128; x++) {
+    glint.fillStyle = x % 3 ? "#fff1" : "#6c370019";
+    glint.fillRect(x, 0, 1, 512);
+  }
   const metal = new CanvasTexture(glint.canvas);
   metal.colorSpace = SRGBColorSpace;
   metal.wrapS = metal.wrapT = RepeatWrapping;
-  metal.repeat.set(0.014, 0.052);
+  metal.repeat.set(0.35, 0.078);
   metal.offset.set(0.5, 0.5);
   const gold = new MeshStandardMaterial({
     map: metal,
-    roughness: 0.28,
-    metalness: 0.21,
+    roughness: 0.34,
+    metalness: 0.24,
   });
 
+  function mould(
+    contour: Shape,
+    material: MeshStandardMaterial,
+    depth: number,
+    bevel: number,
+    x: number,
+    y: number,
+    z: number,
+  ) {
+    const geometry = new ExtrudeGeometry(contour, {
+      depth: depth - 2 * bevel,
+      bevelSize: bevel,
+      bevelThickness: bevel,
+      bevelSegments: bevel < 0.05 ? 2 : 5,
+      curveSegments: bevel < 0.05 ? 4 : 10,
+    });
+    const mesh = new Mesh(geometry, material);
+    mesh.position.set(x, y, z - depth / 2 + bevel);
+    root.add(mesh);
+  }
   function part(
     material: MeshStandardMaterial,
     w: number,
@@ -183,24 +198,25 @@ function makeCartridge(card: Cartridge, image: HTMLImageElement) {
     r: number,
     bevel: number,
   ) {
-    const geometry = new ExtrudeGeometry(rounded(w - 2 * bevel, h - 2 * bevel, r), {
-      depth: d - 2 * bevel,
-      bevelEnabled: true,
-      bevelSize: bevel,
-      bevelThickness: bevel,
-      bevelSegments: 4,
-      curveSegments: 8,
-    });
-    const mesh = new Mesh(geometry, material);
-    mesh.position.set(x, y, z - d / 2 + bevel);
-    root.add(mesh);
+    const shape = rounded(w - 2 * bevel, h - 2 * bevel, r);
+    mould(shape, material, d, bevel, x, y, z);
   }
 
-  part(resin, 21.4, 31.2, 1.82, 0, 0, 0.74, 1.83, 0.24);
-  part(shadow, 21.17, 30.97, 0.18, 0, 0, -0.18, 1.89, 0.04);
-  part(resin, 21.3, 31.1, 0.39, 0, 0, -0.445, 1.83, 0.09);
-  part(shadow, 18.6, 26.56, 0.08, 0, 0.37, 1.67, 1.12, 0.024);
-  part(shadow, 7.1, 0.48, 0.08, 0, 14.15, 1.67, 0.16, 0.025);
+  // Cut the label well, insertion arrow and grip into the same front shell.
+  const face = rounded(21.04, 30.84, 1.73, 0.72);
+  const arrow = new Shape();
+  arrow.moveTo(-1.53, -13.48);
+  arrow.lineTo(1.53, -13.48);
+  arrow.lineTo(0, -15.06);
+  arrow.closePath();
+  face.holes.push(
+    rounded(18.88, 26.76, 1.27, 0, 0.37),
+    rounded(7.58, 0.85, 0.39, 0, 14.48),
+    arrow,
+  );
+  mould(face, resin, 1.82, 0.18, 0, 0, 0.74);
+  mould(rounded(20.77, 30.56, 1.6, 0.78), shadow, 1.75, 0.04, 0, 0, 0.605);
+  mould(rounded(21.12, 30.92, 1.74, 1.04), resin, 0.39, 0.09, 0, 0, -0.445);
 
   function decal(
     source: HTMLCanvasElement,
@@ -208,49 +224,51 @@ function makeCartridge(card: Cartridge, image: HTMLImageElement) {
     h: number,
     y: number,
     z: number,
-    r: number,
   ) {
     const map = new CanvasTexture(source);
     map.colorSpace = SRGBColorSpace;
     map.anisotropy = 8;
-    const mat = new MeshBasicMaterial({ map, transparent: z < 0 });
-    const surface = new PlaneGeometry(w, h);
+    const mat = new MeshStandardMaterial({ map, roughness: 0.61 });
     if (z > 0) {
-      const clipped = printSurface(source.width, source.height);
-      clipped.beginPath();
-      clipped.roundRect(0, 0, source.width, source.height, (r * source.width) / w);
-      clipped.clip();
-      clipped.drawImage(source, 0, 0);
-      map.image = clipped.canvas;
+      // Let the ink retain its colour through oblique viewing angles.
+      mat.color.setScalar(0.3);
+      mat.emissive.setScalar(0.72);
+      mat.emissiveMap = map;
       mat.alphaTest = 0.5;
+      mat.roughness = 0.44;
     }
-    const label = new Mesh(surface, mat);
+    const label = new Mesh(new PlaneGeometry(w, h), mat);
     label.position.set(0, y, z);
     if (z < 0) label.rotation.y = Math.PI;
     root.add(label);
+    return mat;
   }
-  decal(frontPrint(card, image), 18.22, 26.16, 0.37, 1.72, 1);
-  const mark = new Shape();
-  mark.moveTo(-1.07, -13.65);
-  mark.lineTo(1.07, -13.65);
-  mark.lineTo(0, -14.72);
-  const arrow = new Mesh(
-    new ExtrudeGeometry(mark, { depth: 0.02, bevelEnabled: false }),
-    shadow,
-  );
-  arrow.position.z = 1.652;
-  root.add(arrow);
+
+  const sticker = frontPrint(card, image);
+  const ctx = sticker.getContext("2d")!;
+  ctx.resetTransform();
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, sticker.width, sticker.height, 50);
+  ctx.fill();
+  decal(sticker, 18.21, 26.08, 0.37, 1.515);
 
   // Two moulded halves, a recessed rear plaque and five isolated contact wells.
   part(resin, 21.3, 13.8, 1.03, 0, 8.65, -1.11, 1.48, 0.14);
   part(shadow, 18.65, 11.9, 0.09, 0, 8.24, -1.616, 0.8, 0.03);
   part(resin, 18.43, 11.7, 0.084, 0, 8.24, -1.632, 0.75, 0.023);
   part(shadow, 6.8, 0.38, 0.08, 0, 14.35, -1.64, 0.125, 0.021);
-  decal(backPrint(second), 18.2, 11.3, 8.24, -1.687, 0);
-  part(wafer, 17.7, 16.2, 0.18, 0, -6.65, -0.723, 0.12, 0.035);
-  const left = -8.73;
+  const relief = decal(backPrint(second), 17.8, 11.1, 8.24, -1.68);
+  relief.color.copy(resin.color);
+  relief.bumpMap = relief.map;
+  relief.bumpScale = 1.8;
+  relief.roughness = resin.roughness;
+  part(shadow, 17.7, 16.2, 0.18, 0, -6.65, -0.723, 0.12, 0.035);
+  function contact(x: number, y: number, length: number) {
+    part(gold, 1.11, length, 0.12, x, y, -0.864, 0.058, 0.034);
+  }
   const pitch = 1.29;
-  let edge = left;
+  let edge = -8.73;
   for (let slot = 0; slot < 5; slot++) {
     const lanes = slot === 4 ? 3 : 2;
     const width = lanes * pitch;
@@ -258,29 +276,28 @@ function makeCartridge(card: Cartridge, image: HTMLImageElement) {
       // The back is seen from -Z, so the wide contact group is at negative X.
       const x = -(edge + pitch * (lane + 0.5));
       const split = (slot < 4 && lane === 1) || (slot === 4 && lane === 0);
+      drawTrace(board, 8.85 - x, lane);
       if (split) {
-        part(gold, 1.11, 4.46, 0.09, x, -4.24, -0.85, 0.046, 0.018);
-        part(gold, 1.11, 4.56, 0.09, x, -10.45, -0.85, 0.046, 0.018);
+        contact(x, -4.24, 4.46);
+        contact(x, -10.45, 4.56);
       } else {
-        part(
-          gold,
-          1.11,
-          slot === 4 && lane === 1 ? 11.74 : 10.97,
-          0.09,
-          x,
-          -7.48,
-          -0.85,
-          0.045,
-          0.018,
-        );
+        contact(x, -7.48, slot === 4 && lane === 1 ? 11.74 : 10.97);
       }
     }
     edge += width;
     if (slot < 4) {
+      const center = 8.85 + edge + 0.395;
+      const falloff = board.createLinearGradient(center - 0.9, 0, center + 0.9, 0);
+      falloff.addColorStop(0, "#0000");
+      falloff.addColorStop(0.5, "#000e");
+      falloff.addColorStop(1, "#0000");
+      board.fillStyle = falloff;
+      board.fillRect(center - 0.9, 0, 1.8, 16.2);
       part(resin, 0.79, 17.63, 1.03, -edge - 0.395, -6.76, -1.13, 0.12, 0.115);
       edge += 0.79;
     }
   }
+  decal(board.canvas, 17.66, 16.1, -6.65, -0.818);
   part(
     resin,
     1.92,
@@ -317,11 +334,13 @@ export async function createRenderer(
   const camera = new PerspectiveCamera(29, 1, 0.5, 240);
   const model = makeCartridge(card, image);
   model.rotation.order = "YXZ";
-  const key = new DirectionalLight(new Color(0xfff5e8), 2.12);
-  key.position.set(-4, 7, 5);
-  const rim = new DirectionalLight(new Color(0xe8f4ff), 2.35);
-  rim.position.set(3, 5, -4);
-  scene.add(model, new HemisphereLight(0xfffcff, 0xcad1e8, 1.68), key, rim);
+  const key = new PointLight(0xfff3e5, 2050);
+  key.position.set(-24, 22, 24);
+  const fill = new PointLight(0xfaf8ff, 1280);
+  fill.position.set(17, 16, -26);
+  const rim = new DirectionalLight(0xe1eeff, 1.65);
+  rim.position.set(4, 6, -2);
+  scene.add(model, new HemisphereLight(0xfffcff, 0xcad1e8, 1.65), key, fill, rim);
   function draw() {
     renderer.render(scene, camera);
   }
@@ -361,7 +380,7 @@ export async function createRenderer(
     dispose() {
       observer.disconnect();
       cancelAnimationFrame(frame);
-      const materials = new Set<MeshBasicMaterial | MeshStandardMaterial>();
+      const materials = new Set<MeshStandardMaterial>();
       model.traverse((child) => {
         if (child instanceof Mesh) {
           child.geometry.dispose();
