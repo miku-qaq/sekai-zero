@@ -502,6 +502,13 @@ test("keeps the Wonder Collection hub concise while linking all seven rooms", as
 
   assert.match(html, /07 间/);
   assert.match(html, /284 条/);
+  const entrance = html.match(
+    /<a [^>]*href="\/collections\/games\/switch\/"[^>]*>[^]*?<\/a>/,
+  )?.[0];
+  assert.ok(entrance && html.indexOf(entrance) < html.indexOf('id="room-shelf"'));
+  assert.match(entrance, /Switch 卡带展示柜/);
+  assert.match(entrance, /data-generation="1"/);
+  assert.match(entrance, /data-generation="2"/);
   assert.match(html, /收藏扭蛋机/);
   assert.match(html, /aria-label="转动旋钮，抽取一件收藏"/);
   const discovery = html.match(

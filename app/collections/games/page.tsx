@@ -1,9 +1,8 @@
 import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import { gameCatalog, gameCatalogMeta } from "@/content/games";
-import { cartridgePath, cartridges, cartridgeCounts } from "@/content/cartridges";
-import { GameCard } from "./switch/cartridge";
-import { CollectionLink } from "../collection-link";
+import { cartridges } from "@/content/cartridges";
+import { CartridgeExhibitCard } from "../cartridge-exhibit-card";
 import { absoluteSiteUrl } from "@/lib/site-url";
 import { JourneyNavigation } from "../../components/journey-navigation";
 import { PageMasthead } from "../../components/page-masthead";
@@ -11,7 +10,6 @@ import { SiteFooter } from "../../components/site-footer";
 import { CollectionCredit } from "../collection-credit";
 import { CollectionNavigation } from "../collection-navigation";
 import { GameCatalog } from "../game-catalog";
-import styles from "../games.module.css";
 
 export const dynamic = "force-static";
 
@@ -29,7 +27,7 @@ const coverCount = gameCatalog.filter((game) => game.image).length;
 
 export default function CollectionsGamesPage() {
   return (
-    <main id="main-content" className={`subpage-main ${styles.gamesPage}`}>
+    <main id="main-content" className="subpage-main">
       <PageMasthead
         currentHref="/collections/"
         animate={false}
@@ -50,21 +48,7 @@ export default function CollectionsGamesPage() {
         className="section-shell section-pad"
         aria-labelledby="game-archive-title"
       >
-        <CollectionLink href={cartridgePath} className={styles.vault}>
-          <div>
-            <strong>Switch 卡带展示柜</strong>
-            <small>
-              一代 {cartridgeCounts[1]} 枚 · 二代 {cartridgeCounts[2]} 枚
-            </small>
-          </div>
-          <span className={styles.fan} aria-hidden="true">
-            {[1, 9, 2].map((i) => (
-              <span key={cartridges[i].id}>
-                <GameCard card={cartridges[i]} />
-              </span>
-            ))}
-          </span>
-        </CollectionLink>
+        <CartridgeExhibitCard />
         <CollectionNavigation
           current="games"
           title="Steam 游戏库"

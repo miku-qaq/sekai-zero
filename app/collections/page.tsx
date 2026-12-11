@@ -2,7 +2,6 @@ import { publicProfile } from "@/content/profile";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { collectionItems } from "@/content/collection-items";
-import { cartridgePath } from "@/content/cartridges";
 import {
   collectionRecordCount,
   collectionRooms,
@@ -15,6 +14,7 @@ import { SiteFooter } from "../components/site-footer";
 import { CollectionLink } from "./collection-link";
 import { CollectionExhibitions } from "./collection-exhibitions";
 import { AstralExhibitCard } from "./astral-exhibit-card";
+import { CartridgeExhibitCard } from "./cartridge-exhibit-card";
 import { CollectionDiscovery } from "./collection-discovery";
 import { RoomShelf } from "./room-shelf";
 import styles from "./collections.module.css";
@@ -68,7 +68,6 @@ export default function CollectionsPage() {
             <div className={styles.coverActions}>
               <CollectionLink href="/collections/gallery/">藏品画册</CollectionLink>
               <CollectionLink href="/collections/models/">3D 展厅</CollectionLink>
-              <CollectionLink href={cartridgePath}>卡带柜</CollectionLink>
               <CollectionLink href="/miku/">初音小舞台</CollectionLink>
             </div>
           </div>
@@ -111,6 +110,7 @@ export default function CollectionsPage() {
             </div>
           </div>
         </div>
+        <CartridgeExhibitCard featured />
       </header>
 
       <div className={`section-shell ${styles.halls}`}>

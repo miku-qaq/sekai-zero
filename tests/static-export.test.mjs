@@ -291,6 +291,8 @@ test("exports the visitor-first multi-page site for GitHub Pages", async () => {
   const collections = exported.get("collections/index.html");
   assert.match(collections, /07 间/);
   assert.match(collections, /284 条/);
+  assert.match(collections, /Switch 卡带展示柜/);
+  assert.match(collections, new RegExp(`href="${basePath}/collections/games/switch/"`));
   assert.match(collections, /动画展柜/);
   assert.match(collections, /游戏展柜/);
   assert.match(collections, /手办收藏/);
