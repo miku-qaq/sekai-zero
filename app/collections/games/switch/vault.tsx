@@ -222,7 +222,11 @@ export function Vault() {
             onWheel={() => setTouring(false)}
             onFocus={() => setTouring(false)}
           >
-            <div className={styles.glow} key={current.id} aria-hidden="true" />
+            <div
+              className={styles.glow}
+              key={"glow:" + current.id}
+              aria-hidden="true"
+            />
             <span className={styles.edition} data-shell={current.generation}>
               {current.generation === 1 ? "一代黑卡" : "二代红卡"}
             </span>
