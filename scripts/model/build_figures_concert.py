@@ -6,26 +6,6 @@ import numpy as np
 from build_figures_shapes import unit
 
 
-def silk(f, name, spine, widths, color, phase=0):
-    """Cut an open ruffled strip, with two fabric faces and a rolled edge."""
-    rows = []
-    for i, point in enumerate(spine):
-        progress = i / (len(spine) - 1)
-        row = []
-        for u in np.linspace(-1, 1, 9):
-            ripple = (0.3 + 0.7 * u * u) * sin(4 * pi * progress + u * 1.55 + phase)
-            row.append(
-                np.asarray(point) + [u * widths[i], 0.011 * ripple, 0.048 * ripple]
-            )
-        rows.append(row)
-    cloth = np.array(rows)
-    f.surface(name, f.material(color), cloth, closed=False)
-    f.surface(
-        name, f.material("dedcd9"), cloth - [0, 0, 0.006], reverse=True, closed=False
-    )
-    f.stroke(name + " selvage", "efe4cd", cloth[:, 0, :], 0.006, n=6, steps=1)
-
-
 def shrine(f):
     gold = "c5aa75"
     # The physical statue wears a softly gathered sheath that narrows above the knees.
@@ -38,15 +18,26 @@ def shrine(f):
         "Standing collar",
     ):
         f.model.groups.pop(name, None)
-    angles = np.arange(64) * 2 * pi / 64
+    angles = np.arange(112) * 2 * pi / 112
     skirt = []
-    for t in np.linspace(0, 1, 22):
-        drape = 0.013 * np.cos(5 * angles + 6 * t) * np.sin(pi * t)
+    for t in np.linspace(0, 1, 51):
+        # Tension fans diagonally down from the raised hem at the right hip.
+        bias = 8.3 * pi * t + 4.6 * np.sin(angles - 0.62)
+        drape = (
+            0.009 * np.cos(5 * angles + 6 * t)
+            + 0.009 * np.sin(bias)
+            + 0.003 * np.sin(2 * bias)
+        ) * np.sin(0.96 * pi * t)
         radius = 0.198 + 0.098 * sin(t * pi * 0.86)
         hem = (
             1.79
             - 0.58 * t
-            + t**2 * (0.08 * np.sin(angles + 0.7) + 0.035 * np.cos(2 * angles))
+            + t**2
+            * (
+                0.124 * np.sin(angles + 0.42)
+                + 0.034 * np.cos(2 * angles)
+                + 0.006 * np.cos(11 * angles)
+            )
         )
         skirt.append(
             np.stack(
@@ -63,7 +54,7 @@ def shrine(f):
         "Scalloped silk hem",
         "e7d9c5",
         np.vstack((skirt[-1], skirt[-1][:1])),
-        0.011,
+        0.005,
         n=7,
         steps=1,
     )
@@ -76,61 +67,14 @@ def shrine(f):
                 (sgn * 0.195, 2.12, 0.144),
                 (sgn * 0.143, 1.98, 0.13),
                 (sgn * 0.184, 1.91, 0.11),
-                (sgn * 0.24, 1.76, 0.135),
-                (sgn * 0.19, 1.65, 0.158),
+                (sgn * 0.204, 1.76, 0.103),
+                (sgn * 0.184, 1.65, 0.148),
             ],
             [0.009, 0.013, 0.010, 0.013, 0.008, 0.003],
             n=7,
             metal=0.55,
         )
-    # C-shaped gilt scrolls beside the two curls of water in the reference base.
-    for side in (-1, 1):
-        for strand in range(2):
-            curve = []
-            for u in np.linspace(0, 1, 33):
-                theta = (u * 2.15 + 0.42 * strand) * pi
-                curve.append(
-                    [
-                        side * (0.40 + 0.20 * cos(theta)),
-                        0.06 + 0.91 * u,
-                        0.02 + 0.17 * sin(theta) - 0.10 * u,
-                    ]
-                )
-            radii = [
-                0.006 + 0.031 * sin(pi * u) ** 0.6
-                for u in np.linspace(0, 1, len(curve))
-            ]
-            f.stroke(
-                "Gilded pedestal volutes", gold, curve, radii, n=9, steps=1, metal=0.60
-            )
-
-        # Long cuffs fold out towards the base, remaining open from the back.
-        for layer, tint in enumerate(("f7f4ed", "f3f4ee")):
-            spine, widths = [], []
-            for t in np.linspace(0, 1, 32):
-                x = side * (0.26 + 0.55 * t + 0.11 * sin(1.6 * pi * t) + 0.045 * layer)
-                y = 2.19 - 1.48 * t + 0.045 * layer
-                z = -0.035 + 0.12 * sin(2.2 * pi * t + 0.7 * layer)
-                spine.append((x, y, z))
-                widths.append(
-                    0.025 + 0.095 * sin(pi * t) + 0.022 * sin(2 * pi * t) ** 2
-                )
-            silk(f, "Fluttering chiffon cuff", spine, widths, tint, side * 0.6)
-
-        # Ivory and seafoam tips peel outward around the ankles.
-        for j, tint in enumerate(("a6e8df", "e7f4e7", "b5f1ec", "f9f4e9")):
-            curve = []
-            for t in np.linspace(0, 1, 18):
-                angle = side * (1.15 + t * 2.7 + 0.38 * j)
-                r = 0.15 + t * (0.44 + 0.023 * j)
-                curve.append(
-                    (r * cos(angle), 0.20 + t * (0.59 + 0.045 * j), r * sin(angle))
-                )
-            widths = [
-                0.007 + 0.057 * sin(pi * t) for t in np.linspace(0, 1, len(curve))
-            ]
-            silk(f, "Seafoam ribbon", curve, widths, tint, j)
-    for y, rx, rz in ((1.77, 0.20, 0.152), (1.88, 0.193, 0.15), (2.23, 0.23, 0.13)):
+    for y, rx, rz in ((1.77, 0.204, 0.165), (1.88, 0.193, 0.15), (2.23, 0.23, 0.13)):
         f.loop(
             "Hammered dress bands",
             gold,
@@ -140,14 +84,6 @@ def shrine(f):
             0.014,
             metal=0.6,
         )
-    for k in range(22):
-        a = 2 * pi * k / 22
-        path = []
-        for t in np.linspace(0, 1, 12):
-            theta = a - 0.071 * cos(t * pi)
-            radius = 0.59 + 0.17 * sin(t * pi)
-            path.append((radius * cos(theta), 2.83 + radius * sin(theta), -0.422))
-        f.stroke("Arched halo windows", gold, path, 0.013, steps=1, n=7, metal=0.62)
 
 
 def bow_at_waist(f):

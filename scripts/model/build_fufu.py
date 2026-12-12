@@ -88,9 +88,9 @@ def grid(model, node, material, points, *, flip=False, closed=True):
         if animal == "horse" and node == "Long white horse nose":
             x *= 1 + 0.15 * np.clip((1.60 - y) / 0.14, -1, 1)
             y -= 0.029 * np.clip((1.58 - y) / 0.14, 0, 1)
-        if animal == "dragon" and node in {"Branched plush horns", "Horn seam rings"}:
-            y += np.clip(y - 1.65, 0, 1) * 0.22
-            z -= np.clip(y - 1.66, 0, 1) * 0.16
+        if node in {"Dragon tail", "Ochre felt dorsal spines"}:
+            # Bend the tail and its felt scales along the same arc.
+            x += 1.12 * np.maximum(0, -z - 0.45) ** 2 * np.clip((0.4 - y) / 0.16, 0, 1)
     lower_leg = {
         "Tailored sitting legs",
         "Inside leg seam",
@@ -371,6 +371,18 @@ def face_art(path, animal):
             ink,
             4,
         )
+    elif animal == "dragon":
+        stitch(
+            [
+                (-0.113, 1.106),
+                (-0.100, 1.096),
+                (0, 1.074),
+                (0.1, 1.096),
+                (0.113, 1.106),
+            ],
+            ink,
+            5,
+        )
     else:
         stitch(
             curve(
@@ -560,6 +572,12 @@ def head(m, animal, tmp):
     xyz[:, :, 2] = np.where(
         front_gore, np.maximum(xyz[:, :, 2], clearance), xyz[:, :, 2]
     )
+    if animal == "dragon":
+        # Bring the green border up over the chin, just above the collar.
+        tuck = np.maximum(0, -y) ** 2.5 * np.exp(-12 * v)
+        xyz[:, :, 1] += 0.118 * tuck
+        jaw = face_front(xyz[:, :, 0], xyz[:, :, 1]) + 0.018
+        xyz[:, :, 2] = np.where(front_gore, np.maximum(xyz[:, :, 2], jaw), xyz[:, :, 2])
     grid(m, "Hood shell", mat, xyz)
     rim = xyz[0]
     # Turn the opening back into the face fabric. The fold has thickness even
@@ -576,11 +594,17 @@ def head(m, animal, tmp):
             inset,
         ]
     )
+    if animal == "dragon":
+        # Follow the cheek continuously at the turn to avoid a sawtooth
+        # intersection between the otherwise independent face and hood grids.
+        for row, offset in zip(fold[1:], (0.018, 0.007, -0.013)):
+            row[:, 2] = face_front(row[:, 0], row[:, 1]) + offset
     grid(m, "Hood turned opening", tone, fold, flip=True)
     # Short darts close the hood around the temples, then taper under the chin.
     # Read the actual panel grid so the turned seams follow its changing depth.
     if animal != "tiger":
-        for j in (10, 54):
+        darts = (10, 22, 42, 54) if animal == "dragon" else (10, 54)
+        for j in darts:
             row = xyz[8:26:2, j].copy()
             row[:, 0] *= 1.003
             row[:, 2] *= 1.004
@@ -600,6 +624,10 @@ def hair_leaf(m, name, stations):
     face = face_front(x, y)
     z = face + 0.019 + np.maximum(0.001, knots[:, 3:4]) * 0.75 * np.sin(angle)
     xyz = np.stack((x, y, z), -1)
+    if m.pattern == "dragon" and name == "Swept central fringe":
+        # Seat the back of the padded fringe against the forehead in profile.
+        xyz[:, :, 2] = face + 0.005 + knots[:, 3:4] * np.sin(angle)
+        xyz[:, :, 0] -= 0.025 * np.clip((1.44 - y) / 0.22, 0, 1) ** 2
     grid(m, name, "hair", xyz, flip=True)
 
 
@@ -638,7 +666,7 @@ def twin_tail(m, animal, side):
         "jumbo": (1.0, 0, 1.0),
         "tiger": (0.97, 0.23, 0.87),
         "rabbit": (0.94, 0.35, 0.89),
-        "dragon": (1.08, 0.23, 0.85),
+        "dragon": (1.17, 0.22, 0.97),
         "snake": (0.98, 0.30, 0.96),
         "horse": (0.94, 0.29, 0.87),
     }[animal]
@@ -651,6 +679,11 @@ def twin_tail(m, animal, side):
         corner = np.exp(-(((progress - 0.84) / 0.11) ** 2)) * np.sin(PI * progress)
         curve[:, 3] += 0.072 * corner
         curve[:, 4] += 0.090 * corner
+    elif animal == "dragon":
+        # The wider tail bags gather at the hem and pool on the shelf.
+        weight = np.exp(-(((progress - 0.72) / 0.145) ** 2))
+        curve[:, 1] -= 0.077 * weight
+        curve[:, 4] += 0.047 * weight
     curve[:, 0] = side * 0.46 + (curve[:, 0] - side * 0.46) * reach
     curve[:, 2] -= setback * np.sin(progress * PI * 0.68) ** 1.8
     curve[:, 3] *= 1 - (1 - puff) * np.sin(progress * PI * 0.8)
@@ -664,6 +697,7 @@ def twin_tail(m, animal, side):
     angle = np.linspace(0, 2 * PI, 49)[None, :]
     ca, sa = np.cos(angle), np.sin(angle)
     envelope = 1 - 0.06 * np.exp(-((sa / 0.25) ** 2))
+    fold = 0.23 if animal == "dragon" else 0.12
     for station, pitch, aperture in [
         (0.16, 0.054, 0.034),
         (0.37, -0.066, 0.043),
@@ -673,7 +707,7 @@ def twin_tail(m, animal, side):
     ]:
         crease = t - station - pitch * ca - 0.02 * side * sa
         frontage = 0.22 + 0.78 * (0.5 + 0.5 * sa) ** 1.2
-        envelope = envelope - 0.12 * frontage * np.exp(-((crease / aperture) ** 2))
+        envelope = envelope - fold * frontage * np.exp(-((crease / aperture) ** 2))
         envelope = envelope + 0.033 * frontage * np.exp(
             -(((crease - 0.053) / 0.038) ** 2)
         )
@@ -860,7 +894,7 @@ def hair(m, animal):
             )
     if main:
         return
-    if animal == "rabbit":
+    if animal in ("rabbit", "dragon"):
         hair_leaf(
             m,
             "Swept central fringe",
@@ -1004,13 +1038,14 @@ def body(m, animal, tmp):
             for h in [0.37, 0.49, 0.61, 0.73]:
                 w = 0.18 * np.sqrt(max(0.04, 1 - ((h - 0.548) / 0.301) ** 2))
                 xs = np.linspace(-w, w, 12)
-                ys = h - 0.012 * (1 - (xs / w) ** 2)
+                arch = 0.022 if animal == "dragon" else -0.012
+                ys = h + arch * (1 - (xs / w) ** 2)
                 seam(
                     m,
                     "Quilted belly",
-                    color,
+                    "Apricot thread" if animal == "dragon" else color,
                     np.column_stack((xs, ys, applique_depth(xs, ys) + 0.002)).tolist(),
-                    0.0038,
+                    0.0058 if animal == "dragon" else 0.0038,
                 )
     if jumbo:
         # A flared pleated skirt. A shallow zig-zag comes from alternating sewn gores.
@@ -1092,20 +1127,26 @@ def body(m, animal, tmp):
             (s * 0.493, 0.44, 0.158, 0.081, 0.07),
             (s * 0.516, 0.408, 0.169, 0.013, 0.013),
         ]
+        if animal == "dragon":
+            shoulder[-3:] = [
+                (s * 0.456, 0.562, 0.116, 0.101, 0.099),
+                (s * 0.528, 0.477, 0.166, 0.087, 0.073),
+                (s * 0.563, 0.444, 0.181, 0.012, 0.014),
+            ]
         sweep(m, "Sleeves", arm, shoulder, nu=22, nv=22)
         if animal == "dragon":
             for index in (-1, 0, 1):
-                x = s * (0.49 - 0.018 * index)
-                depth = 0.177 + 0.039 * index
+                x = s * (0.525 - 0.034 * index)
+                depth = 0.172 + 0.039 * index
                 sweep(
                     m,
                     "Mitten talons",
-                    "cream",
+                    "Felt",
                     [
-                        (x, 0.461, depth, 0.019, 0.018),
-                        (x + s * 0.032, 0.421, depth + 0.011, 0.023, 0.020),
-                        (x + s * 0.054, 0.392, depth + 0.014, 0.015, 0.012),
-                        (x + s * 0.058, 0.381, depth + 0.020, 0.002, 0.002),
+                        (x, 0.487, depth, 0.019, 0.016),
+                        (x + s * 0.030, 0.446, depth + 0.011, 0.027, 0.021),
+                        (x + s * 0.058, 0.420, depth + 0.018, 0.017, 0.014),
+                        (x + s * 0.084, 0.404, depth + 0.027, 0.002, 0.002),
                     ],
                     nu=12,
                     nv=8,
@@ -1224,7 +1265,7 @@ def body(m, animal, tmp):
             "rabbit": "earpink",
             "snake": "palesun",
             "horse": "sole",
-            "dragon": "cream",
+            "dragon": "Quilted soles",
         }[animal]
         if animal == "rabbit":
             rabbit_paw(m, s)
@@ -1235,7 +1276,7 @@ def body(m, animal, tmp):
                 sole,
                 (s * 0.364, 0.199, 0.298),
                 (0.137, 0.146, 0.085),
-                tilt=s * -0.20,
+                tilt=s * -0.68 if animal == "dragon" else s * -0.20,
                 yaw=s * 0.38,
             )
         if animal == "tiger":
@@ -1264,20 +1305,22 @@ def body(m, animal, tmp):
                 nv=14,
             )
         elif animal == "dragon":
-            for k in [-1, 0, 1]:
-                x = s * 0.36 + k * 0.067
-                sweep(
-                    m,
-                    "Felt claws",
-                    "cream",
-                    [
-                        (x, 0.255, 0.325, 0.032, 0.026),
-                        (x, 0.236, 0.356, 0.032, 0.029),
-                        (x + s * 0.008, 0.199, 0.403, 0.004, 0.004),
-                    ],
-                    nu=13,
-                    nv=10,
-                )
+            # Three pieces of felt are inserted into the outer edge of the foot.
+            # Keep the tips outside the quilted dome, including in profile.
+            for angle in (-1.95, -0.26, 0.80):
+                dx, dy = np.cos(angle), np.sin(angle)
+                stations = []
+                for r, w, d in [
+                    (0.099, 0.031, 0.013),
+                    (0.132, 0.041, 0.018),
+                    (0.167, 0.026, 0.012),
+                    (0.197, 0.003, 0.002),
+                ]:
+                    x = s * (0.364 + r * dx)
+                    y = 0.199 + r * dy * (0.935 if dy < 0 else 1)
+                    z = 0.327 - 0.041 * dx + (r - 0.13) * 0.21
+                    stations.append((x, y, z, w, d))
+                sweep(m, "Felt claws", "Felt", stations, nu=12, nv=10)
         elif animal == "horse":
             # The silver facing and its U-shaped appliqué share the foot's
             # local tilt and yaw. A flat decal would sink behind one side.
@@ -1382,27 +1425,23 @@ def ribbon(m, animal, tmp):
             ellipsoid(m, "Ribbon knot", "red", (0, y, -0.296), (0.046, 0.047, 0.036))
     elif animal in ("horse", "dragon", "snake"):
         if animal == "dragon":
+            # Tuck the collar ends under. Ripple the cloth itself so the
+            # silhouette stays soft without the black fringes of alpha tufts.
             a, t = np.meshgrid(
-                np.linspace(-PI, PI, 101), np.linspace(0.002, PI - 0.002, 19)
+                np.linspace(-PI, PI, 129), np.linspace(-0.65, PI + 0.65, 24)
             )
-            wave = np.sin(22 * a + 0.95 * np.sin(5 * a) + 0.64 * np.sin(t))
-            width = 0.30 + 0.132 * np.sin(t) ** 0.59 + 0.018 * wave * np.sin(t) ** 0.72
+            wave = np.sin(27 * a + 1.05 * np.sin(7 * a) + 0.84 * np.sin(2 * t))
+            nap = np.sin(56 * a + 1.8 * np.sin(6 * t + 4 * a)) * np.cos(10 * t + 7 * a)
+            width = 0.332 + 0.141 * np.sin(t) + 0.012 * wave + 0.006 * nap
             y = (
-                0.813
-                + 0.141 * np.cos(t) * (0.94 + 0.18 * np.cos(12 * a))
-                - 0.018 * np.cos(a)
+                0.824
+                + 0.112 * np.cos(t)
+                - 0.037 * np.cos(a)
+                + 0.006 * wave
+                + 0.004 * nap
             )
-            ruff = np.stack((width * np.sin(a), y, 0.78 * width * np.cos(a)), axis=-1)
-            grid(m, "Gathered dragon ruff", "red", ruff)
-            fringe(
-                m,
-                "Ruff fleece loops",
-                fur_material(m, tmp, "red"),
-                ruff,
-                580,
-                0.025,
-                61,
-            )
+            ruff = np.stack((width * np.sin(a), y, 0.724 * width * np.cos(a)), axis=-1)
+            grid(m, "Gathered dragon ruff", "Scarlet fleece", ruff)
         else:
             ellipsoid(
                 m,
@@ -1460,9 +1499,10 @@ def ribbon(m, animal, tmp):
                 m, "Scarf clasp", "gold", (0, 0.859, 0.265), (0.052, 0.047, 0.021)
             )
         if animal == "dragon":
-            ellipsoid(
-                m, "Collar pompom", "cream", (0, 0.801, 0.306), (0.073, 0.075, 0.063)
-            )
+            for y, z, size in [(0.757, 0.354, 0.062), (0.612, 0.292, 0.055)]:
+                ellipsoid(
+                    m, "Collar pompom", "cream", (0, y, z), (size, size, size * 0.87)
+                )
 
 
 def stuffed_visor(m, animal):
@@ -1481,6 +1521,14 @@ def stuffed_visor(m, animal):
         + depth * np.sign(Z) * np.abs(Z) ** 0.83
         - 0.015 * np.exp(-((x / 0.025) ** 2)) * np.maximum(0, Z)
     )
+    if animal == "dragon":
+        # Pad the snout all the way to the temples, with a gathered centre
+        # point above the fringe and a lower hem that turns under the brow.
+        below = np.maximum(0, -Y)
+        pleat = np.cos(57 * x + 1.6 * Y) * below**2
+        y += 0.019 * Y - 0.089 * X**2 - 0.043 * np.exp(-((x / 0.065) ** 2)) * below
+        y += 0.006 * pleat
+        z += 0.067 * below + 0.012 * pleat
     shell = np.stack((x, y, z), axis=-1)
     grid(m, "Stuffed two-gore visor", color, shell)
 
@@ -1501,10 +1549,26 @@ def stuffed_visor(m, animal):
         seam(
             m,
             "Visor nostril satin stitches",
-            "shadow",
-            np.column_stack((xs, ys, front(xs, ys))).tolist(),
+            "iris thread" if animal == "dragon" else "shadow",
+            np.column_stack(
+                (xs, ys, front(xs, ys) - (0.0025 if animal == "dragon" else 0))
+            ).tolist(),
             0.005,
         )
+        if animal == "dragon":
+            sweep(
+                m,
+                "Felt milk teeth",
+                "Felt",
+                [
+                    (side * 0.245, 1.504, 0.329, 0.037, 0.021),
+                    (side * 0.255, 1.456, 0.347, 0.039, 0.022),
+                    (side * 0.270, 1.405, 0.355, 0.027, 0.019),
+                    (side * 0.286, 1.369, 0.355, 0.004, 0.005),
+                ],
+                nu=16,
+                nv=15,
+            )
         if animal == "snake":
             fang_x = side * 0.265
             sweep(
@@ -1747,14 +1811,96 @@ def rabbit_ear(m, side):
         seam(m, "Rabbit ear binding", "rabbit", interior[1:-1:2, j].tolist(), 0.0033)
 
 
+def dragon_fabrics(m, tmp):
+    # Sewn ring markings and quilt stitching share UVs with their cloth.
+    # Their edges stay in contact even where the tips round off.
+    def horn(rgb, u, v):
+        for row in (0.245, 0.397, 0.546, 0.684):
+            dist = v - row + 0.009 * np.sin(2 * PI * u + row * 8)
+            rgb -= np.exp(-((dist / 0.011) ** 4))[:, :, None] * np.array([71, 70, 65])
+        return rgb
+
+    def sole(rgb, u, v):
+        stripe = np.cos(PI * v)
+        for row in (-0.57, 0, 0.57):
+            rgb -= np.exp(-(((stripe - row) / 0.042) ** 4))[:, :, None] * np.array(
+                [10, 47, 42]
+            )
+        return rgb
+
+    def fleece(rgb, u, v):
+        # Break up the surface into small locks of combed red pile.
+        rng = np.random.default_rng(43)
+        x = np.arange(u.shape[1])[None, :]
+        y = np.arange(u.shape[0])[:, None]
+        bend = np.rint(2 * np.sin(6 * PI * v + np.cos(46 * PI * u))).astype(int)
+        nap = rng.normal(size=u.shape)
+        fibers = sum(np.roll(nap, k, axis=0) for k in range(8))
+        return rgb + fibers[y, (x + bend) % u.shape[1], None] * np.array([5, 2, 2])
+
+    for key, base, design, size in [
+        ("Ivory horn", "e7e3d7", horn, (192, 288)),
+        ("Quilted soles", "fff0de", sole, (192, 192)),
+        ("Scarlet fleece", "c52333", fleece, (768, 192)),
+    ]:
+        path = tmp / (key + ".jpg")
+        dye(path, base, 96, design, size)
+        textile(m, key, base, path)
+    textile(m, "Felt", "faf7ff")
+    textile(m, "Apricot thread", "eabfa7")
+
+
+def dragon_ear(m, s):
+    # Single rounded horns swept outwards from the crown.
+    profile = [
+        (0.236, 1.642, -0.111, 0.067, 0.059),
+        (0.292, 1.726, -0.117, 0.098, 0.097),
+        (0.368, 1.789, -0.118, 0.100, 0.095),
+        (0.451, 1.837, -0.126, 0.089, 0.087),
+        (0.520, 1.865, -0.136, 0.079, 0.077),
+        (0.558, 1.878, -0.141, 0.055, 0.053),
+        (0.578, 1.884, -0.144, 0.0007, 0.0007),
+    ]
+    sweep(
+        m,
+        "Curved padded horns",
+        "Ivory horn",
+        [(s * x, y, z, w, d) for x, y, z, w, d in profile],
+        nu=22,
+        nv=30,
+        gathers=0.021,
+    )
+
+    # Cut the ear lining from the same curved cross sections as the rim.
+    # The middle dips in while the front edge rolls out toward the viewer.
+    t = np.linspace(0, 1, 21)[:, None]
+    radius = np.maximum(0.00001, np.sin(PI * t)) ** 0.50
+
+    def shell(angle):
+        cross, front = np.cos(angle), np.sin(angle)
+        u = 0.108 * radius * cross
+        v = 0.077 * radius * front - 0.086 * radius * np.maximum(0, front) ** 2.7
+        x = s * (0.389 + 0.268 * t) - 0.52 * u
+        y = 1.484 + 0.180 * t + s * 0.853 * u
+        z = -0.012 + 0.054 * t + v + s * 0.26 * u
+        return np.stack((x, y, z), axis=-1)
+
+    half = 0.44 + 0.71 * radius
+    lining = shell(PI / 2 + half * np.linspace(-1, 1, 17))
+    outer = shell(3 * PI / 2 + (PI - half) * np.linspace(-1, 1, 19))
+    grid(m, "Rolled dragon ears", "dragon", outer, flip=True, closed=False)
+    grid(m, "Inset rose ear lining", "earpink", lining, flip=True, closed=False)
+
+
 def animal_ears(m, animal):
     if animal in ("snake", "jumbo"):
         return
     for s in [-1, 1]:
         if animal == "rabbit":
             rabbit_ear(m, s)
+        elif animal == "dragon":
+            dragon_ear(m, s)
         else:
-            shape = "black" if animal in ("tiger", "horse") else "dragon"
             ear = [
                 (0.399, 1.568, -0.09, 0.052, 0.050),
                 (0.462, 1.652, -0.08, 0.101, 0.082),
@@ -1765,7 +1911,7 @@ def animal_ears(m, animal):
             sweep(
                 m,
                 "Animal ears",
-                shape,
+                "black",
                 [(s * x, y, z, w, h) for x, y, z, w, h in ear],
                 nu=20,
                 nv=17,
@@ -1813,34 +1959,6 @@ def animal_ears(m, animal):
                     ],
                     0.003,
                 )
-            if animal == "dragon":
-                # Two stuffed horn branches, with thin transverse bands following each taper.
-                for j, pts in enumerate(
-                    [
-                        [
-                            (0.279, 1.698, -0.13, 0.074, 0.071),
-                            (0.335, 1.775, -0.154, 0.077, 0.075),
-                            (0.409, 1.835, -0.191, 0.066, 0.062),
-                            (0.49, 1.868, -0.23, 0.043, 0.049),
-                            (0.53, 1.88, -0.246, 0.01, 0.018),
-                        ],
-                        [
-                            (0.383, 1.793, -0.176, 0.058, 0.051),
-                            (0.432, 1.805, -0.189, 0.064, 0.058),
-                            (0.491, 1.813, -0.182, 0.047, 0.044),
-                            (0.52, 1.824, -0.163, 0.013, 0.016),
-                        ],
-                    ]
-                ):
-                    knots = [(s * x, y, z, w, h) for x, y, z, w, h in pts]
-                    x, y, z = knots[-1][:3]
-                    cap = [*knots, (x + s * 0.010, y + 0.004, z, 0.001, 0.001)]
-                    sweep(m, "Branched plush horns", "horn", cap, nu=19, nv=20)
-                    k = interpolate(knots, 31)
-                    for i in [10, 18, 25] if j == 0 else [19]:
-                        sec = k[i : i + 2].copy()
-                        sec[:, 3:] += 0.0024
-                        sweep(m, "Horn seam rings", "hornshadow", sec, nu=19, nv=2)
 
 
 def fur_material(m, tmp, tone):
@@ -2020,8 +2138,9 @@ def details(m, animal, tmp):
                 (0.001, 0.21, -0.358, 0.102, 0.08),
                 (0, 0.127, -0.471, 0.093, 0.084),
                 (0, 0.085, -0.621, 0.069, 0.058),
-                (0, 0.068, -0.776, 0.035, 0.03),
-                (0, 0.06, -0.984, 0.003, 0.004),
+                (0, 0.068, -0.776, 0.05, 0.04),
+                (0, 0.046, -0.920, 0.022, 0.020),
+                (0, 0.042, -0.955, 0.001, 0.001),
             ],
             axis=(0, 1, 0),
             nu=18,
@@ -2042,13 +2161,15 @@ def details(m, animal, tmp):
                 "Ochre felt dorsal spines",
                 "gold",
                 [
-                    (0, h + 0.05, z + 0.013, 0.049, 0.075),
-                    (0, h + 0.01, z - 0.037, 0.042, 0.074),
-                    (0, h - 0.040, z - sz, 0.006, 0.008),
+                    (0, h + 0.038, z + 0.035, 0.042, 0.024),
+                    (0, h + 0.024, z - 0.004, 0.072, 0.037),
+                    (0, h + 0.002, z - sz * 0.50, 0.055, 0.035),
+                    (0, h - 0.012, z - sz * 0.86, 0.025, 0.021),
+                    (0, h - 0.020, z - sz, 0.001, 0.001),
                 ],
                 axis=(1, 0, 0),
-                nu=13,
-                nv=11,
+                nu=14,
+                nv=12,
             )
     if animal == "horse":
         # The reference has a continuous black brush from the brow to the nape.
@@ -2118,6 +2239,8 @@ def build(animal):
             p = tmp / (key + ".jpg")
             dye(p, value, 81 + i, size=(256, 192))
             textile(m, key, value, p)
+        if animal == "dragon":
+            dragon_fabrics(m, tmp)
         head(m, animal, tmp)
         hair(m, animal)
         body(m, animal, tmp)

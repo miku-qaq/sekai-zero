@@ -3,12 +3,11 @@
 from dataclasses import dataclass
 
 import numpy as np
+from gltf_mesh import decal
 from scipy.ndimage import map_coordinates
 from shapely import contains_xy, distance, points, union_all
 from shapely.geometry import Polygon
 from skimage.measure import marching_cubes
-
-from gltf_mesh import decal
 
 
 @dataclass(frozen=True)
@@ -97,31 +96,32 @@ PROFILES = {
     ),
     "switch2-pro": ShoulderProfile(
         (
-            (21.3, 8.0),
-            (24, 11.8),
-            (34.5, 13.3),
-            (46, 12.7),
-            (54, 9.8),
-            (59.8, 5.1),
-            (61, 2.6),
-            (57.7, 2.5),
-            (48, 4.7),
-            (34.7, 5.2),
-            (26.5, 4.7),
+            (20.9, 12.4),
+            (22.0, 13.2),
+            (35, 13.1),
+            (45, 12.7),
+            (52, 10.8),
+            (56.3, 8.2),
+            (58.0, 5.3),
+            (57.3, 4.2),
+            (44, 3.0),
+            (29, 2.1),
+            (25.7, 2.9),
+            (23.4, 6.9),
         ),
         (
-            (31, 1.6),
-            (41.1, 2.8),
-            (51.7, 1.7),
-            (58.4, -0.1),
-            (61.2, -3.7),
-            (60.5, -10),
-            (57.4, -14.4),
-            (51, -17.3),
-            (42.7, -16.8),
-            (35.6, -16),
-            (34, -9),
-            (32, -3.7),
+            (29.4, -2.3),
+            (31.2, -1.0),
+            (44, 0.2),
+            (56.6, 1.3),
+            (57.7, 0.8),
+            (57.3, -4.4),
+            (54.9, -10.6),
+            (51, -15.2),
+            (44.2, -16.7),
+            (36.2, -16.8),
+            (34.1, -14.0),
+            (31.9, -9.3),
         ),
         49.2,
         0.41,
@@ -329,6 +329,11 @@ class Keycap:
         ]
         rings = []
         for width, depth in profile:
+            if self.profile is PROFILES["switch2-pro"]:
+                # The light shoulder surround has a narrow reveal. Tuck the
+                # inner return inwards, while keeping the flange over the cut.
+                width -= 0.38 * np.clip((2.5 - width) / 1.4, 0, 1)
+                depth += 0.45 * np.clip((depth + 6.1) / 2.3, 0, 1)
             if self.lever:
                 # Narrow the flange at the free edge. Here the backing joins the
                 # lower casting, as opposed to an exposed guard around the cap.
@@ -349,6 +354,11 @@ class Keycap:
         underside = model.groups[node]["Lower casting"]
         for j in range(len(profile) - 1):
             mesh = underside if j < 3 else lip
+            if self.profile is PROFILES["switch2-pro"]:
+                if 1 <= j < 3:
+                    mesh = lip
+                if j >= 7:
+                    mesh = model.groups[node]["Seam"]
             for i in range(len(at)):
                 k = (i + 1) % len(at)
                 for tri in (
@@ -362,6 +372,8 @@ class Keycap:
         # including at the heel where the original case curves away underneath.
         for end, facing in ((0, -1), (-1, 1)):
             mesh = underside if end == 0 else lip
+            if self.profile is PROFILES["switch2-pro"]:
+                mesh = underside
             endring = rings[end]
             centre = endring.mean(axis=0)
             centre[1] = self.face(centre[0], centre[2]) + profile[end][1]
@@ -374,7 +386,7 @@ class Keycap:
     def mesh(self, model, side, node, material, pivot, core=False):
         # March one accurately sampled half, then reflect the mesh and winding at export.
         xmin, zmin, xmax, zmax = self.polygon.bounds
-        step = 0.86
+        step = 0.61 if self.profile is PROFILES["switch2-pro"] else 0.86
         axes = [
             np.arange(lo, hi + step, step)
             for lo, hi in ((xmin - 1.8, xmax + 1.8), (19, 65), (zmin - 1.8, zmax + 1.8))
@@ -435,7 +447,7 @@ class Keycap:
                     continue
                 radius = 0.33
 
-                def point(dx, dz, relief):
+                def point(dx, dz, relief, *, x=x, z=z):
                     xx, zz = side * x + dx, z + dz
                     return np.array([xx, self.face(xx, zz) + relief, zz]) - pivot
 
@@ -475,7 +487,7 @@ class ShoulderSet:
         model.material("Shoulder key satin", p.bumper_colour, 0.06, 0.42)
         model.material("Trigger face satin", p.cap_colour, 0.07, 0.44)
         socket_colour = (
-            "474a4e"
+            "dbdddf"
             if self.variant == "switch2-pro"
             else "b18594"
             if self.variant == "apex4-yae-miko"
@@ -509,7 +521,7 @@ class ShoulderSet:
                 )
                 key.mesh(model, sign, node, material, pivot)
                 x, z = (46.8, -7.2) if key.lever else (40.2, 8.6)
-                ink = "Black ink" if self.variant == "switch2-pro" else "Pad ink"
+                ink = "Shoulder print" if self.variant == "switch2-pro" else "Pad ink"
                 if xbox:
                     key.add_xbox_grip(model, node, material, sign, pivot)
                 if self.variant == "apex4-yae-miko" and key.lever:

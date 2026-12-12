@@ -21,7 +21,10 @@ def footwear(f, foot, side):
         11: (0, 43),
         12: (54, 0),
     }.get(n, (0, 0))[0 if side < 0 else 1]
-    yaw = {4: 0.61, 8: 0.22, 11: 0.36, 12: 0.31}.get(n, 0.16)
+    yaw = {4: 0.61, 8: 0.18, 11: 0.36, 12: 0.31}.get(n, 0.16)
+    if n == 8:
+        # Sidesaddle, both shoes swing to the same side of the broom.
+        yaw += side * 0.45
 
     def rot(v):
         a = np.deg2rad(pitch)
@@ -175,7 +178,7 @@ def footwear(f, foot, side):
             out.append(at(x * scale, y, z * scale))
         return np.array(out)
 
-    rubber = mix(f.shoe, "302932", 0.51)
+    rubber = "a85376" if n == 8 else mix(f.shoe, "302932", 0.51)
     sole = [
         perimeter(0.008, -0.073, 0),
         perimeter(0.95, -0.075, 0.041),

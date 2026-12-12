@@ -265,43 +265,7 @@ def racing_witch(f):
 
 
 def yoneyama(f):
-    # Radiating Art Nouveau aureole and the foam/wave pedestal.
-    p = np.array([0, 2.83, -0.42])
-    for r in (0.43, 0.49, 0.78, 0.825):
-        f.loop("Gilded halo", GOLD, p, (r, 0, 0), (0, r, 0), 0.016, metal=0.44, n=55)
-    for k in range(22):
-        a = 2 * pi * k / 22
-        d = np.array([cos(a), sin(a), 0])
-        side = np.array([-sin(a), cos(a), 0])
-        f.stroke(
-            "Aureole tracery",
-            GOLD,
-            [
-                p + d * 0.435,
-                p + d * 0.57 + side * 0.023,
-                p + d * 0.73 + side * 0.035,
-                p + d * 0.791,
-            ],
-            [0.013, 0.019, 0.032, 0.014],
-            n=7,
-            metal=0.35,
-        )
     for s in (-1, 1):
-        for j in range(3):
-            f.lock(
-                "Silk streamers",
-                mix("e8e1d9", "fff7eb", j * 0.18),
-                [
-                    (s * 0.25, 2.24, -0.10),
-                    (s * 0.47, 2.03, -0.15),
-                    (s * (0.51 + j * 0.05), 1.7, -0.21),
-                    (s * (0.69 + j * 0.05), 1.2, -0.18),
-                    (s * 0.47, 0.88, 0.02),
-                ],
-                [0.10, 0.11, 0.10, 0.069, 0.012],
-                None,
-                0.21,
-            )
         flower(f, (s * 0.189, 2.23, 0.115), 0.073, "eddfd4")
     for j in range(9):
         a = j * 2 * pi / 9
@@ -498,56 +462,11 @@ def shiro(f):
 
 
 def elaina(f):
-    hat(f, 0.66, "494152", "b79caf", 0.51, slope=0.085, tilt=-0.18)
-    f.bow("Neck ribbon", (0, 2.20, 0.182), 0.095, "ad8d55")
-    a = np.array([-1.00, 1.69, 0.11])
-    b = np.array([0.88, 1.41, -0.15])
-    f.stroke(
-        "Broom handle",
-        "84634e",
-        [a, a + [0.34, -0.07, 0.03], b],
-        [0.040, 0.037, 0.051],
-        n=12,
-    )
-    for j in range(19):
-        t = 2 * pi * j / 19
-        offset = np.array([0, cos(t), sin(t)])
-        f.stroke(
-            "Broom twigs",
-            mix("7e5c4e", "c39769", 0.30 + 0.25 * sin(j * 1.2)),
-            [
-                b - [0.22, 0, 0] + offset * 0.036,
-                b + offset * 0.092,
-                b + [0.17, 0.022, 0] + offset * 0.137,
-                b + [0.40 + 0.086 * sin(j), 0.063, 0] + offset * 0.16,
-            ],
-            [0.016, 0.027, 0.034, 0.009],
-            n=7,
-        )
-    axis = unit(b - a)
-    f.stroke(
-        "Broom brush cover",
-        "574856",
-        [b - axis * 0.18, b - axis * 0.08, b + axis * 0.055, b + axis * 0.155],
-        [0.061, 0.086, 0.109, 0.137],
-        n=18,
-    )
-    f.bow("Broom ribbon", b - axis * 0.065 + [0, -0.025, 0.085], 0.075, "bc8396")
-    f.stroke(
-        "Broom binding",
-        "b38687",
-        [b - [0.16, 0, 0], b - [0.10, 0, 0]],
-        [0.077, 0.08],
-        n=12,
-    )
-    for x in (-0.65, 0.62):
-        f.stroke(
-            "Broom display posts",
-            "aca2a7",
-            [(x, 0.11, -0.02), (x, 1.58 - 0.11 * x, -0.03)],
-            0.014,
-            n=8,
-        )
+    from build_figures_elaina import bell_sleeves, collar, travelling_hat
+
+    travelling_hat(f)
+    bell_sleeves(f)
+    collar(f)
     plinth(f, r=0.90, rz=0.48, c="556787")
 
 

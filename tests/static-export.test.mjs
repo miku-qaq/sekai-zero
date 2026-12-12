@@ -1393,8 +1393,10 @@ test("every figure and Fufu has its own self-contained model, rendered cover and
 
 test("Blender exhibits link to their editable project files", async () => {
   for (const [id, file] of [
+    ["figure-002", "miku-yoneyama"],
     ["figure-003", "miku-fufu"],
     ["figure-007", "kangel"],
+    ["figure-008", "elaina"],
     ["figure-014", "frieren"],
     ["figure-016", "miku-symphony"],
     ["figure-017", "sakura-miku-hanami"],

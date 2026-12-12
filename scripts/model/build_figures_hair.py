@@ -24,20 +24,6 @@ TAIL_CURVES = {
         (1.276, 0.956, 0.264),
         (1.316, 1.020, 0.207),
     ],
-    2: [
-        (0.26, 2.99, -0.12),
-        (0.435, 3.01, -0.15),
-        (0.53, 2.87, -0.26),
-        (0.46, 2.61, -0.34),
-        (0.61, 2.40, -0.28),
-        (0.52, 2.16, -0.21),
-        (0.83, 1.91, -0.22),
-        (1.16, 1.64, -0.29),
-        (1.28, 1.38, -0.13),
-        (1.14, 1.13, 0.11),
-        (0.82, 0.99, 0.23),
-        (0.66, 1.08, 0.26),
-    ],
     15: [
         (0.274, 2.998, -0.093),
         (0.412, 3.058, -0.146),
@@ -58,16 +44,16 @@ TAIL_CURVES = {
 
 def tied_hair(f):
     n = f.num
-    ends = {1: "c0aedf", 2: "0084c7", 15: "26b6be"}[n]
+    ends = {1: "c0aedf", 15: "26b6be"}[n]
     mat = hair_finish(f, ends)
-    width = {1: 0.164, 2: 0.16, 15: 0.135}[n]
+    width = {1: 0.164, 15: 0.135}[n]
     for side in (-1, 1):
         p = np.array(TAIL_CURVES[n], float)
         t = np.linspace(0, 1, len(p))
         p[:, 0] *= side
         if side == -1:
             p[:, 0] += (0.05 + 0.084 * np.sin(2.3 * pi * t)) * t
-            p[:, 1] += (0.10 if n in (1, 15) else 0.19) * np.sin(t * pi * 1.42)
+            p[:, 1] += 0.10 * np.sin(t * pi * 1.42)
             p[:, 2] += 0.15 * np.sin(t * pi * 1.50)
         if n == 15:
             p[:, 1] -= 0.33 * t**1.21
@@ -88,43 +74,6 @@ def tied_hair(f):
             roll=side * 0.70,
             hand=side,
         )
-        if n == 2:
-            # Locks curve up and away from the body at two distinct heights,
-            # echoing the sweeping ends of the aureole without crossing the face.
-            crests = [
-                [
-                    (0.33, 2.82, -0.19),
-                    (0.43, 2.56, -0.22),
-                    (0.54, 2.42, -0.20),
-                    (0.70, 2.36, -0.14),
-                    (0.83, 2.40, -0.10),
-                    (0.92, 2.50, -0.07),
-                    (0.93, 2.60, -0.08),
-                ],
-                [
-                    (0.48, 2.13, -0.20),
-                    (0.67, 1.99, -0.18),
-                    (0.90, 1.88, -0.14),
-                    (1.10, 1.86, -0.07),
-                    (1.23, 1.93, -0.01),
-                    (1.31, 2.08, -0.03),
-                    (1.29, 2.16, -0.07),
-                ],
-            ]
-            for crest in crests:
-                points = np.array(crest)
-                points[:, 0] *= side
-                if side < 0:
-                    points[:, 1] += 0.14 * np.sin(np.linspace(0, pi * 0.8, len(points)))
-                ribbon(
-                    f,
-                    "Upturned wave crests",
-                    mat,
-                    points,
-                    [0.018, 0.061, 0.079, 0.067, 0.042, 0.019, 0.0015],
-                    roll=side * 0.72,
-                    camber=0.39,
-                )
         # Float a bowed strand over the main sweep. The fine return at the
         # bottom is swept past the last lock instead of turning back through it.
         for strand in (-1, 1):
@@ -140,9 +89,6 @@ def tied_hair(f):
                 if strand > 0:
                     fly[-4:, 0] += side * np.array([0.04, 0.12, 0.24, 0.32])
                     fly[-4:, 1] -= [0.054, 0.085, 0.11, 0.164]
-            if n in (1, 2):
-                # Keep the forward arc behind the hand supporting the umbrella.
-                fly[:, 2] -= 0.31 * np.sin(t * pi) * (1 - strand) * 0.5
             fly[-4:, 0] += side * strand * np.array([0.025, 0.035, 0.003, -0.069])
             fly[-4:, 1] -= np.array([0.02, 0.064, 0.135, 0.171]) * (0.87 + strand * 0.4)
             widths = np.interp(
@@ -619,6 +565,10 @@ def braids(f):
 def tresses(f):
     if f.num in TAIL_CURVES:
         tied_hair(f)
+    elif f.num == 2:
+        from build_figures_yoneyama import sea_glass_tails
+
+        sea_glass_tails(f)
     elif f.num == 17:
         from build_figures_hanami_hair import tied_lengths
 

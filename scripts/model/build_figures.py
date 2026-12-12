@@ -25,6 +25,7 @@ from build_figures_props import EDITIONS
 from build_figures_tailoring import cloak, uniform, waist_to_head
 from build_figures_twins import refine as refine_twins
 from build_figures_wings import refine as refine_wings
+from build_figures_yoneyama import aureole, shrine_costume
 
 TITLES = {
     1: "Racing Miku 2024",
@@ -91,6 +92,7 @@ def build(number, temporary, directory=None):
     EDITIONS[number](f)
     if number == 2:
         shrine(f)
+        shrine_costume(f)
     elif number == 9:
         lantern_garden(f)
     elif number in (11, 12):
@@ -109,6 +111,9 @@ def build(number, temporary, directory=None):
         bow_at_waist(f)
     if number != 16:
         pose(f)
+    if number == 2:
+        # Keep the circular metalwork rigid through the body proportion pass.
+        aureole(f)
     # Set one common origin without disturbing the named portrait geometry used by the close-up camera.
     all_parts = [p for group in f.model.groups.values() for p in group.values()]
     ymin = min(row[1] for p in all_parts for row in p.vertices)

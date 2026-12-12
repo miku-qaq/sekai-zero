@@ -702,88 +702,9 @@ def shiro(f):
 
 
 def elaina(f):
-    # The hatband, its upturned brim and the pendant are all in the rigid
-    # head frame. Shaping the pink underside separately avoids a paper edge.
-    for g in ("Milled felt brim", "Contrasting underbrim", "Rolled brim binding"):
-        for part in f.model.groups[g].values():
-            p = np.asarray(part.vertices)
-            x = p[:, 0].copy()
-            y = p[:, 1].copy()
-            z = p[:, 2].copy() + 0.035
-            a = np.clip((-x - 0.11) / 0.535, 0, 1)
-            p[:, 0] = 1.108 * x
-            p[:, 1] = y + 0.187 * a * a - 0.072 * z
-            p[:, 2] = z * 1.092 - 0.035
-            nx, ny, nz = p[:, 3:6].copy().T
-            p[:, 3:6] = unit(
-                np.stack(
-                    [
-                        (nx + 0.374 * a * ny / 0.535) / 1.108,
-                        ny,
-                        (nz + 0.072 * ny) / 1.092,
-                    ],
-                    axis=1,
-                )
-            )
-            part.vertices = p.tolist()
-    f.stroke(
-        "Creased crown",
-        "504255",
-        [
-            (0.277, 3.514, -0.071),
-            (0.346, 3.485, -0.039),
-            (0.397, 3.40, -0.021),
-            (0.421, 3.405, 0.031),
-            (0.44, 3.449, 0.048),
-        ],
-        [0.051, 0.047, 0.037, 0.018, 0.003],
-        n=14,
-        steps=5,
-    )
-    f.stroke(
-        "Woven hatband",
-        "ac7895",
-        [
-            (-0.257, 3.12, -0.012),
-            (-0.299, 3.186, -0.054),
-            (-0.327, 3.219, -0.11),
-            (-0.327, 3.205, -0.152),
-            (-0.28, 3.147, -0.127),
-            (-0.253, 3.116, -0.049),
-        ],
-        [0.018, 0.054, 0.052, 0.045, 0.032, 0.016],
-        0.012,
-        ref=(0.6, -0.5, 0.3),
-        n=12,
-    )
-    for i in range(4):
-        centre = (0.428, 3.428 - i * 0.026, 0.048)
-        f.loop(
-            "Woven hatband",
-            "d3a758",
-            centre,
-            (0.009, 0, 0) if i % 2 == 0 else (0, 0, 0.009),
-            (0, 0.017, 0),
-            0.003,
-            metal=0.58,
-            n=14,
-        )
-    f.stroke(
-        "Woven hatband",
-        "e1ae55",
-        [
-            (0.428, 3.342, 0.048),
-            (0.428, 3.285, 0.048),
-            (0.428, 3.259, 0.048),
-            (0.428, 3.248, 0.048),
-        ],
-        [0.005, 0.031, 0.024, 0.001],
-        n=12,
-        metal=0.5,
-    )
-    # Retain two independent posts and place both precisely beneath the broom.
-    # The previous left post was behind its point of support.
-    clear_groups(f, ("Broom display posts", "Broom handle", "Broom twigs"))
+    from build_figures_elaina import brush
+
+    # Both posts sit directly beneath the curved handle.
     rod = "Broom display posts"
     f.stroke(
         "Broom handle",
@@ -817,56 +738,7 @@ def elaina(f):
                 metal=0.48,
                 n=20,
             )
-    for j in range(31):
-        a = j * 2 * pi / 31
-        c = cos(a)
-        s = sin(a)
-        r = 0.13 + 0.017 * sin(3 * a)
-        y = 1.415
-        f.stroke(
-            "Broom twigs",
-            mix("5b4242", "b38760", 0.45 + 0.26 * sin(3 * j)),
-            [
-                (0.727, y, 0.025 * s - 0.148),
-                (0.961, y + 0.096 * c, -0.15 + 0.104 * s),
-                (1.053, y + r * c + 0.04, -0.149 + r * s),
-                (1.235, y + 0.139 * c + 0.087, -0.153 + 0.146 * s),
-                (
-                    1.357 + 0.064 * sin(3 * j),
-                    y + 0.169 * c + 0.127 + 0.04 * sin(7 * j),
-                    -0.172 + 0.166 * s,
-                ),
-            ],
-            [0.009, 0.022, 0.034, 0.025, 0.003],
-            n=8,
-            steps=4,
-        )
-    for j in range(3):
-        f.loop(
-            "Broom binding",
-            "cc8b98",
-            (0.732 + 0.019 * j, 1.43 - 0.004 * j, -0.132),
-            (0.011, 0.083, 0),
-            (0, 0, 0.083),
-            0.009,
-            n=24,
-        )
-    for s in (-1, 1):
-        f.stroke(
-            "Broom ribbon",
-            "ae6385",
-            [
-                (0.824, 1.39, -0.044),
-                (0.892, 1.317, -0.011),
-                (0.956 + s * 0.016, 1.279 + s * 0.039, -0.014),
-                (1.076 + s * 0.028, 1.248 + s * 0.071, -0.027),
-                (1.129 + s * 0.044, 1.283 + s * 0.073, -0.054),
-            ],
-            [0.016, 0.021, 0.022, 0.016, 0.001],
-            0.008,
-            ref=(0, 1, 0),
-            n=10,
-        )
+    brush(f)
     # Gilt lunar calendar inlaid into a broad blue enamel base, sized to the
     # existing contact surface and kept out of the hand and head pose fields.
     for r, w in ((0.942, 0.007), (0.896, 0.0038), (0.695, 0.004)):

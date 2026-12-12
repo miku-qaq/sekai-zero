@@ -367,114 +367,7 @@ def _roxy(f):
 
 
 def _shrine(f):
-    _drop(
-        f,
-        "Arched halo windows",
-        "Aureole tracery",
-        "Gilded pedestal volutes",
-        "Seafoam ribbon",
-        "Seafoam ribbon selvage",
-        "Scalloped silk hem",
-    )
-    # Solid, trumpet-ended fretwork on a deep backing ring. Scallops are true
-    # apertures with an uninterrupted rim, visible in profile and from behind.
-    p = np.array([0, 2.83, -0.42])
-    for k in range(22):
-        a = 2 * pi * k / 22
-        r = np.array([cos(a), sin(a), 0])
-        s = np.array([-sin(a), cos(a), 0])
-        bands = []
-        for radius, w in (
-            (0.436, 0.029),
-            (0.492, 0.036),
-            (0.503, 0.046),
-            (0.65, 0.046),
-            (0.722, 0.048),
-            (0.75, 0.055),
-            (0.768, 0.066),
-            (0.785, 0.108),
-            (0.803, 0.116),
-            (0.815, 0.117),
-        ):
-            v = p + radius * r
-            bands.append(
-                [
-                    v + du * w * s + [0, 0, dz]
-                    for du, dz in (
-                        (-1, -0.012),
-                        (-0.92, -0.022),
-                        (0.92, -0.022),
-                        (1, -0.012),
-                        (1, 0.012),
-                        (0.92, 0.022),
-                        (-0.92, 0.022),
-                        (-1, 0.012),
-                    )
-                ]
-            )
-        f.surface("Aureole tracery", f.material("dbc58b", 0.49), bands)
-        _trim(
-            f,
-            "Aureole tracery",
-            [p + t * r + [0, 0, 0.022] for t in (0.51, 0.59, 0.72)],
-            "f5e3b2",
-            0.005,
-        )
     for side in (-1, 1):
-        # Shoulder frills taper in from the white silk, wrapping the upper bust.
-        _ribbon(
-            f,
-            "Draped shoulder flounces",
-            [
-                (0, 2.189, 0.193),
-                (side * 0.116, 2.192, 0.182),
-                (side * 0.208, 2.18, 0.162),
-                (side * 0.292, 2.22, 0.086),
-                (side * 0.381, 2.186, 0.03),
-            ],
-            [0.028, 0.047, 0.055, 0.051, 0.022],
-            "f7efea",
-            "e8d9be",
-            0.05,
-            -side * 0.72,
-        )
-        if side == 1:
-            for j in range(4):
-                _ribbon(
-                    f,
-                    "Bias-cut silk folds",
-                    [
-                        (-0.181, 1.84 - 0.078 * j, 0.103),
-                        (-0.117, 1.807 - 0.078 * j, 0.143),
-                        (-0.05, 1.735 - 0.067 * j, 0.17),
-                        (0.141, 1.633 - 0.067 * j, 0.177),
-                        (0.259, 1.529 - 0.068 * j, 0.079),
-                    ],
-                    [0.004, 0.019, 0.027, 0.021, 0.006],
-                    "f8f2ed",
-                    "ede3da",
-                    0.21,
-                    0.41,
-                )
-        for j in range(2):
-            _ribbon(
-                f,
-                "Wind lifted shrine sleeves",
-                [
-                    (side * 0.319, 2.203, 0.032),
-                    (side * 0.414, 1.921, 0.05),
-                    (side * 0.53, 1.55, -0.033),
-                    (side * (0.651 + j * 0.072), 1.22, 0.006),
-                    (side * (0.79 + j * 0.077), 0.91, 0.132),
-                    (side * (0.598 + j * 0.11), 0.721, 0.236),
-                    (side * 0.517, 0.568, 0.19),
-                ],
-                [0.059, 0.071, 0.102, 0.112, 0.081, 0.067, 0.005],
-                "f8faf8",
-                "d2e1dc",
-                j * 0.65,
-                side * 3.7,
-            )
         for j in range(2):
             path = []
             for t in np.linspace(0, 1, 31):
@@ -516,6 +409,7 @@ def _shrine(f):
         )
     # A crest folds around the foremost shoe instead of allowing its toe to
     # project through the blue water of the sculpted base.
+    glint = hair_finish(f, "f5fcf5", "9be9e5", root="039bc8")
     for j in range(3):
         path = [
             (-0.316, 0.185, 0.051),
@@ -526,16 +420,70 @@ def _shrine(f):
             (0.328, 0.387 + 0.082 * j, 0.233),
             (0.386, 0.541 + 0.061 * j, 0.144),
         ]
-        f.stroke(
+        ribbon(
+            f,
             "Foaming crest",
-            "2eafbd",
+            glint,
             path,
-            [0.042, 0.059, 0.07, 0.065, 0.048, 0.035, 0.001],
-            0.036,
-            n=10,
-            steps=4,
-            tip="e7f7ed",
+            [0.026, 0.057, 0.078, 0.084, 0.068, 0.041, 0.001],
+            roll=-0.41 + 0.28 * j,
+            camber=0.32,
         )
+    for side in (-1, 1):
+        # Smaller lobes peel back towards the feet with a fine raised lip.
+        for j in (0, 1):
+            path = np.array(
+                [
+                    (0.062, 0.142, -0.161),
+                    (0.246, 0.294, -0.283),
+                    (0.457, 0.478, -0.287),
+                    (0.505, 0.741, -0.231),
+                    (0.419, 0.883, -0.176),
+                    (0.311, 0.937, -0.124),
+                    (0.265, 0.922, -0.081),
+                ]
+            )
+            path[:, 0] *= side
+            path[:, 1] += j * np.linspace(0, 0.247, len(path))
+            path[:, 2] -= 0.087 * j
+            ribbon(
+                f,
+                "Foaming crest",
+                glint,
+                path,
+                [0.033, 0.09, 0.112, 0.083, 0.048, 0.03, 0.001],
+                roll=side * 0.67,
+                camber=0.49,
+            )
+            for i in (3, 4, 5):
+                p = path[i]
+                outward = path[i] - path[i - 1]
+                leaf = np.stack(
+                    [
+                        p - 0.024 * outward,
+                        p + outward * 0.35 + [side * 0.054, 0.015, 0.01],
+                        p + outward * 0.5 + [side * 0.068, 0.047, 0.057],
+                        p + outward * 0.72 + [side * 0.037, 0.084, 0.092],
+                    ]
+                )
+                ribbon(
+                    f,
+                    "Foaming crest",
+                    glint,
+                    leaf,
+                    [0.013, 0.04, 0.019, 0.001],
+                    roll=side * 0.9,
+                    steps=3,
+                )
+                f.orb(
+                    "Spray",
+                    "e6fafa",
+                    leaf[2],
+                    [0.022, 0.029, 0.021],
+                    n=10,
+                    rows=7,
+                    metal=0.12,
+                )
     for j in range(5):
         a0 = 2 * pi * j / 5
         ts = np.linspace(0, 1, 10)

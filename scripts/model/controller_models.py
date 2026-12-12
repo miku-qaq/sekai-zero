@@ -1,22 +1,22 @@
 """Build four separately sculpted controllers. Authoring uses NumPy, Shapely, SciPy and scikit-image."""
 
 import math
-from pathlib import Path
 from dataclasses import dataclass
+from itertools import pairwise
+from pathlib import Path
 
+import controller_yae as yae
+import nintendo_housings as nintendo
 import numpy as np
+from controller_shoulders import ShoulderSet
+from gltf_mesh import Model, decal, lathe, plate, xy, xz_top
+from power_cooler import graphic, hose, panel, rounded, screw
 from scipy.ndimage import map_coordinates
 from shapely import contains_xy, distance, points, union_all
 from shapely.affinity import rotate, scale
-from shapely.geometry import Point, Polygon, box as rect
+from shapely.geometry import Point, Polygon
+from shapely.geometry import box as rect
 from skimage.measure import marching_cubes
-
-import nintendo_housings as nintendo
-import controller_yae as yae
-from controller_shoulders import ShoulderSet
-from gltf_mesh import Model, decal, lathe, plate, xy, xz_top
-from power_cooler import hose, rounded, screw, panel, graphic
-
 
 ART = Path(__file__).with_name("controller_art")
 OUT = Path(__file__).resolve().parents[2] / "public/models"
@@ -167,7 +167,7 @@ VARIANTS = [
         "ns2",
         "3c3e42",
         "25272b",
-        "36383d",
+        "515459",
         (-39.5, 20.2),
         (17.8, -1.5),
         (-21.1, -0.4),
@@ -372,6 +372,19 @@ class Controller:
         xa = np.arange(-84, 84.1, 1.04)
         ya = np.r_[np.arange(-58, 21, 2.05), np.arange(21, 60, 0.66)]
         za = np.arange(-32, 25, 0.96)
+        if self.two:
+            # Keep the connector wall and both shoulder cuts smooth without
+            # increasing the tessellation of the broad palm surfaces.
+            xa = np.r_[
+                np.arange(-84, -9, 1.04),
+                np.arange(-9, 9, 0.50),
+                np.arange(9, 84.1, 1.04),
+            ]
+            ya = np.r_[
+                np.arange(-58, 21, 2.05),
+                np.arange(21, 35, 0.66),
+                np.arange(35, 60, 0.48),
+            ]
         xx, yy = np.meshgrid(xa, ya, indexing="ij")
         dist = distance(points(xx, yy), self.outline.boundary)
         dist = np.where(contains_xy(self.outline, xx, yy), dist, -dist)
@@ -403,7 +416,7 @@ class Controller:
             + field * rounding
             + 0.92 * rounding * (1 - rounding)
         )
-        if self.xbox:
+        if self.xbox or self.two:
             # Cut the USB-C receiver before extracting the upper housing. Width,
             # depth and the rounded ends leave room for its independent metal sleeve.
             half_straight = np.maximum(np.abs(xx[:, :, None]) - 3.05, 0)
@@ -422,14 +435,17 @@ class Controller:
                 for coords, axis in zip(v.T, (xa, ya, za))
             ]
         )
-        if self.xbox:
+        if self.xbox or self.two:
             # The sharp socket cut must not pull the surrounding flat housing
             # normals into a faceted halo. Recover the uncut wall gradient
             # beyond the sleeve, where the upper roll has a vertical tangent.
             x, y, z = pos.T
             radius = np.hypot(np.maximum(np.abs(x) - 3.05, 0), z + 1)
             outer = (
-                (y > 47.6) & (np.abs(x) < 8) & (np.abs(z + 1) < 4.5) & (radius > 2.2)
+                (y > (47.85 if self.two else 47.6))
+                & (np.abs(x) < 8)
+                & (np.abs(z + 1) < 4.5)
+                & (radius > 2.2)
             )
             gradients = np.gradient(-dist, xa, ya)
             wall = np.column_stack(
@@ -442,8 +458,10 @@ class Controller:
         if self.two:
             threshold = 41.3 - 0.22 * np.maximum(np.abs(pos[:, 0]) - 20, 0)
             threshold += np.clip((pos[:, 2] - 7) * 0.80, 0, 6.8)
+            # Roll the silver shoulder trim around the back of the key wells.
+            rear_trim = 11.8 + np.clip((np.abs(pos[:, 0]) - 20) * 0.7, 0, 11.2)
             rules.append(
-                ("Trigger", np.minimum(pos[:, 1] - threshold, pos[:, 2] + 11.8))
+                ("Trigger", np.minimum(pos[:, 1] - threshold, pos[:, 2] + rear_trim))
             )
         if self.fly:
             rules.append(("Yae Miko transfer", norm[:, 2] - 0.55))
@@ -513,6 +531,9 @@ class Controller:
 
         for ids in faces:
             paint(values[ids])
+        if self.two:
+            # The parting line follows the rounded horn directly on this casting.
+            return
         # Injection mould join around both horns and the shoulder bridge.
         a = list(self.outline.exterior.coords)[:-1]
         z = 1.4 if self.nin else 0.35
@@ -568,6 +589,8 @@ class Controller:
             )
 
     def stick(self, center):
+        if self.two:
+            return nintendo.switch2_stick(self, center, thumb_cap)
         x, y = center
         z = self.front(x, y)
         n = "Offset analogue sticks"
@@ -660,7 +683,7 @@ class Controller:
             return
         # The Nintendo bowls have broad rounded rims. Flydigi's replaceable
         # cap has a taller lip and a deeper, narrower central dish.
-        well = 9.38 if self.fly else 9.92 if self.two else 10.08
+        well = 9.38 if self.fly else 10.08
         profile = [
             (0, 7.1),
             (r - 1.85, 7.1),
@@ -679,7 +702,7 @@ class Controller:
             (0, well),
         ]
         thumb_cap(self.m.groups[n]["Elastomer"], x, y, z, profile)
-        ribs = 64 if self.two else 48 if self.nin else 58
+        ribs = 48 if self.nin else 58
         for i in range(ribs):
             path = []
             for j, (radius, height) in enumerate(profile[4:9]):
@@ -691,7 +714,7 @@ class Controller:
                         z + height,
                     )
                 )
-            hose(self.m, n, "Elastomer", path, 0.085 if self.two else 0.115, 4)
+            hose(self.m, n, "Elastomer", path, 0.115, 4)
 
     def round_key(
         self, node, x, y, r, legend=None, ink="Pad ink", h=2.2, style="ABS button"
@@ -742,7 +765,9 @@ class Controller:
             slope=(gx, gy),
             segments=48,
         )
-        if legend:
+        if self.two and legend in ("X", "A", "B", "Y"):
+            nintendo.switch2_letter(self, node, x, y, z + h + 0.923, legend, seated)
+        elif legend:
             self.lens(
                 node, ink, x, y, z + h + 0.948, r * 1.67, r * 1.67, legend, axes=seated
             )
@@ -773,8 +798,8 @@ class Controller:
             return z + 1.97 + 0.245 * (max(abs(a) - arm, 0) + max(abs(b) - arm, 0))
 
         mesh = group["Graphite directional dish"]
-        for left, right in zip(spans, spans[1:]):
-            for low, high in zip(spans, spans[1:]):
+        for left, right in pairwise(spans):
+            for low, high in pairwise(spans):
                 face = disk.intersection(rect(left, low, right, high))
                 plate(
                     mesh, face, 0, 0, axes=lambda a, b, _: (x + a, y + b, level(a, b))
@@ -783,7 +808,7 @@ class Controller:
         # Shapely's buffered circle runs clockwise. Reverse to face outwards.
         if not disk.exterior.is_ccw:
             outline.reverse()
-        for (ax, ay), (bx, by) in zip(outline, outline[1:]):
+        for (ax, ay), (bx, by) in pairwise(outline):
             top_a, top_b = level(ax, ay), level(bx, by)
             mesh.quad(
                 (x + ax * 0.986, y + ay * 0.986, z + 1.22),
@@ -837,10 +862,11 @@ class Controller:
                 rounded(x - length, y - arm, x + length, y + arm, 0.56),
             ]
         )
-        if self.nin:
+        if self.two:
+            nintendo.switch2_pad(self, cross, x, y)
+        elif self.nin:
             self.surface(name, "Seam", cross.buffer(0.73), 0.0, 1.18)
             self.surface(name, "ABS button", cross, 1.12, 3.65)
-            mesh = self.m.groups[name]["Rim"]
             for j in range(4):
                 triangle = rotate(
                     Polygon([(x - 1, y + 7.5), (x + 1, y + 7.5), (x, y + 9.1)]),
@@ -877,7 +903,9 @@ class Controller:
                 5.05,
                 "⎙",
             )
-        if self.nin:
+        if self.two:
+            nintendo.switch2_system_keys(self)
+        elif self.nin:
             node = "System and capture keys"
             for a, key in [(-18, "−"), (18, "+")]:
                 self.round_key(
@@ -886,13 +914,11 @@ class Controller:
                     30.6,
                     3.45,
                     key,
-                    "Black ink" if self.two else "Pad ink",
+                    "Pad ink",
                     1.6,
                 )
             self.round_key(node, 8.9, 19.3, 3.45, "⌂", "Black ink", 1.5)
-            for x, y, key in [(-9.1, 19.3, "○")] + (
-                [(0, -11.4, "C")] if self.two else []
-            ):
+            for x, y, key in [(-9.1, 19.3, "○")]:
                 self.surface(
                     node,
                     "Seam",
@@ -920,7 +946,7 @@ class Controller:
         # USB-C receptacle and pairing switch worked into the upper edge.
         socket = "Upper edge controls and receptacle"
         yp = 50.8 if self.fly else 47.8
-        if self.xbox:
+        if self.xbox or self.two:
             opening = rounded(-4.26, -0.51, 4.26, 2.51, 1.48)
             sleeve = opening.buffer(0.27)
             panel(self.m, socket, "Recess", sleeve, 40.75, 41.28, xz_top)
@@ -933,11 +959,15 @@ class Controller:
                 yp + 0.50,
                 xz_top,
             )
-            flange = rounded(-5.43, -1.27, 5.43, 3.27, 2.17)
+            flange = (
+                rounded(-5.87, -1.86, 5.87, 3.86, 2.81)
+                if self.two
+                else rounded(-5.43, -1.27, 5.43, 3.27, 2.17)
+            )
             panel(
                 self.m,
                 socket,
-                "Lower casting",
+                "Trigger" if self.two else "Lower casting",
                 flange.difference(sleeve),
                 yp - 0.27,
                 yp + 0.46,
@@ -950,6 +980,8 @@ class Controller:
                 for v in [0.625, 1.368]:
                     contact = rect(u - 0.10, v - 0.012, u + 0.10, v + 0.012)
                     panel(self.m, socket, "Contact", contact, 43.6, 46.15, xz_top)
+            if self.two:
+                return nintendo.switch2_top(self, socket)
         else:
             for w, h, d0, d1, c in [
                 (9.2, 4.4, yp - 0.9, yp + 0.55, "Rim"),
@@ -974,17 +1006,6 @@ class Controller:
             yp + 0.7,
             xz_top,
         )
-        if self.two:
-            for i in range(4):
-                panel(
-                    self.m,
-                    socket,
-                    "Rim",
-                    rounded(-20 + i * 2.3, 0.1, -19 + i * 2.3, 1.25, 0.25),
-                    yp - 0.3,
-                    yp + 0.67,
-                    xz_top,
-                )
 
     def underside(self):
         n = "Rear service and grip details"

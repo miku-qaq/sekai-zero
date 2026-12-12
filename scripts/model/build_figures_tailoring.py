@@ -529,7 +529,11 @@ def seated_witch_skirt(f):
         )
         # The hem rolls over the kneecaps before dropping toward the shins.
         z += (0.153 - 0.063 * across + 0.078 * ridge) * front * t**1.4
-        y += front * (0.021 * t**3 - 0.143 * t**13)
+        # Leave room for the displaced shin under the windward scallops.
+        ease = np.exp(-(((a - 0.65) / 0.39) ** 2)) * t**3
+        x += 0.046 * ease
+        z += 0.076 * ease
+        y += front * (0.021 * t**3 - 0.190 * t**13)
         rows.append(np.stack((x, y, z), axis=-1))
     outer = np.asarray(rows)
     velvet = f.model.material("Mulberry wool", "41384e", 0.06, 0.50, double=True)
