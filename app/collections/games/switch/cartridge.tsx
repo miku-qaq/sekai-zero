@@ -24,7 +24,7 @@ export function GameCard({ card }: { card: Cartridge }) {
       data-generation={card.generation}
       aria-hidden="true"
     >
-      <span className={styles.depth} />
+      <span className={styles.depth} data-spine />
       <span className={styles.face}>
         <span className={styles.label}>
           <span className={styles.brand}>

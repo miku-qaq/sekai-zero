@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
 } from "react";
 import { cartridges, cartridgeCounts, type Cartridge } from "@/content/cartridges";
 import { sitePath } from "@/lib/site-path";
@@ -288,7 +287,6 @@ export function Vault() {
           ref={stage}
           data-layout={view}
           data-draw={spinning ? "spinning" : winner ? "won" : "idle"}
-          style={{ "--cover": `url("${sitePath(current.image)}")` } as CSSProperties}
         >
           <div
             className={styles.scene}
@@ -299,6 +297,7 @@ export function Vault() {
             <div
               className={styles.glow}
               key={"glow:" + current.id}
+              style={{ backgroundImage: `url("${sitePath(current.image)}")` }}
               aria-hidden="true"
             />
             {winner && <span className={styles.prize}>本次抽中</span>}

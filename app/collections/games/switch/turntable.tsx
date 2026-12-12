@@ -6,6 +6,7 @@ import {
   useEffectEvent,
   useLayoutEffect,
   useRef,
+  useState,
   type CSSProperties,
   type PointerEvent,
 } from "react";
@@ -62,6 +63,7 @@ export function Turntable({
   inspect,
 }: Props) {
   const stage = useRef<HTMLDivElement>(null);
+  const spines = useRef<HTMLElement[]>([]);
   const trail = useRef<HTMLDivElement>(null);
   const hub = useRef<HTMLSpanElement>(null);
   const lastSpark = useRef({ x: 0, y: 0, time: -Infinity, next: 0 });
@@ -70,6 +72,13 @@ export function Turntable({
   const inFlight = useRef(false);
   const frame = useRef(0);
   const previousView = useRef(view);
+  const glide = useRef<{ target: number; speed: number } | null>(null);
+  const spread = useRef(0);
+  // The parent remounts the rack when the result set changes. Keep its SSR
+  // poses stable so a selection doesn't restyle every card and descendant.
+  const [initial] = useState(() =>
+    cards.map((_, i) => initialStyle(view, i - index, cards.length)),
+  );
   const drag = useRef<{
     id: number;
     timer?: number;
@@ -77,6 +86,9 @@ export function Turntable({
     x: number;
     y: number;
     start: number;
+    step: number;
+    interrupted: boolean;
+    spread: number;
     axis?: "x" | "y" | "diagonal";
     distance: number;
     lastTime: number;
@@ -91,22 +103,20 @@ export function Turntable({
     const rack = stage.current;
     if (!rack) return;
     position.current = next;
+    spread.current = open;
     if (hub.current) {
-      const show = open > 0.87;
+      const show = open > 0.87 && (view === "星轨" || !compact.current);
       if (hub.current.hidden === show) hub.current.hidden = !show;
     }
     const slots = rack.children;
     for (let i = 0; i < count; i++) {
       const slot = slots[i] as HTMLButtonElement;
       const style = slot.style;
-      const d = offsetFromCenter(i - next, count);
-      const offstage =
-        view !== "星轨" && !(view === "转盘" && open > 0) && Math.abs(d) > 3;
-      const p = offstage ? null : pose(view, d, count, compact.current, open);
+      const p = pose(view, i - next, count, compact.current, open, next);
       // Preserve compositor layers while cards leave and re-enter the frame.
       // Restore visibility for keyboard navigation as soon as the draw ends.
       if (spinning && style.visibility !== "visible") style.visibility = "visible";
-      if (!p?.opacity) {
+      if (!p.opacity) {
         if (spinning) {
           if (style.opacity !== "0") style.opacity = "0";
         } else if (style.visibility !== "hidden") style.visibility = "hidden";
@@ -114,11 +124,14 @@ export function Turntable({
       }
       if (style.visibility !== "visible") style.visibility = "visible";
       style.transform = p.transform;
+      const spine = spines.current[i].style;
+      if (p.shell || spine.transform) spine.transform = p.shell;
       const opacity = String(Math.round(p.opacity * 100) / 100);
       if (style.opacity !== opacity) style.opacity = opacity;
       const z = String(p.zIndex);
       if (style.zIndex !== z) style.zIndex = z;
-      if (spinning) continue;
+      if (spinning || p.shell) continue;
+      const d = offsetFromCenter(i - next, count);
       const facing = d < -0.55 ? "left" : d > 0.55 ? "right" : "centre";
       if (slot.dataset.side !== facing) slot.dataset.side = facing;
     }
@@ -127,18 +140,40 @@ export function Turntable({
   function settle(target: number) {
     cancelAnimationFrame(frame.current);
     const initial = position.current;
-    const delta = offsetFromCenter(target - initial, count);
-    if (Math.abs(delta) < 0.001 || reducedMotion()) {
+    const coast = glide.current;
+    glide.current = null;
+    const delta = coast
+      ? coast.target - initial
+      : offsetFromCenter(target - initial, count);
+    const startSpread = spread.current;
+    if ((Math.abs(delta) < 0.001 && !startSpread) || reducedMotion()) {
       paint(target);
       return;
     }
+    // Match the release speed with a cubic ease-out and preserve direction
+    // across wrap-around, even for a flick longer than half the filtered rack.
+    const duration =
+      coast && coast.speed * delta > 0
+        ? Math.max(190, Math.min(730, (3 * delta) / coast.speed))
+        : Math.min(820, 245 + 100 * Math.abs(delta));
     const start = performance.now();
     const tick = (now: number) => {
-      const t = Math.min(1, Math.max(0, now - start) / 365);
+      const t = Math.min(1, Math.max(0, now - start) / duration);
       if (t < 1) {
-        paint(initial + delta * (1 - (1 - t) ** 3));
+        const progress = coast ? 1 - (1 - t) ** 3 : t * t * (3 - 2 * t);
+        const remaining = Math.min(1, ((1 - t) * duration) / 300);
+        let open = startSpread * remaining ** 2 * (3 - 2 * remaining);
+        if (view === "阵列" && !coast && Math.abs(delta) > 1) {
+          // Lower the print before travelling to a distant slot. Only the
+          // destination should rise above the rail.
+          open = Math.max(open, Math.min(1, progress * 6, (1 - progress) * 5));
+        }
+        paint(initial + delta * progress, open);
         frame.current = requestAnimationFrame(tick);
-      } else paint(target);
+      } else {
+        frame.current = 0;
+        paint(target);
+      }
     };
     frame.current = requestAnimationFrame(tick);
   }
@@ -191,7 +226,8 @@ export function Turntable({
         const before = pose(from, i - index, count, compact.current);
         if (!(slot instanceof HTMLElement) || slot.style.visibility === "hidden")
           continue;
-        slot.animate([{ transform: before.transform, opacity: before.opacity }, {}], {
+        const transform = before.opacity ? before.transform : slot.style.transform;
+        slot.animate([{ transform, opacity: before.opacity }, {}], {
           id: "arrange-cards",
           duration: 420,
           easing: "cubic-bezier(.2,.8,.18,1)",
@@ -199,6 +235,12 @@ export function Turntable({
       }
     } else settle(index);
   });
+
+  useLayoutEffect(() => {
+    spines.current = Array.from(stage.current!.children, (slot) =>
+      slot.querySelector<HTMLElement>("[data-spine]")!,
+    );
+  }, []);
 
   useLayoutEffect(() => {
     play();
@@ -308,20 +350,29 @@ export function Turntable({
 
   function down(event: PointerEvent<HTMLDivElement>) {
     if (spinning || !event.isPrimary || event.button !== 0) return;
-    sparkle(event);
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    if (event.pointerType === "mouse") sparkle(event);
     suppressClick.current = false;
+    const rack = event.currentTarget;
+    const width = rack.clientWidth;
+    let step = Math.min(176, width * (view === "画廊" ? 0.44 : 0.3));
+    if (view === "阵列") step = Math.min(164, width * 0.206);
+    if (view === "转盘" && compact.current) step = rack.clientHeight * 0.315;
     drag.current = {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       start: position.current,
+      step,
+      interrupted: Math.abs(offsetFromCenter(position.current - index, count)) > 0.12,
+      spread: spread.current,
       distance: 0,
       lastTime: event.timeStamp,
       speed: 0,
     };
     const slot = (event.target as Element).closest("button");
     if (!slot) return;
-    const rack = event.currentTarget;
     const state = drag.current;
     state.timer = window.setTimeout(() => {
       if (drag.current !== state || state.axis || !slot.isConnected) return;
@@ -332,8 +383,8 @@ export function Turntable({
     }, 360);
   }
   function move(event: PointerEvent<HTMLDivElement>) {
-    sparkle(event);
     const state = drag.current;
+    if (!state && event.pointerType === "mouse") sparkle(event);
     if (!state || state.id !== event.pointerId) return;
     const dx = state.x - event.clientX;
     const dy = state.y - event.clientY;
@@ -344,14 +395,12 @@ export function Turntable({
     if (!state.axis) {
       if (Math.hypot(dx, dy) < 6) return;
       window.clearTimeout(state.timer);
-      cancelAnimationFrame(frame.current);
       state.axis =
         view === "阵列"
           ? "diagonal"
           : view === "画廊" || Math.abs(dx) > Math.abs(dy)
             ? "x"
             : "y";
-      state.start = position.current;
       event.currentTarget.dataset.dragging = "true";
       suppressClick.current = true;
       for (const effect of event.currentTarget.getAnimations({ subtree: true })) {
@@ -360,23 +409,25 @@ export function Turntable({
       event.currentTarget.setPointerCapture(event.pointerId);
     }
     if (count === 1) return;
-    const step = Math.min(
-      176,
-      event.currentTarget.clientWidth * (view === "画廊" ? 0.44 : 0.3),
-    );
     const travel =
       state.axis === "diagonal"
         ? (dx - dy) * Math.SQRT1_2
         : state.axis === "x"
           ? dx
           : dy;
-    const distance = travel / step;
-    const elapsed = Math.max(10, event.timeStamp - state.lastTime);
-    state.speed = 0.5 * state.speed + (0.5 * (distance - state.distance)) / elapsed;
+    const distance = travel / state.step;
+    const elapsed = Math.max(4, event.timeStamp - state.lastTime);
+    const speed = (distance - state.distance) / elapsed;
+    state.speed += (speed - state.speed) * (1 - Math.exp(-elapsed / 36));
     state.lastTime = event.timeStamp;
     state.distance = distance;
-    cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(() => paint(state.start + state.distance));
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      const open =
+        view === "阵列" ? Math.min(1, state.spread + Math.abs(state.distance) * 2) : 0;
+      paint(state.start + state.distance, open);
+    });
   }
   function release(event: PointerEvent<HTMLDivElement>) {
     const state = drag.current;
@@ -386,15 +437,25 @@ export function Turntable({
     delete event.currentTarget.dataset.dragging;
     if (state.held) {
       liftCard(state.held, false);
+      settle(index);
       return;
     }
-    if (!state.axis) return;
-    const momentum =
-      event.timeStamp - state.lastTime > 90
-        ? 0
-        : Math.max(-0.42, Math.min(0.42, state.speed * 55));
-    const target = state.start + state.distance + momentum;
-    const next = event.type !== "pointerup" ? index : wrap(Math.round(target), count);
+    if (
+      event.type !== "pointerup" ||
+      (!state.axis && !state.interrupted) ||
+      count === 1
+    ) {
+      settle(index);
+      return;
+    }
+    suppressClick.current = true;
+    cancelAnimationFrame(frame.current);
+    const idle = Math.max(0, event.timeStamp - state.lastTime - 20);
+    const speed = reducedMotion() ? 0 : state.speed * Math.max(0, 1 - idle / 65);
+    const momentum = Math.max(-3.6, Math.min(3.6, speed * 165));
+    const target = Math.round(state.start + state.distance + momentum);
+    const next = wrap(target, count);
+    glide.current = { target, speed };
     if (next === index) settle(index);
     else select(cards[next]);
   }
@@ -458,7 +519,7 @@ export function Turntable({
             data-title={card.title}
             onPointerMove={lightCard}
             onPointerDown={lightCard}
-            style={initialStyle(view, i - index, count)}
+            style={initial[i]}
             aria-label={i === index ? "检视" + card.title : "选中" + card.title}
             tabIndex={i === index ? 0 : -1}
             aria-current={i === index ? "true" : undefined}
