@@ -11,7 +11,9 @@ import {
 import { cartridges, cartridgeCounts, type Cartridge } from "@/content/cartridges";
 import { sitePath } from "@/lib/site-path";
 import { GameCard } from "./cartridge";
-import { Turntable, wrap } from "./turntable";
+import { Turntable } from "./turntable";
+import { wrap } from "./track";
+import { createCartridgeDraw, type DrawResult } from "@/lib/cartridge-draw";
 import { lightCard } from "./card-light";
 import { Inspection } from "./inspection";
 import { CartridgeDraw } from "./cartridge-draw";
@@ -77,7 +79,10 @@ export function Vault() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [inspecting, setInspecting] = useState(false);
   const [touring, setTouring] = useState(false);
-  const [drawn, setDrawn] = useState<string | null>(null);
+  const [reserve] = useState(createCartridgeDraw);
+  const pending = useRef<ReturnType<typeof reserve> | null>(null);
+  const [drawn, setDrawn] = useState<DrawResult | "spinning" | null>(null);
+  const spinning = drawn === "spinning";
   const stage = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const selection = params.get("card") || defaultId;
@@ -89,19 +94,50 @@ export function Vault() {
     visible.findIndex((card) => card.id === selection),
   );
   const current = visible[index];
+  const winner =
+    drawn && drawn !== "spinning" && drawn.card.id === current?.id ? drawn : null;
   function select(card: Cartridge) {
     setDrawn(null);
     updateSelection({ card: card.id });
   }
-  function takeCard(card: Cartridge) {
-    // List mode has no spotlight. Show the chosen game in the orbital display.
-    setDrawn(card.id);
-    updateSelection({
-      draw: "",
-      card: card.id,
-      ...(view === "列表" ? { view: viewKeys.星轨 } : {}),
-    });
+  function startDraw() {
+    if (!visible.length) return;
+    pending.current = null;
+    setTouring(false);
+    if (view === "列表" || params.has("draw")) {
+      updateSelection({
+        draw: "",
+        ...(view === "列表" ? { view: viewKeys.星轨 } : {}),
+      });
+    }
+    setDrawn("spinning");
   }
+  function choice() {
+    pending.current ??= reserve(visible);
+    return pending.current;
+  }
+  function finishDraw() {
+    if (!spinning || !current) return;
+    const result = choice().commit();
+    setDrawn(result);
+    updateSelection({ card: result.card.id });
+  }
+  const startFromLink = useEffectEvent(startDraw);
+  const drawLink = params.get("draw") === "1";
+  useEffect(() => {
+    if (!drawLink) return;
+    const next = requestAnimationFrame(() => startFromLink());
+    return () => cancelAnimationFrame(next);
+  }, [drawLink]);
+  useEffect(() => {
+    if (!drawn) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key === "Escape") setDrawn(null);
+    }
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [drawn]);
+
   function step(amount: number) {
     select(visible[wrap(index + amount, visible.length)]);
   }
@@ -139,16 +175,9 @@ export function Vault() {
           <b>{cartridges.length}</b> 枚
         </p>
         <CartridgeDraw
-          cards={visible}
-          scope={
-            query.trim() ? "搜索结果" : generation ? generations[generation] : "全收藏"
-          }
-          open={params.get("draw") === "1"}
-          setOpen={(open) => {
-            setTouring(false);
-            updateSelection({ draw: open ? "1" : "" });
-          }}
-          take={takeCard}
+          spinning={spinning}
+          disabled={!visible.length}
+          onClick={spinning ? finishDraw : startDraw}
         />
       </header>
       <div className={styles.tools} onPointerDown={() => setTouring(false)}>
@@ -189,7 +218,11 @@ export function Vault() {
           ))}
         </div>
         <div className={styles.utilities}>
-          {current && <Keepsake card={current} />}
+          {current && (
+            <div inert={spinning} className={styles.poster}>
+              <Keepsake card={current} />
+            </div>
+          )}
           <button
             className={styles.find}
             type="button"
@@ -200,6 +233,7 @@ export function Vault() {
                 closeSearch();
                 return;
               }
+              setDrawn(null);
               setSearchOpen(true);
               requestAnimationFrame(() => search.current?.focus());
             }}
@@ -253,6 +287,7 @@ export function Vault() {
           aria-label={view + "展台"}
           ref={stage}
           data-layout={view}
+          data-draw={spinning ? "spinning" : winner ? "won" : "idle"}
           style={{ "--cover": `url("${sitePath(current.image)}")` } as CSSProperties}
         >
           <div
@@ -266,6 +301,7 @@ export function Vault() {
               key={"glow:" + current.id}
               aria-hidden="true"
             />
+            {winner && <span className={styles.prize}>本次抽中</span>}
             <span className={styles.edition} data-shell={current.generation}>
               {current.generation === 1 ? "一代黑卡" : "二代红卡"}
             </span>
@@ -278,7 +314,10 @@ export function Vault() {
               view={view}
               cards={visible}
               index={index}
-              drawn={drawn === current.id}
+              drawn={!!winner}
+              spinning={spinning}
+              choose={() => visible.indexOf(choice().card)}
+              finish={finishDraw}
               select={(card) => {
                 setTouring(false);
                 select(card);
@@ -288,7 +327,12 @@ export function Vault() {
           </div>
           <div className={styles.dock}>
             {view !== "星轨" && visible.length > 1 && (
-              <div className={styles.dial} role="group" aria-label="快速选卡">
+              <div
+                className={styles.dial}
+                inert={spinning}
+                role="group"
+                aria-label="快速选卡"
+              >
                 {visible.map((card, i) => (
                   <button
                     type="button"
@@ -312,24 +356,50 @@ export function Vault() {
                 type="button"
                 className={styles.prev}
                 aria-label="上一张卡带"
-                disabled={visible.length === 1}
+                disabled={spinning || visible.length === 1}
                 onClick={() => {
                   setTouring(false);
                   step(-1);
                 }}
               />
               <div className={styles.title} aria-live="polite" aria-atomic="true">
-                <h2 key={current.id}>{current.title}</h2>
-                <p>
-                  {current.region && <span>{current.region}</span>}
-                  <code>{current.code}</code>
-                </p>
+                {spinning ? (
+                  <>
+                    <h2>今天玩什么？</h2>
+                    <p className={styles.rolling} aria-label="正在抽卡">
+                      <i />
+                      <i />
+                      <i />
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h2 key={current.id}>
+                      {winner && <span className={styles.audible}>抽中</span>}
+                      {current.title}
+                    </h2>
+                    <p>
+                      {winner ? (
+                        winner.remaining ? (
+                          "本轮还剩 " + winner.remaining + " 枚"
+                        ) : (
+                          "本轮已抽完"
+                        )
+                      ) : (
+                        <>
+                          {current.region && <span>{current.region}</span>}
+                          <code>{current.code}</code>
+                        </>
+                      )}
+                    </p>
+                  </>
+                )}
               </div>
               <button
                 type="button"
                 className={styles.next}
                 aria-label="下一张卡带"
-                disabled={visible.length === 1}
+                disabled={spinning || visible.length === 1}
                 onClick={() => {
                   setTouring(false);
                   step(1);
@@ -337,24 +407,51 @@ export function Vault() {
               />
             </div>
             <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.inspect}
-                onClick={() => inspect(current)}
-              >
-                <span aria-hidden="true" />
-                360° 检视
-              </button>
-              {visible.length > 1 && (
+              {spinning ? (
                 <button
                   type="button"
                   className={styles.play}
-                  aria-pressed={touring}
-                  onClick={() => setTouring(!touring)}
+                  onClick={() => setDrawn(null)}
                 >
-                  <span aria-hidden="true" />
-                  {touring ? "暂停巡展" : "自动巡展"}
+                  取消抽卡
                 </button>
+              ) : winner ? (
+                <>
+                  {visible.length > 1 && (
+                    <button type="button" className={styles.play} onClick={startDraw}>
+                      再抽一次
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.inspect}
+                    onClick={() => setDrawn(null)}
+                  >
+                    就玩这款
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={styles.inspect}
+                    onClick={() => inspect(current)}
+                  >
+                    <span aria-hidden="true" />
+                    360° 检视
+                  </button>
+                  {visible.length > 1 && (
+                    <button
+                      type="button"
+                      className={styles.play}
+                      aria-pressed={touring}
+                      onClick={() => setTouring(!touring)}
+                    >
+                      <span aria-hidden="true" />
+                      {touring ? "暂停巡展" : "自动巡展"}
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>

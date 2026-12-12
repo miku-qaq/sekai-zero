@@ -7,7 +7,6 @@
   display: block;
   width: 100%;
   aspect-ratio: 21.4/31.2;
-  transform-style: preserve-3d;
   container-type: inline-size;
   user-select: none;
 }
@@ -178,4 +177,12 @@
 .joycons i:last-child::after {
   background: #e60012;
   top: 29%;
+}
+
+/* Keep the label and shell intact, but don't rasterise inset highlights
+   for every new scale while the rack turns. */
+:global([data-draw="spinning"]) .cartridge :is(.depth, .face, .label),
+:global([data-draw="spinning"]) .cartridge :is(.depth, .face)::before,
+:global([data-draw="spinning"]) .cartridge .label::after {
+  box-shadow: none;
 }

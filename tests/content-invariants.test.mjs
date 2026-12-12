@@ -23,8 +23,15 @@ test("cartridge draws finish each filtered round before repeating", async () => 
       );
     }),
   );
-  const draw = createCartridgeDraw();
+  const reserve = createCartridgeDraw();
+  const draw = (cards) => reserve(cards).commit();
+  const single = [cartridges.at(-1)];
+  reserve(single); // cancelled midway through the roll
+  const chosen = reserve(single);
+  assert.equal(chosen.commit().card, single[0]);
+  assert.equal(chosen.commit(), chosen.commit());
   const red = cartridges.filter((card) => card.generation === 2);
+  reserve(cartridges);
   const first = draw(cartridges);
   assert.equal(first.remaining, cartridges.length - 1);
   const winners = red.map(() => draw(red).card);
@@ -42,6 +49,55 @@ test("cartridge draws finish each filtered round before repeating", async () => 
   assert.notEqual(draw(cartridges).card, all.at(-1));
   assert.deepEqual(draw([first.card]), { card: first.card, remaining: 0 });
   assert.throws(() => draw([]), RangeError);
+});
+
+test("cartridge tracks accelerate, loop and land on the sampled slot in every pool", async () => {
+  const { outputText } = ts.transpileModule(
+    await readProjectFile("app/collections/games/switch/track.ts"),
+    {
+      compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext },
+    },
+  );
+  const { landing, launch, launchTime, pose, offsetFromCenter } = await import(
+    `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+  );
+  for (let count = 2; count <= 15; count++) {
+    for (let i = 0; i < count; i++) {
+      const start = count - 0.35;
+      const roll = landing(count, i - start);
+      assert.deepEqual(roll.at(0), { distance: 0, open: 0 });
+      assert.ok(
+        Math.abs(roll.at(launchTime).distance - launch(count, launchTime).distance) <
+          1e-8,
+      );
+      const last = roll.at(roll.duration);
+      assert.equal(last.open, 0);
+      assert.ok(last.distance >= count - 1e-8);
+      assert.ok(Math.abs(offsetFromCenter(start + last.distance - i, count)) < 1e-8);
+      for (let t = 0; t < roll.duration; t += 16) {
+        const step = roll.at(t + 16).distance - roll.at(t).distance;
+        assert.ok(step >= 0 && step < 0.2);
+      }
+    }
+    for (const small of [true, false]) {
+      for (const view of ["转盘", "阵列", "画廊", "星轨"]) {
+        const middle = pose(view, 0, count, small);
+        assert.deepEqual(pose(view, count, count, small), middle);
+        assert.equal(middle.opacity, 1);
+        assert.doesNotMatch(middle.transform, /NaN|Infinity/);
+        // Either fully hide the opposite seam or join both sides of the orbit.
+        for (const open of [0, 0.5, 1]) {
+          const left = pose(view, count / 2 - 0.00001, count, small, open);
+          const right = pose(view, count / 2 + 0.00001, count, small, open);
+          if (left.opacity < 0.001 && right.opacity < 0.001) continue;
+          const coords = (p) => p.transform.match(/-?[\d.]+(?=cq[wh])/g).map(Number);
+          assert.ok(
+            coords(left).every((n, j) => Math.abs(n - coords(right)[j]) < 0.01),
+          );
+        }
+      }
+    }
+  }
 });
 
 test("keeps the generated Steam catalog public, deterministic and private by design", async () => {
