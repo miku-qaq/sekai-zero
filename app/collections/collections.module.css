@@ -368,12 +368,6 @@
     padding-left: 2%;
   }
 }
-@media (max-width: 959px) {
-  /* Keep both stacked panels on the native rounded background path. */
-  .opening {
-    --corner-surface: round;
-  }
-}
 @media (max-width: 940px) {
   .rooms {
     grid-auto-columns: clamp(128px, 17%, 154px);

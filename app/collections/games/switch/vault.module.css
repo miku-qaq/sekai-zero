@@ -824,7 +824,6 @@
 
   .stage {
     margin: 10px -6px 0;
-    corner-shape: round;
   }
   .stage:is([data-layout="转盘"], [data-layout="阵列"]) .scene {
     background:

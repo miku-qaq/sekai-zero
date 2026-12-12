@@ -55,28 +55,33 @@
   color: var(--muted);
 }
 .fan {
+  /* Reserve the whole rotated fan, including the lower corners and rim. */
   position: relative;
-  width: clamp(86px, 29vw, 250px);
-  align-self: stretch;
+  width: clamp(90px, 25vw, 175px);
+  aspect-ratio: 1.1;
+  margin-block: 8px;
+  align-self: center;
   flex: none;
   pointer-events: none;
+  --edge: 2px;
+  --lip: 3px;
 }
 .fan > span {
   position: absolute;
-  top: 14%;
+  top: 9%;
   left: 28%;
-  width: 48%;
+  width: 45%;
   rotate: -6deg;
   filter: drop-shadow(-4px 4px 6px #21132640);
 }
 .fan > span:first-child {
   left: 0;
-  rotate: -25deg;
-  top: 27%;
+  rotate: -21deg;
+  top: 16%;
 }
 .fan > span:nth-child(2) {
-  left: 54%;
-  top: 19%;
+  left: 55%;
+  top: 15%;
   rotate: 18deg;
 }
 .featured {
@@ -102,26 +107,9 @@
 .featured .fan {
   grid-column: 1 / -1;
   grid-row: 1;
-  align-self: center;
   justify-self: center;
   width: min(68%, 234px);
-  aspect-ratio: 1.1;
-  --edge: 2px;
-  --lip: 3px;
-}
-.featured .fan > span {
-  width: 45%;
-  top: 9%;
-}
-.featured .fan > span:first-child {
-  top: 16%;
-  left: 0;
-  rotate: -21deg;
-}
-.featured .fan > span:nth-child(2) {
-  top: 15%;
-  left: 55%;
-  rotate: 18deg;
+  margin: 0;
 }
 .featured .caption strong {
   font-size: clamp(1.16rem, 1.95vw, 1.65rem);
@@ -242,16 +230,6 @@
     min-height: 104px;
     padding-inline: 5%;
   }
-  .fan > span {
-    width: 56%;
-    top: 13%;
-  }
-  .fan > span:first-child {
-    top: 26%;
-  }
-  .fan > span:nth-child(2) {
-    top: 24%;
-  }
 }
 @media (max-width: 959px) {
   .featured {
@@ -277,13 +255,15 @@
   .featured::before {
     content: none;
   }
-  .featured .fan {
+  .vault .fan {
     grid-column: 2;
-    width: clamp(100px, 26vw, 178px);
     margin-block: 8px;
     margin-inline-end: 1.6vw;
   }
-  .featured .fan > span {
+  .featured .fan {
+    width: clamp(100px, 26vw, 178px);
+  }
+  .fan > span {
     filter: none;
     border-radius: 10% / 7%;
     box-shadow: -3px 5px 9px #21132638;

@@ -43,9 +43,17 @@
   --radius-medium: clamp(16px, 1.6vw, 20px);
   --radius-large: clamp(22px, 2.25vw, 30px);
   --radius-hero: clamp(26px, 3.2vw, 40px);
-  --corner-surface: superellipse(1.32);
+  --corner-surface: round;
   --page-gutter: clamp(20px, 4vw, 56px);
   color-scheme: light;
+}
+
+/* Keep native clipping on touch screens. A custom curve can offset the clip
+   of a composited panel from its border in mobile WebKit. */
+@media (min-width: 1041px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  :root {
+    --corner-surface: superellipse(1.32);
+  }
 }
 
 :root[data-channel="elaina"] {
