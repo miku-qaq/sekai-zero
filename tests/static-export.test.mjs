@@ -1397,6 +1397,7 @@ test("Blender exhibits link to their editable project files", async () => {
     ["figure-007", "kangel"],
     ["figure-014", "frieren"],
     ["figure-016", "miku-symphony"],
+    ["figure-017", "sakura-miku-hanami"],
     ["miku-ryuo", "rog-miku-ryuo"],
   ]) {
     const page = await readExportedPage(`collections/models/${id}/index.html`);

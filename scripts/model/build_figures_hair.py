@@ -53,28 +53,14 @@ TAIL_CURVES = {
         (0.947, 1.162, 0.149),
         (0.840, 1.238, 0.126),
     ],
-    17: [
-        (0.24, 2.96, -0.15),
-        (0.37, 2.92, -0.22),
-        (0.41, 2.59, -0.31),
-        (0.53, 2.25, -0.44),
-        (0.87, 1.98, -0.36),
-        (1.09, 1.72, -0.17),
-        (1.11, 1.42, 0.04),
-        (0.91, 1.10, 0.17),
-        (0.77, 0.85, 0.23),
-        (0.85, 0.59, 0.15),
-        (1.05, 0.56, 0.03),
-        (1.13, 0.71, -0.03),
-    ],
 }
 
 
 def tied_hair(f):
     n = f.num
-    ends = {1: "c0aedf", 2: "0084c7", 15: "26b6be", 17: "ffe2ea"}[n]
-    mat = hair_finish(f, ends, "fb9fc6" if n == 17 else None)
-    width = {1: 0.164, 2: 0.16, 15: 0.135, 17: 0.193}[n]
+    ends = {1: "c0aedf", 2: "0084c7", 15: "26b6be"}[n]
+    mat = hair_finish(f, ends)
+    width = {1: 0.164, 2: 0.16, 15: 0.135}[n]
     for side in (-1, 1):
         p = np.array(TAIL_CURVES[n], float)
         t = np.linspace(0, 1, len(p))
@@ -87,51 +73,6 @@ def tied_hair(f):
             p[:, 1] -= 0.33 * t**1.21
             p[:, 0] += 0.14 * side * np.sin(pi * t) ** 2
             p[:, 2] -= 0.17 * np.sin(pi * t)
-        if n == 17 and side == -1:
-            # The left tail unfurls over the handbag, the other curls up behind the legs.
-            p[-6:] = [
-                (-1.22, 1.58, -0.23),
-                (-1.34, 1.28, -0.12),
-                (-1.29, 0.95, 0.10),
-                (-1.11, 0.69, 0.26),
-                (-0.93, 0.58, 0.32),
-                (-0.83, 0.67, 0.35),
-            ]
-        if n == 17:
-            # Keep the ribbon-like tips separated in front view. The right
-            # tail turns inward behind the ankle while the left blows away.
-            if side > 0:
-                p[5:] = [
-                    (0.98, 1.71, -0.26),
-                    (0.93, 1.38, -0.06),
-                    (0.69, 1.10, 0.06),
-                    (0.47, 0.92, 0.21),
-                    (0.44, 0.72, 0.26),
-                    (0.58, 0.64, 0.22),
-                    (0.71, 0.73, 0.12),
-                ]
-            p[:, 2] -= 0.105 * np.sin(pi * t) ** 2
-            for bias in (1, -1):
-                strand = p.copy()
-                roll = np.sin(pi * t)
-                strand[:, 0] += side * bias * 0.184 * roll + side * 0.077 * t
-                strand[:, 2] += 0.212 * np.sin(t * pi * 1.28) * bias
-                strand[:, 1] += (0.121 * np.sin(pi * t * 1.71) - 0.065 * t) * bias
-                strand[-3:, 0] += side * bias * np.array([0.036, 0.116, 0.206])
-                strand[-3:, 1] -= np.array([0.035, 0.116, 0.163])
-                ribbon(
-                    f,
-                    "Petal twin-tail tips",
-                    hair_finish(f, "ffebf0", "fbbad0"),
-                    strand,
-                    np.interp(
-                        t,
-                        [0, 0.23, 0.53, 0.72, 0.88, 1],
-                        [0.009, 0.042, 0.069, 0.074, 0.041, 0.001],
-                    ),
-                    roll=side * bias * 0.74,
-                    camber=0.33,
-                )
         if n == 1:
             from build_figures_racing_witch import racing_locks
 
@@ -144,7 +85,7 @@ def tied_hair(f):
             p,
             width,
             fan=0.30 if n != 15 else 0.21,
-            roll=side * (-0.91 if n == 17 else 0.70),
+            roll=side * 0.70,
             hand=side,
         )
         if n == 2:
@@ -678,6 +619,10 @@ def braids(f):
 def tresses(f):
     if f.num in TAIL_CURVES:
         tied_hair(f)
+    elif f.num == 17:
+        from build_figures_hanami_hair import tied_lengths
+
+        tied_lengths(f)
     elif f.num in (10, 16):
         dancing_tresses(f)
     elif f.num in (9, 14):

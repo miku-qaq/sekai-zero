@@ -8,10 +8,11 @@ import numpy as np
 from scipy.ndimage import map_coordinates
 from shapely import contains_xy, distance, points, union_all
 from shapely.affinity import rotate, scale
-from shapely.geometry import LineString, Point, Polygon, box as rect
+from shapely.geometry import Point, Polygon, box as rect
 from skimage.measure import marching_cubes
 
 import nintendo_housings as nintendo
+import controller_yae as yae
 from controller_shoulders import ShoulderSet
 from gltf_mesh import Model, decal, lathe, plate, xy, xz_top
 from power_cooler import hose, rounded, screw, panel, graphic
@@ -301,6 +302,7 @@ class Controller:
             self.m.material(
                 "Yae Miko transfer", "ffffff", 0.12, 0.34, ART / "yae-front.jpg"
             )
+            self.m.material("Porcelain pink controls", "efdad8", 0.09, 0.31)
             self.m.material("Violet LED", "edb6ff", 0.06, 0.24, glow=(0.16, 0.06, 0.20))
         if self.nin:
             nintendo.materials(self)
@@ -826,35 +828,7 @@ class Controller:
         if self.xbox:
             self.xbox_dish(x, y, z)
         if self.fly:
-            r = 13.3
-            lathe(
-                self.m.groups[name]["Seam"],
-                x,
-                y,
-                [
-                    (0, z),
-                    (r, z),
-                    (r + 0.4, z + 0.9),
-                    (r - 0.46, z + 1.42),
-                    (0, z + 1.42),
-                ],
-                40,
-            )
-            # Individual angled facets form Flydigi's pale segmented pad.
-            for a in range(8):
-                verts = []
-                for t in np.linspace((a - 0.5) * TAU / 8, (a + 0.5) * TAU / 8, 5):
-                    verts.append(
-                        (
-                            x + math.cos(t) * (r - 0.9),
-                            y + math.sin(t) * (r - 0.9),
-                            z + 2.9 + (a % 2) * 0.7,
-                        )
-                    )
-                center = (x, y, z + 2.3)
-                mesh = self.m.groups[name]["ABS button"]
-                for p, q in zip(verts, verts[1:]):
-                    mesh.triangle([center, p, q])
+            yae.directional_rocker(self, x, y, z)
         arm = 3.35 if self.nin else 3.95
         length = 11.35 if self.nin else 12.6
         cross = union_all(
@@ -865,9 +839,7 @@ class Controller:
         )
         if self.nin:
             self.surface(name, "Seam", cross.buffer(0.73), 0.0, 1.18)
-        if not self.xbox:
-            self.surface(name, "ABS button", cross, 1.12, 3.65 if self.nin else 3.85)
-        if self.nin:
+            self.surface(name, "ABS button", cross, 1.12, 3.65)
             mesh = self.m.groups[name]["Rim"]
             for j in range(4):
                 triangle = rotate(
@@ -941,81 +913,7 @@ class Controller:
             axes = lambda x, y, d: (x, y, self.front(x, y) + d)
             self.lens(node, "Nintendo Switch logo", 0, 34.9, 0.2, 20.8, 15.7, axes=axes)
         if self.fly:
-            self.fly_face()
-
-    def fly_face(self):
-        name = "Yae Miko rose, display and detachable faceplate"
-        # The warm grey centre separates the two pink outer wings.
-        self.m.material("Smoke rose pearl", "c7a4a7", 0.21, 0.4)
-        center = spline(
-            [
-                (-45, -18),
-                (-40, -10),
-                (-31, 2),
-                (-22, 12),
-                (-12, 22),
-                (12, 22),
-                (22, 12),
-                (31, 2),
-                (40, -10),
-                (45, -18),
-                (31, -17.3),
-                (0, -17.9),
-                (-31, -17.3),
-            ],
-            5,
-        )
-        self.surface(name, "Smoke rose pearl", center, 0.12, 0.3)
-        # Top plated insert carrying a cherry blossom, START and BACK.
-        p = spline(
-            [
-                (-31, 49),
-                (0, 50),
-                (31, 49),
-                (32, 45),
-                (13, 22),
-                (8, 18),
-                (-8, 18),
-                (-13, 22),
-                (-31, 44),
-            ],
-            6,
-        )
-        self.surface(name, "Rim", p.buffer(0.5), 0.02, 0.5, rolled=True)
-        self.surface(name, "Secondary plastic", p, 0.46, 0.89, rolled=True)
-        for x, a, key in [(-20, 39, "BACK"), (20, -39, "START")]:
-            shape = rotate(
-                rounded(x - 2.1, 38.5, x + 2.1, 48.1, 1.95), a, origin=(x, 43.3)
-            )
-            self.surface(name, "ABS button", shape, 0.84, 2.65, rolled=True)
-        for i in range(5):
-            petal = rotate(
-                scale(
-                    Point(0, 42.1).buffer(1.37),
-                    xfact=0.83,
-                    yfact=1.50,
-                    origin=(0, 42.1),
-                ),
-                i * 72,
-                origin=(0, 39.8),
-            )
-            self.surface(name, "Rim", petal, 0.92, 0.95, rolled=True)
-        for x, key in [(-5.8, "○"), (5.8, "⌂")]:
-            self.surface(
-                name,
-                "ABS button",
-                rounded(x - 4.5, -15.2, x + 4.5, -12, 1.45),
-                0.15,
-                1.45,
-            )
-            self.lens(
-                name, "Pad ink", x, -13.6, self.front(x, -13.6) + 1.49, 3.1, 3.1, key
-            )
-        for x, sgn in [(-67, 1), (67, -1)]:
-            out = LineString(
-                [(x - 8, -24.7 + sgn * 2.5), (x + 8, -24.7 - sgn * 2.5)]
-            ).buffer(0.69)
-            self.surface(name, "Violet LED", out, 0.3, 0.42)
+            yae.front_details(self, spline, ART / "legends.png", GLYPHS)
 
     def shoulder(self):
         self.shoulders.add_keys(self.m, GLYPHS)

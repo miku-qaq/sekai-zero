@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 from shapely.geometry import Point
 
 from gltf_mesh import Model, decal
+from sony_xm5 import driver_scrim as xm5_scrim, headband as xm5_headband
 from headphone_shapes import (
     XYZ,
     capsule,
@@ -89,8 +90,8 @@ def overhead(kind):
     rail = mat(
         "Polished steel slider",
         "737f89" if apple else "48494a" if xm6 else "c0beb7",
-        0.74,
-        0.25,
+        0.28 if kind == "xm5" else 0.74,
+        0.47 if kind == "xm5" else 0.25,
     )
     band = mat(
         "Headband cover",
@@ -188,9 +189,8 @@ def overhead(kind):
                 reference=(0, 1, 0),
                 segments=10,
             )
-    else:
-        width = 12.7 if xm6 else 8
-        depth = 5.4 if xm6 else 5.7
+    elif xm6:
+        width, depth = 12.7, 5.4
         arch = [[radius * sin(t), yc + radius * cos(t), 0] for t in theta]
         widths = width * (0.66 + 0.34 * np.cos(theta))
         tube(
@@ -199,7 +199,7 @@ def overhead(kind):
             widths,
             depth * (0.86 + 0.14 * np.cos(theta)),
             segments=28,
-            exponent=0.84 if xm6 else 0.95,
+            exponent=0.84,
         )
         for side in [-1, 1]:
             seam = [
@@ -207,6 +207,8 @@ def overhead(kind):
                 for t, w, s in zip(theta, widths, [side] * len(theta))
             ]
             tube(part("Headband piping", pad_trim), seam, 0.30, 0.42, segments=6)
+    else:
+        xm5_headband(m, radius, yc, band, pad_trim, body, edge)
     for side in [-1, 1]:
         letter = "R" if side < 0 else "L"
 
@@ -376,47 +378,54 @@ def overhead(kind):
                     reference=n,
                     segments=4,
                 )
-        section(
-            obj("Recessed driver cloth", lining),
-            pos,
-            [
-                (inner_u + 2.4, inner_v + 2.4, -6.4),
-                (inner_u * 0.75, inner_v * 0.75, -6.7),
-                (inner_u * 0.35, inner_v * 0.35, -7),
-                (0, 0, -7.1),
-            ],
-            exp,
-            skew * 0.8,
-        )
-        for y in np.arange(-24, 24, 2):
-            extent = inner_u * 0.9 * np.sqrt(max(0, 1 - (y / (inner_v * 0.91)) ** 2))
-            if extent > 1:
+        if kind == "xm5":
+            xm5_scrim(m, letter, pos, u, v, n, ART)
+        else:
+            section(
+                obj("Recessed driver cloth", lining),
+                pos,
+                [
+                    (inner_u + 2.4, inner_v + 2.4, -6.4),
+                    (inner_u * 0.75, inner_v * 0.75, -6.7),
+                    (inner_u * 0.35, inner_v * 0.35, -7),
+                    (0, 0, -7.1),
+                ],
+                exp,
+                skew * 0.8,
+            )
+            for y in np.arange(-24, 24, 2):
+                extent = (
+                    inner_u * 0.9 * np.sqrt(max(0, 1 - (y / (inner_v * 0.91)) ** 2))
+                )
+                if extent > 1:
+                    tube(
+                        obj("Inner acoustic weave", mesh_thread),
+                        [pos(-extent, y, -7.2), pos(0, y, -7.5), pos(extent, y, -7.2)],
+                        0.105,
+                        0.10,
+                        reference=n,
+                        segments=4,
+                    )
+            for column in np.arange(
+                -inner_u * 0.83, inner_u * 0.84, 1.35 if apple else 1.65
+            ):
+                height = (
+                    inner_v
+                    * 0.84
+                    * np.sqrt(max(0.0, 1 - (column / (inner_u * 0.9)) ** 2))
+                )
+                stitch = [
+                    pos(column + 0.055 * sin(t * 8), t * height, -7.72 + 0.18 * t * t)
+                    for t in np.linspace(-1, 1, 17)
+                ]
                 tube(
-                    obj("Inner acoustic weave", mesh_thread),
-                    [pos(-extent, y, -7.2), pos(0, y, -7.5), pos(extent, y, -7.2)],
-                    0.105,
-                    0.10,
+                    obj("Driver scrim warp", mesh_thread),
+                    stitch,
+                    0.085,
+                    0.065,
                     reference=n,
                     segments=4,
                 )
-        for column in np.arange(
-            -inner_u * 0.83, inner_u * 0.84, 1.35 if apple else 1.65
-        ):
-            height = (
-                inner_v * 0.84 * np.sqrt(max(0.0, 1 - (column / (inner_u * 0.9)) ** 2))
-            )
-            stitch = [
-                pos(column + 0.055 * sin(t * 8), t * height, -7.72 + 0.18 * t * t)
-                for t in np.linspace(-1, 1, 17)
-            ]
-            tube(
-                obj("Driver scrim warp", mesh_thread),
-                stitch,
-                0.085,
-                0.065,
-                reference=n,
-                segments=4,
-            )
         if apple:
             # Distinguishing R / L inside the acoustic mesh.
             paths = (
@@ -439,6 +448,10 @@ def overhead(kind):
         # Upper hinges are at the outer front of the cups, independently from their padded surfaces.
         q = np.array([side * radius * sin(1.53), yc + radius * cos(1.53), 0])
         mount = pos(0, rv * (0.937 if apple else 0.82), 7 if apple else 13)
+        if kind == "xm5":
+            # The swivel overlaps the upper shell. Its wordmark follows the
+            # exposed outer face all the way down to the flattened toe.
+            mount = pos(0, rv * 0.67, 17.2)
         if apple:
             transition = np.array([side * 74.4, 18, 0])
             tube(
@@ -520,7 +533,13 @@ def overhead(kind):
                 )
         else:
             s1 = np.array([side * radius * 0.994, 11 if xm6 else 10, 0])
-            tube(obj("Metal slider tube", rail), [q, s1], 3.1, 3.3, segments=18)
+            tube(
+                obj("Metal slider tube", rail),
+                [q, s1],
+                3.1,
+                3.3,
+                segments=18 if xm6 else 36,
+            )
             if xm6:
                 hinge = np.array([side * (radius + 0.5), 4.2, 0])
                 tube(
@@ -547,7 +566,21 @@ def overhead(kind):
                 stem = cubic(
                     s1, s1 + [0, -3, 0], mount + [side * 2.8, 4, 0], mount, n=34
                 )
-            width, depth, power = (5.0, 3.6, 0.67) if xm6 else (4.4, 3.8, 0.78)
+            if xm6:
+                width, depth, power = (
+                    np.full(len(stem), 5.0),
+                    np.full(len(stem), 3.6),
+                    0.67,
+                )
+            else:
+                power = 0.70
+                lengths = np.linspace(0, 1, len(stem))
+                width = 5.25 * np.interp(
+                    lengths, [0, 0.14, 0.90, 0.97, 1], [0.74, 0.86, 1, 0.96, 0.82]
+                )
+                depth = 3.65 * np.interp(
+                    lengths, [0, 0.18, 0.92, 1], [0.92, 1, 1, 0.76]
+                )
             tube(
                 obj("Pivot stem", body), stem, width, depth, segments=32, exponent=power
             )
@@ -603,11 +636,13 @@ def overhead(kind):
             axis = unit(np.gradient(stem, axis=0))
             across = unit(XYZ[2] - axis * axis[:, 2:3])
             outward = np.cross(across, axis) * side
-            first, last = (18, 31) if xm6 else (7, 25)
+            first, last = (18, 31) if xm6 else (8, 28)
             for j in range(first, last):
 
                 def surface(k, x):
-                    y = depth * (1 - (abs(x) / width) ** (2 / power)) ** (power / 2)
+                    y = depth[k] * (1 - (abs(x) / width[k]) ** (2 / power)) ** (
+                        power / 2
+                    )
                     return stem[k] + across[k] * x * side + outward[k] * (y + 0.052)
 
                 start = (j - first) / (last - first)

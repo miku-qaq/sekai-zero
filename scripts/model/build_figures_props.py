@@ -774,46 +774,6 @@ def roxy(f):
     plinth(f, r=0.64, rz=0.46)
 
 
-def beret(f, color, band, offset):
-    # Bias-cut felt with a narrow fitted band and a seam over the folded rim.
-    a = np.arange(56) * 2 * pi / 56
-    sections = [
-        (3.031, 0.191, 0.174),
-        (3.047, 0.258, 0.221),
-        (3.067, 0.286, 0.241),
-        (3.092, 0.319, 0.258),
-        (3.136, 0.308, 0.251),
-        (3.175, 0.241, 0.181),
-        (3.203, 0.155, 0.12),
-        (3.218, 0.077, 0.065),
-        (3.222, 0.002, 0.002),
-    ]
-    rings = []
-    for i, (y, rx, rz) in enumerate(sections):
-        r = 1 + 0.031 * np.sin(4 * a + 0.25 * i) + 0.014 * np.sin(7 * a - 0.52 * i)
-        x = offset * (0.58 + 0.56 * i / (len(sections) - 1)) + rx * np.sin(a) * r
-        h = y - 0.094 * (x - offset) + 0.009 * np.cos(a * 2.0 + 0.35 * i)
-        rings.append(np.column_stack((x, h, -0.036 + rz * r * np.cos(a))))
-    f.surface("Spring beret", f.material(color), rings)
-    for row in (2, 4):
-        f.stroke(
-            "Hand stitched beret edge",
-            band,
-            np.vstack((rings[row], rings[row][:1])),
-            0.0045,
-            n=6,
-            steps=1,
-        )
-    peak = rings[-1][0]
-    f.stroke(
-        "Beret stalk",
-        band,
-        [peak - [0, 0.003, 0], peak + [-0.012, 0.017, 0], peak + [-0.020, 0.021, 0]],
-        [0.010, 0.012, 0.005],
-        n=9,
-    )
-
-
 def racing_sailor(f):
     from build_figures_racing23 import racing23
 
@@ -862,14 +822,15 @@ def symphony(f):
 
 def sakura(f):
     from build_figures_hanami import cherry
+    from build_figures_hanami_hair import beret as hanami_beret
 
-    beret(f, "776679", "b299a2", -0.055)
+    hanami_beret(f)
     for side in (-1, 1):
         # Two asymmetrical sets of cherries, one at the hairline, one fixed
         # to the lifted side of the tilted beret.
         cherry(
             f,
-            np.array([-0.335, 3.067, 0.082] if side < 0 else [0.232, 2.969, 0.207]),
+            np.array([-0.340, 3.032, 0.155] if side < 0 else [0.232, 2.969, 0.207]),
             0.034,
         )
     plinth(f, r=0.66, rz=0.58, c="d4d4ec")

@@ -309,36 +309,74 @@ def skirt(f):
 
 def cherry(f, p, r):
     group = "Grip detail · cherry " if p[1] < 2 else "Cherry charms"
-    for s in (-1, 1):
-        point = p + [s * 0.044, -0.094 + s * 0.013, 0.015]
+    azimuth = np.arange(28) * (2 * pi / 28)
+    elevation = np.linspace(-pi / 2 + 0.002, pi / 2 - 0.002, 19)
+    enamel = f.model.material("Burgundy cherry enamel", "9d1643", 0.18, 0.23)
+    for side in (-1, 1):
+        # One pendant swings further from the bow while the other hangs lower.
+        center = p + [
+            side * 0.044,
+            (-0.086 if side > 0 else -0.119),
+            0.017 + 0.007 * side,
+        ]
+        rings = []
+        for t in elevation:
+            breadth = np.cos(t)
+            # A shallow stem well and a twin-lobed shoulder give the bead the
+            # silhouette of a cherry when viewed from the side or above.
+            swell = 1 + 0.11 * np.sin(t) + 0.04 * np.cos(2 * azimuth - side * 0.3)
+            y = r * (0.95 * np.sin(t) - 0.21 * np.maximum(0, np.sin(t)) ** 11)
+            rings.append(
+                center
+                + np.column_stack(
+                    (
+                        r * swell * breadth * np.sin(azimuth),
+                        np.full_like(azimuth, y),
+                        r * breadth * np.cos(azimuth),
+                    )
+                )
+            )
+        f.surface(group, enamel, rings)
+        tip = center + [0, r * 0.75, 0]
         f.stroke(
             group,
             GILT,
-            [p, p + [s * 0.035, -0.032, 0.015], point],
-            0.0045,
-            n=7,
-            metal=0.62,
-        )
-        f.orb(group, "a21343", point, (r, r, r), n=16, rows=10, metal=0.20)
-        f.orb(
-            group,
-            "ffdee6",
-            point + [-0.35 * r, 0.45 * r, 0.82 * r],
-            (0.14 * r, 0.18 * r, 0.105 * r),
+            [
+                p,
+                p + [side * 0.011, -0.022, 0.012],
+                tip + [-side * 0.003, 0.022, -0.002],
+                tip,
+            ],
+            0.0038,
             n=8,
-            rows=5,
+            metal=0.66,
         )
-        f.loop(
+        # Each folded metal bow has two open sides, a polished ridge, and
+        # a tapered return at the knot. Hands and hair use the same shape.
+        surface = []
+        for t in np.linspace(0, 1, 29):
+            arch = np.sin(pi * t)
+            span = 0.003 + 0.009 * arch
+            along = np.array(
+                [
+                    side * (0.005 + 0.057 * arch),
+                    0.006 + 0.037 * arch + 0.014 * np.sin(2 * pi * t),
+                    0.018 * arch - 0.006 * np.sin(2 * pi * t),
+                ]
+            )
+            surface.append(
+                [
+                    p + along + [0, span * u * 0.42, span * u + 0.002 * (1 - u**2)]
+                    for u in (-1, -0.5, 0, 0.5, 1)
+                ]
+            )
+        f.surface(
             group,
-            GILT,
-            p + [s * 0.027, 0.012, 0],
-            (0.027 * s, 0.014, 0),
-            (-0.006 * s, 0.011, 0),
-            0.0058,
-            metal=0.64,
-            n=18,
+            f.model.material("Gilt folded charm", "d4a968", 0.67, 0.30, double=True),
+            surface,
+            closed=False,
         )
-    f.orb(group, GILT, p, (0.013, 0.014, 0.010), n=12, rows=7, metal=0.7)
+    f.orb(group, GILT, p, (0.012, 0.012, 0.010), n=12, rows=7, metal=0.65)
 
 
 def purse(f):
